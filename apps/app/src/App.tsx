@@ -26,6 +26,7 @@ import {
   Plus,
   Settings as SettingsIcon,
   Sun,
+  Users,
 } from "lucide-react-native";
 import {
   computeStats,
@@ -57,18 +58,19 @@ import { SubscriptionsListView } from "./components/SubscriptionsListView";
 import { StatsView } from "./components/StatsView";
 import { SettingsView } from "./components/SettingsView";
 import { SubscriptionModal } from "./components/SubscriptionModal";
-import { MembersContext, PersonPicker, subscriptionsFor, type PersonFilter } from "./components/household";
+import { HouseholdView, MembersContext, PersonPicker, subscriptionsFor, type PersonFilter } from "./components/household";
 
-type TabId = "calendar" | "list" | "stats" | "settings";
+type TabId = "calendar" | "list" | "stats" | "household" | "settings";
 
 const TABS = [
   { id: "calendar", Icon: CalendarIcon, label: "Calendar" },
   { id: "list", Icon: List, label: "List" },
   { id: "stats", Icon: BarChart3, label: "Stats" },
+  { id: "household", Icon: Users, label: "Household" },
   { id: "settings", Icon: SettingsIcon, label: "Settings" },
 ] as const;
 
-const TAB_ORDER: TabId[] = ["calendar", "list", "stats", "settings"];
+const TAB_ORDER: TabId[] = ["calendar", "list", "stats", "household", "settings"];
 const DOCK_BTN_W = 44;
 const DOCK_GAP = 4;
 
@@ -76,6 +78,7 @@ const TAB_TITLES: Record<TabId, string> = {
   calendar: "Subscriptions",
   list: "All subscriptions",
   stats: "Insights",
+  household: "Household",
   settings: "Settings",
 };
 
@@ -517,6 +520,9 @@ function FlipdueApp() {
         switchTab("stats");
       } else if (k === "4") {
         e.preventDefault();
+        switchTab("household");
+      } else if (k === "5") {
+        e.preventDefault();
         switchTab("settings");
       } else if (k === "d" && e.shiftKey) {
         e.preventDefault();
@@ -547,6 +553,9 @@ function FlipdueApp() {
           break;
         case "tab-stats":
           switchTab("stats");
+          break;
+        case "tab-household":
+          switchTab("household");
           break;
         case "tab-settings":
           switchTab("settings");
@@ -871,6 +880,19 @@ function FlipdueApp() {
           </View>
         ) : null}
 
+        {activeTab === "household" ? (
+          <View style={styles.innerPage}>
+            <HouseholdView
+              subscriptions={subscriptions}
+              currency={baseCurrency}
+              rates={rates}
+              emailAvailable={emailAvailable}
+              onChanged={loadWorkspace}
+              onEditSubscription={openEditModal}
+            />
+          </View>
+        ) : null}
+
         {activeTab === "settings" ? (
           <View style={styles.innerPage}>
             <SettingsView
@@ -878,7 +900,6 @@ function FlipdueApp() {
               subscriptionCount={subscriptions.length}
               gcalBanner={gcalBanner}
               onUserUpdated={(updated) => setUser(updated)}
-              emailAvailable={emailAvailable}
               onDataImported={loadWorkspace}
               onLogout={handleLogout}
             />

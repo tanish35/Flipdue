@@ -14,7 +14,6 @@ import { api } from "../lib/api";
 import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
 import { TestResultPopup, type TestResult } from "./TestResultPopup";
 import { useTheme } from "../lib/themeContext";
-import { HouseholdSettings } from "./household";
 import { type ThemeColors, type ThemeMode } from "../theme";
 import { Choices, ConfirmText, Field, PillButton, PrimaryButton, Row, SectionTitle, Stepper, TextAction, Toggle } from "./ui";
 
@@ -22,7 +21,6 @@ interface SettingsViewProps {
   user: UserProfile;
   subscriptionCount: number;
   gcalBanner?: string | null;
-  emailAvailable: boolean;
   onUserUpdated: (user: UserProfile) => void;
   onDataImported: () => Promise<void>;
   onLogout: () => Promise<void>;
@@ -49,7 +47,6 @@ export function SettingsView({
   user,
   subscriptionCount,
   gcalBanner,
-  emailAvailable,
   onUserUpdated,
   onDataImported,
   onLogout,
@@ -402,8 +399,6 @@ export function SettingsView({
           </View>
         </Row>
       </View>
-
-      <HouseholdSettings emailAvailable={emailAvailable} onChanged={onDataImported} />
 
       <View style={styles.section}>
         <SectionTitle>Reminders</SectionTitle>

@@ -14,7 +14,6 @@ import {
   type StatsSummary,
   type Subscription,
 } from "@cadence/shared";
-import { PersonTotals } from "./household";
 import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { MonthRuler } from "./MonthRuler";
@@ -289,7 +288,6 @@ export function StatsView({
             </View>
           ) : null}
         </Receipt>
-        <PersonTotals subscriptions={subscriptions} currency={currency} rates={rates} />
       </View>
     </View>
   );

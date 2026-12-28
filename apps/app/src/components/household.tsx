@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   MAX_MEMBERS,
   convertCurrency,
@@ -13,6 +13,7 @@ import {
   type SubscriptionShare,
 } from "@cadence/shared";
 import { api } from "../lib/api";
+import { BrandIcon } from "./BrandIcon";
 import { useTheme } from "../lib/themeContext";
 import type { ThemeColors } from "../theme";
 import { Choices, ConfirmText, Field, PrimaryButton, Row, SectionTitle, TextAction, Toggle } from "./ui";
@@ -145,40 +146,6 @@ export function SplitEditor({ draft, onChange }: { draft: SplitDraft; onChange: 
   );
 }
 
-export function PersonTotals({
-  subscriptions,
-  currency,
-  rates,
-}: {
-  subscriptions: Subscription[];
-  currency: string;
-  rates: ExchangeRatesPayload | null;
-}) {
-  const members = useContext(MembersContext);
-  const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
-  if (members.length === 0) return null;
-
-  const running = subscriptions.filter((s) => s.status === "active" || s.status === "trial");
-  const totals = peopleOptions(members).map((p) => ({
-    ...p,
-    total: subscriptionsFor(running, p.value).reduce(
-      (sum, s) =>
-        sum + convertCurrency(monthlyEquivalent(s.price, s.billingCycle, s.intervalDays), s.currency, currency, rates),
-      0,
-    ),
-  }));
-
-  return (
-    <View style={{ marginTop: 46 }}>
-      <SectionTitle>Who pays, per month</SectionTitle>
-      {totals.map((p, i) => (
-        <Row key={p.value} label={p.label} value={formatMoney(p.total, currency)} last={i === totals.length - 1} />
-      ))}
-    </View>
-  );
-}
-
 const EMAIL_STATUS = {
   none: "No reminder emails",
   pending: "Waiting for them to confirm",
@@ -186,12 +153,20 @@ const EMAIL_STATUS = {
   unsubscribed: "Unsubscribed",
 } as const;
 
-export function HouseholdSettings({
+export function HouseholdView({
+  subscriptions,
+  currency,
+  rates,
   emailAvailable,
   onChanged,
+  onEditSubscription,
 }: {
+  subscriptions: Subscription[];
+  currency: string;
+  rates: ExchangeRatesPayload | null;
   emailAvailable: boolean;
   onChanged: () => Promise<void>;
+  onEditSubscription: (sub: Subscription) => void;
 }) {
   const members = useContext(MembersContext);
   const { colors } = useTheme();
@@ -244,36 +219,73 @@ export function HouseholdSettings({
   );
   const emailInput = () => (emailAvailable ? { email: email.trim() || null } : {});
 
+  const running = subscriptions.filter((s) => s.status === "active" || s.status === "trial");
+  const monthly = (s: Subscription) =>
+    convertCurrency(monthlyEquivalent(s.price, s.billingCycle, s.intervalDays), s.currency, currency, rates);
+  const people = [{ id: "you", member: null as Member | null }, ...members.map((m) => ({ id: m.id, member: m }))];
+
   return (
-    <View style={{ marginTop: 40, gap: 4 }}>
-      <SectionTitle>Household</SectionTitle>
-      {members.map((m) => (
-        <Row
-          key={m.id}
-          label={m.name}
-          detail={m.email ? `${m.email}. ${EMAIL_STATUS[m.emailStatus]}.` : EMAIL_STATUS.none}
-          right={<View style={[styles.dot, { backgroundColor: m.color }]} />}
-          open={open === m.id}
-          onPress={() => toggle(m.id)}
-        >
-          {fields}
-          <PrimaryButton label="Save" disabled={busy} onPress={() => run(() => api.updateMember(m.id, { name, ...emailInput() }))} />
-          <View style={styles.actions}>
-            {m.emailStatus === "pending" && emailAvailable ? (
-              <TextAction label="Resend confirmation" onPress={() => run(() => api.resendConfirmation(m.id), "Confirmation sent.")} />
+    <View style={styles.page}>
+      <SectionTitle>Who pays, per month</SectionTitle>
+      {people.map(({ id, member }) => {
+        const theirs = subscriptionsFor(running, id);
+        const total = theirs.reduce((sum, s) => sum + monthly(s), 0);
+        const count = `${theirs.length} subscription${theirs.length === 1 ? "" : "s"}`;
+        return (
+          <Row
+            key={id}
+            label={member?.name ?? "You"}
+            detail={member?.email ? `${count}. ${EMAIL_STATUS[member.emailStatus]}.` : count}
+            value={formatMoney(total, currency)}
+            right={<View style={[styles.dot, { backgroundColor: member?.color ?? colors.textMuted }]} />}
+            open={open === id}
+            onPress={() => toggle(id)}
+          >
+            {theirs.map((s) => (
+              <Pressable
+                key={s.id}
+                onPress={() => onEditSubscription(s)}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${s.name}`}
+                style={({ pressed }) => [styles.inline, pressed && { opacity: 0.55 }]}
+              >
+                <BrandIcon iconKey={s.iconKey} name={s.name} bg={s.iconBg} iconUrl={s.iconUrl} size={26} />
+                <Text style={styles.label} numberOfLines={1}>
+                  {s.name}
+                </Text>
+                <Text style={styles.status}>{formatMoney(monthly(s), currency)}</Text>
+              </Pressable>
+            ))}
+            {member ? (
+              <>
+                {fields}
+                <PrimaryButton
+                  label="Save"
+                  disabled={busy}
+                  onPress={() => run(() => api.updateMember(member.id, { name, ...emailInput() }))}
+                />
+                <View style={styles.actions}>
+                  {member.emailStatus === "pending" && emailAvailable ? (
+                    <TextAction
+                      label="Resend confirmation"
+                      onPress={() => run(() => api.resendConfirmation(member.id), "Confirmation sent.")}
+                    />
+                  ) : null}
+                  <ConfirmText
+                    label="Remove"
+                    confirmLabel="Their share moves to you"
+                    onConfirm={() => run(() => api.deleteMember(member.id))}
+                  />
+                </View>
+              </>
             ) : null}
-            <ConfirmText
-              label="Remove"
-              confirmLabel="Their share moves to you"
-              onConfirm={() => run(() => api.deleteMember(m.id))}
-            />
-          </View>
-        </Row>
-      ))}
+          </Row>
+        );
+      })}
       {members.length < MAX_MEMBERS ? (
         <Row
           label="Add a member"
-          detail={members.length ? undefined : "Track who pays for what"}
+          detail={members.length ? undefined : "Add the people you share costs with"}
           open={open === "new"}
           onPress={() => toggle("new")}
           last
@@ -293,6 +305,7 @@ export function HouseholdSettings({
 
 const createStyles = (COLORS: ThemeColors) =>
   StyleSheet.create({
+    page: { width: "100%", gap: 4 },
     badges: { flexDirection: "row", gap: 2 },
     badge: { width: 17, height: 17, borderRadius: 9, alignItems: "center", justifyContent: "center" },
     badgeText: { fontSize: 9.5, fontWeight: "700", color: "#FFFFFF" },

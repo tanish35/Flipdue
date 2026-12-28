@@ -126,8 +126,11 @@ pub fn run() {
             let tab_stats = MenuItemBuilder::with_id("tab-stats", "Insights")
                 .accelerator("CmdOrCtrl+3")
                 .build(app)?;
-            let tab_settings = MenuItemBuilder::with_id("tab-settings", "Settings")
+            let tab_household = MenuItemBuilder::with_id("tab-household", "Household")
                 .accelerator("CmdOrCtrl+4")
+                .build(app)?;
+            let tab_settings = MenuItemBuilder::with_id("tab-settings", "Settings")
+                .accelerator("CmdOrCtrl+5")
                 .build(app)?;
 
             let app_menu = SubmenuBuilder::new(app, "Flipdue")
@@ -162,6 +165,7 @@ pub fn run() {
                 .item(&tab_cal)
                 .item(&tab_list)
                 .item(&tab_stats)
+                .item(&tab_household)
                 .separator()
                 .item(&toggle_theme)
                 .build()?;
