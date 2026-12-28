@@ -92,6 +92,16 @@ describe("member dues", () => {
     assert.match(sent[1]!.subject, /today/);
   });
 
+  it("sends from the exact custom minute", async () => {
+    const { env, owner, sent } = await household();
+    await handleUpdateSettings(req({ reminderHour: 9, reminderMinute: 7 }), env, owner);
+    await runScheduledReminders(env, new Date("2027-01-08T09:06:00Z"));
+    assert.equal(sent.length, 0);
+    await runScheduledReminders(env, new Date("2027-01-08T09:07:00Z"));
+    await runScheduledReminders(env, new Date("2027-01-08T09:08:00Z"));
+    assert.equal(sent.length, 1);
+  });
+
   it("rejects a malformed UPI ID", async () => {
     const { env, user } = await setup();
     assert.equal((await handleUpdateSettings(req({ upiId: "x@y&am=1" }), env, user)).status, 400);

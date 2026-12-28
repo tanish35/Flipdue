@@ -26,14 +26,23 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
   let sentNotifications = 0;
   let failedNotifications = 0;
 
-  // Clean up expired sessions & oauth codes occasionally
+  // The cron fires every minute so custom send times are exact. Housekeeping only needs each quarter hour.
+  const quarterHour = now.getUTCMinutes() % 15 === 0;
   const nowSec = Math.floor(now.getTime() / 1000);
-  await env.DB.prepare(`DELETE FROM sessions WHERE expires_at < ?`).bind(nowSec).run();
-  await env.DB.prepare(`DELETE FROM oauth_codes WHERE expires_at < ?`).bind(nowSec).run();
-  await env.DB.prepare(`DELETE FROM gcal_oauth_states WHERE expires_at < ?`).bind(nowSec).run();
+  if (quarterHour) {
+    await env.DB.prepare(`DELETE FROM sessions WHERE expires_at < ?`).bind(nowSec).run();
+    await env.DB.prepare(`DELETE FROM oauth_codes WHERE expires_at < ?`).bind(nowSec).run();
+    await env.DB.prepare(`DELETE FROM gcal_oauth_states WHERE expires_at < ?`).bind(nowSec).run();
+  }
 
   for (const user of users) {
     const local = currentTimeInTimezone(user.timezone, now);
+
+    // Reminders go out from the chosen minute, with 15 minutes of slack for a missed run.
+    const userMinutes = user.reminder_hour * 60 + user.reminder_minute;
+    const localMinutes = local.hour * 60 + local.minute;
+    const sendingNow = localMinutes >= userMinutes && localMinutes < userMinutes + 15;
+    if (!sendingNow && !quarterHour) continue;
 
     // 1. Auto-advance overdue active/trial autoRenew subscriptions
     const subsRes = await env.DB.prepare(
@@ -64,12 +73,8 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
       }
     }
 
-    // 2. Check timezone-aware reminder window (within 15-minute cron bucket)
-    const userMinutes = user.reminder_hour * 60 + user.reminder_minute;
-    const localMinutes = local.hour * 60 + local.minute;
-    if (localMinutes < userMinutes || localMinutes >= userMinutes + 15) {
-      continue;
-    }
+    // 2. Send reminders
+    if (!sendingNow) continue;
 
     const channelsRes = await env.DB.prepare(
       `SELECT * FROM notification_channels WHERE user_id = ? AND enabled = 1`,

@@ -87,7 +87,7 @@ const FEATURES = [
     bg: "#FFFBEB",
     color: "#D97706",
     title: "Timezone-aware alerts",
-    desc: "Cron reminders every 15 minutes (IST half-hour offsets included) via Telegram, Discord, Email, or custom Webhooks.",
+    desc: "Reminders at any time you pick, in your timezone, via Telegram, Discord, Email, or custom Webhooks.",
   },
   {
     Icon: BarChart3,
@@ -129,7 +129,7 @@ const FEATURES = [
 const FAQS = [
   {
     q: "Is Flipdue really free to use and host?",
-    a: "Yes. It runs 100% on Cloudflare's free tier (Workers + Static Assets + D1 + 15-minute Cron Trigger) with zero R2, zero Queues, and no credit card required.",
+    a: "Yes. It runs 100% on Cloudflare's free tier (Workers + Static Assets + D1 + a Cron Trigger) with zero R2, zero Queues, and no credit card required.",
   },
   {
     q: "Does the Mac app require a paid Apple signature?",

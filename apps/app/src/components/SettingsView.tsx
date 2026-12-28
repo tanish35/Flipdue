@@ -5,6 +5,7 @@ import * as ExpoLinking from "expo-linking";
 import {
   SUPPORTED_CURRENCIES,
   formatMoney,
+  parseClockTime,
   type GoogleCalendarStatus,
   type NotificationChannel,
   type NotificationChannelType,
@@ -36,7 +37,7 @@ const CHANNEL_TYPES: Array<{ value: NotificationChannelType; label: string }> = 
 const TYPE_LABEL = new Map(CHANNEL_TYPES.map((t) => [t.value, t.label]));
 const CURRENCY_OPTIONS = SUPPORTED_CURRENCIES.map((c) => ({ value: c.code, label: c.code }));
 
-type OpenRow = "currency" | "budget" | "timezone" | "feed" | "channel" | "import" | null;
+type OpenRow = "time" | "currency" | "budget" | "timezone" | "feed" | "channel" | "import" | null;
 
 function clock(minutes: number): string {
   const hour = Math.floor(minutes / 60);
@@ -203,8 +204,25 @@ export function SettingsView({
     if (await save({ timezone: value.trim() })) setOpen(null);
   };
 
+  const [timeText, setTimeText] = useState("");
+
+  const saveCustomTime = async () => {
+    const next = parseClockTime(timeText);
+    if (next === null) {
+      setPrefsMsg("Enter a time like 8:47 PM or 20:47.");
+      return;
+    }
+    if (reminderTimer.current) clearTimeout(reminderTimer.current);
+    if (await save({ reminderHour: Math.floor(next / 60), reminderMinute: next % 60 })) {
+      setReminderMinutes(next);
+      setOpen(null);
+    }
+  };
+
   const stepReminder = (direction: 1 | -1) => {
-    const next = (reminderMinutes + direction * 15 + 1440) % 1440;
+    // From a custom time, step to the neighbouring quarter hour.
+    const quarter = direction > 0 ? Math.floor(reminderMinutes / 15) + 1 : Math.ceil(reminderMinutes / 15) - 1;
+    const next = (quarter * 15 + 1440) % 1440;
     setReminderMinutes(next);
     if (reminderTimer.current) clearTimeout(reminderTimer.current);
     reminderTimer.current = setTimeout(() => {
@@ -407,6 +425,19 @@ export function SettingsView({
           value={clock(reminderMinutes)}
           right={<Stepper label="Reminder time" onStep={stepReminder} />}
         />
+        <Row label="Custom time" open={open === "time"} onPress={() => toggle("time")}>
+          <View style={styles.inline}>
+            <Field
+              value={timeText}
+              onChangeText={setTimeText}
+              onSubmitEditing={saveCustomTime}
+              placeholder={clock(reminderMinutes)}
+              accessibilityLabel="Custom reminder time"
+              style={{ flex: 1 }}
+            />
+            <PrimaryButton label="Set" onPress={saveCustomTime} style={styles.inlineButton} />
+          </View>
+        </Row>
         <Row
           label="Timezone"
           value={user.timezone.split("/").pop()!.replace(/_/g, " ")}
