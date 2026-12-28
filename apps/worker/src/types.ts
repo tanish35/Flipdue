@@ -1,0 +1,66 @@
+export interface Env {
+  DB: D1Database;
+  ASSETS: Fetcher;
+  APP_ORIGIN: string;
+  APP_NAME?: string;
+  NATIVE_REDIRECT_SCHEMES?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  ENCRYPTION_KEY?: string;
+}
+
+export interface UserRow {
+  id: string;
+  google_sub: string;
+  email: string;
+  name: string;
+  avatar_url: string | null;
+  base_currency: string;
+  monthly_budget: number | null;
+  timezone: string;
+  reminder_hour: number;
+  reminder_minute: number;
+  ics_token: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SubscriptionRow {
+  id: string;
+  user_id: string;
+  name: string;
+  icon_key: string;
+  icon_bg: string;
+  icon_url: string | null;
+  price: number;
+  currency: string;
+  billing_cycle: string;
+  interval_days: number | null;
+  next_renewal_date: string;
+  anchor_day: number | null;
+  status: string;
+  category: string;
+  payment_method: string;
+  reminder_days_before: number;
+  auto_renew: number;
+  notes: string;
+  tags_json: string;
+  url: string | null;
+  last_paid_date: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NotificationChannelRow {
+  id: string;
+  user_id: string;
+  type: string;
+  label: string;
+  enabled: number;
+  config_json: string;
+  secret_enc: string | null;
+  last_tested_at: string | null;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
+}

@@ -1,0 +1,955 @@
+import React, { useMemo, useState } from "react";
+import {
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import * as WebBrowser from "expo-web-browser";
+import * as ExpoLinking from "expo-linking";
+import Svg, { Path } from "react-native-svg";
+import {
+  BarChart3,
+  Bell,
+  CalendarCheck2,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Coins,
+  Copy,
+  Download,
+  FileDown,
+  Laptop,
+  Layers,
+  ShieldCheck,
+  Smartphone,
+} from "lucide-react-native";
+import {
+  PRESET_BY_KEY,
+  daysInMonth,
+  formatDateParts,
+  groupOccurrencesByDate,
+  occurrencesInRange,
+  parseDate,
+  type Subscription,
+} from "@cadence/shared";
+import { api, getApiBaseUrl } from "../lib/api";
+import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
+import { COLORS, SHADOWS, TABULAR_NUMS } from "../theme";
+import { SpiralCalendar } from "./SpiralCalendar";
+
+interface LoginScreenProps {
+  authError: string | null;
+  oauthConfigured: boolean | null;
+  callbackUrl: string | null;
+  today: string;
+  onNativeLoginSuccess: () => void;
+}
+
+const RELEASES_URL = "https://github.com/tanish35/cadence-renewals/releases/latest";
+const REPO_URL = "https://github.com/tanish35/cadence-renewals";
+const BREW_CMD = "brew install --cask tanish35/tap/cadence";
+
+const ERROR_TEXT: Record<string, string> = {
+  setup: "Google OAuth secrets aren't set on the Worker yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET via wrangler secret put.",
+  cancelled: "Google sign-in was cancelled. Try again when you're ready.",
+  state: "Sign-in session expired. Please try again.",
+  exchange: "Could not complete sign-in with Google. Check the authorized redirect URI.",
+  verify: "Google ID token verification failed.",
+  user: "Could not load your account profile.",
+};
+
+const FEATURES = [
+  {
+    Icon: CalendarDays,
+    bg: "#F4F4F5",
+    color: "#18181B",
+    title: "Tactile flipbook calendar",
+    desc: "Spiral-bound pages that turn physically, stacked icon clusters for busy days, and a notched popover for instant totals.",
+  },
+  {
+    Icon: CalendarCheck2,
+    bg: "#EFF6FF",
+    color: "#2563EB",
+    title: "Google Calendar sync",
+    desc: "Creates a dedicated Cadence Renewals calendar with recurring all-day events and reminders — never touches your primary calendar.",
+  },
+  {
+    Icon: Bell,
+    bg: "#FFFBEB",
+    color: "#D97706",
+    title: "Timezone-aware alerts",
+    desc: "Cron reminders every 15 minutes (IST half-hour offsets included) via Telegram, Discord, Email, or custom Webhooks.",
+  },
+  {
+    Icon: BarChart3,
+    bg: "#EEF2FF",
+    color: "#4F46E5",
+    title: "12-month cashflow insights",
+    desc: "Category donut breakdown, circular budget pacing ring, paused savings, and annual spike projections at a glance.",
+  },
+  {
+    Icon: Coins,
+    bg: "#ECFDF5",
+    color: "#059669",
+    title: "Multi-currency live FX",
+    desc: "Track USD, INR, EUR, GBP, JPY, and more in one base currency with automatic daily exchange-rate caching in D1.",
+  },
+  {
+    Icon: Layers,
+    bg: "#FFF7ED",
+    color: "#EA580C",
+    title: "50+ crisp brand logos",
+    desc: "Searchable preset picker for Spotify, Netflix, Claude, Cursor, AWS, Cloudflare, Linear, and dozens more.",
+  },
+  {
+    Icon: FileDown,
+    bg: "#F5F3FF",
+    color: "#7C3AED",
+    title: ".ics feeds & portable backups",
+    desc: "Subscribe in Apple Calendar or Outlook via tokenized .ics links, and export or restore everything as JSON or CSV.",
+  },
+  {
+    Icon: ShieldCheck,
+    bg: "#F0FDF4",
+    color: "#16A34A",
+    title: "Private per-account storage",
+    desc: "Google OAuth 2.0 with PKCE, strict per-user D1 isolation, and AES-GCM encrypted tokens for Calendar and reminder secrets.",
+  },
+];
+
+const FAQS = [
+  {
+    q: "Is Cadence really free to use and host?",
+    a: "Yes. It runs 100% on Cloudflare's free tier (Workers + Static Assets + D1 + 15-minute Cron Trigger) with zero R2, zero Queues, and no credit card required.",
+  },
+  {
+    q: "Does the Mac app require a paid Apple signature?",
+    a: "Apple notarization costs $99/year, so free releases are ad-hoc signed. On first launch on macOS, right-click Cadence → Open (or run xattr -cr /Applications/Cadence.app).",
+  },
+  {
+    q: "Does Google Calendar sync read my personal events?",
+    a: "No. Cadence requests only Google's calendar.app.created scope, so it can only manage the dedicated Cadence Renewals secondary calendar it creates.",
+  },
+  {
+    q: "Which platforms are supported?",
+    a: "Web (live now), macOS (.dmg / Homebrew), Windows (.exe via Tauri), Android (.apk), and iOS (Expo / Xcode source). Every platform syncs to the same account.",
+  },
+];
+
+/** Sample subscriptions so the hero calendar turns with real tactile data. */
+function sampleSubscriptions(today: string): Subscription[] {
+  const { year, month } = parseDate(today);
+  const on = (key: string, day: number): Subscription => {
+    const preset = PRESET_BY_KEY.get(key)!;
+    return {
+      id: key,
+      userId: "sample",
+      name: preset.name,
+      iconKey: key,
+      iconBg: preset.bg,
+      iconUrl: null,
+      price: preset.defaultPrice,
+      currency: "USD",
+      billingCycle: "monthly",
+      intervalDays: null,
+      nextRenewalDate: formatDateParts(year, month, day),
+      anchorDay: day,
+      status: "active",
+      category: preset.category,
+      paymentMethod: "",
+      reminderDaysBefore: 0,
+      autoRenew: true,
+      notes: "",
+      tags: [],
+      url: null,
+      lastPaidDate: null,
+      createdAt: "",
+      updatedAt: "",
+    };
+  };
+  return [
+    on("notion", 2),
+    on("google-one", 6),
+    on("spotify", 17),
+    on("figma", 17),
+    on("netflix", 17),
+    on("dropbox", 26),
+  ];
+}
+
+export function LoginScreen({
+  authError,
+  oauthConfigured,
+  callbackUrl,
+  today,
+  onNativeLoginSuccess,
+}: LoginScreenProps) {
+  const { width } = useWindowDimensions();
+  const isWide = width >= 880;
+  const isMid = width >= 640;
+
+  const [view, setView] = useState(() => parseDate(today));
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [copiedBrew, setCopiedBrew] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const samples = useMemo(() => sampleSubscriptions(today), [today]);
+  const groups = useMemo(() => {
+    const from = formatDateParts(view.year, view.month, 1);
+    const to = formatDateParts(view.year, view.month, daysInMonth(view.year, view.month));
+    return new Map(
+      groupOccurrencesByDate(occurrencesInRange(samples, from, to, today, "USD", null)).map((g) => [g.date, g]),
+    );
+  }, [samples, view, today]);
+
+  const step = (delta: number) =>
+    setView((v) => {
+      const months = v.year * 12 + v.month - 1 + delta;
+      return { year: Math.floor(months / 12), month: (months % 12) + 1, day: 1 };
+    });
+
+  const handleGoogleSignIn = async () => {
+    const base = getApiBaseUrl();
+
+    if (!usesBearerAuth()) {
+      const target = `${base}/api/auth/google`;
+      if (Platform.OS === "web" && typeof window !== "undefined") {
+        window.location.href = target;
+      }
+      return;
+    }
+
+    if (isTauriEnvironment()) {
+      const target = `${base}/api/auth/google?mode=native&redirect_uri=${encodeURIComponent("cadence://auth")}`;
+      await Linking.openURL(target);
+      return;
+    }
+
+    const redirectUri = ExpoLinking.createURL("auth");
+    const authUrl = `${base}/api/auth/google?mode=native&redirect_uri=${encodeURIComponent(redirectUri)}`;
+    const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
+    if (result.type === "success" && result.url) {
+      const parsed = ExpoLinking.parse(result.url);
+      const code = parsed.queryParams?.code;
+      if (typeof code === "string") {
+        await api.exchangeNativeCode(code);
+        onNativeLoginSuccess();
+      }
+    }
+  };
+
+  const copyBrew = async () => {
+    try {
+      if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(BREW_CMD);
+        setCopiedBrew(true);
+        setTimeout(() => setCopiedBrew(false), 2000);
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      {/* Top Navbar (Veylit-style clean editorial header) */}
+      <View style={styles.navWrap}>
+        <View style={styles.navLeft}>
+          <View style={styles.brandMark}>
+            <CalendarDays size={15} color="#FFFFFF" strokeWidth={2.3} />
+          </View>
+          <Text style={styles.brandName}>Cadence</Text>
+          <View style={styles.versionPill}>
+            <Text style={styles.versionText}>v1.0</Text>
+          </View>
+        </View>
+
+        <View style={styles.navRight}>
+          {isMid ? (
+            <Pressable onPress={() => Linking.openURL(REPO_URL)} style={styles.navLink}>
+              <Text style={styles.navLinkText}>GitHub</Text>
+            </Pressable>
+          ) : null}
+          {isMid ? (
+            <Pressable onPress={() => Linking.openURL(RELEASES_URL)} style={styles.navLink}>
+              <Text style={styles.navLinkText}>Downloads</Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            onPress={handleGoogleSignIn}
+            style={({ pressed }) => [styles.navCta, pressed && { opacity: 0.85 }]}
+          >
+            <Text style={styles.navCtaText}>Sign in</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Hero Section — Live Interactive Flipbook Calendar is the Moat */}
+      <View style={[styles.hero, isWide && styles.heroWide]}>
+        <View style={[styles.heroLeft, isWide && styles.heroLeftWide]}>
+          <View style={styles.eyebrowPill}>
+            <View style={styles.eyebrowDot} />
+            <Text style={styles.eyebrowText}>Free forever · Hosted on Cloudflare</Text>
+          </View>
+
+          <Text style={[styles.heroTitle, isWide && styles.heroTitleWide, !isWide && { textAlign: "center" }]}>
+            Every renewal,{"\n"}before it hits.
+          </Text>
+
+          <Text style={[styles.heroCopy, !isWide && { textAlign: "center" }]}>
+            A calm desk-calendar subscription tracker with Google Calendar sync, smart alerts, and cashflow insights — built for Web, Mac, Windows, iOS, and Android.
+          </Text>
+
+          {authError ? (
+            <View style={styles.noticeBox}>
+              <Text style={styles.noticeText}>{ERROR_TEXT[authError] ?? "Sign-in failed. Please try again."}</Text>
+            </View>
+          ) : oauthConfigured === false ? (
+            <View style={styles.noticeBox}>
+              <Text style={styles.noticeText}>
+                Google OAuth is almost ready. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on your Cloudflare Worker
+                {callbackUrl ? ` and add ${callbackUrl} to Authorized Redirect URIs.` : "."}
+              </Text>
+            </View>
+          ) : null}
+
+          <View style={[styles.ctaRow, !isWide && { justifyContent: "center" }]}>
+            <Pressable
+              onPress={handleGoogleSignIn}
+              style={({ pressed }) => [styles.googleBtn, pressed && { opacity: 0.88 }]}
+              accessibilityLabel="Continue with Google"
+            >
+              <Svg width={17} height={17} viewBox="0 0 24 24">
+                <Path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z" />
+                <Path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z" />
+                <Path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1z" />
+                <Path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9z" />
+              </Svg>
+              <Text style={styles.googleBtnText}>Continue with Google</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => Linking.openURL(RELEASES_URL)}
+              style={({ pressed }) => [styles.dlBtn, pressed && { opacity: 0.78 }]}
+            >
+              <Download size={16} color={COLORS.text} strokeWidth={2.1} />
+              <Text style={styles.dlBtnText}>Download apps</Text>
+            </Pressable>
+          </View>
+
+          {/* Veylit-style copyable Homebrew install pill */}
+          <Pressable
+            onPress={copyBrew}
+            style={({ pressed }) => [styles.brewBar, pressed && { opacity: 0.85 }, !isWide && { alignSelf: "center" }]}
+          >
+            <Text style={styles.brewPrompt}>$</Text>
+            <Text style={styles.brewText} numberOfLines={1}>
+              {BREW_CMD}
+            </Text>
+            <View style={styles.brewCopyPill}>
+              {copiedBrew ? (
+                <Check size={12} color={COLORS.paidGreen} strokeWidth={2.5} />
+              ) : (
+                <Copy size={12} color="#52525B" strokeWidth={2.2} />
+              )}
+              <Text style={[styles.brewCopyText, copiedBrew && { color: COLORS.paidGreen }]}>
+                {copiedBrew ? "Copied" : "Copy"}
+              </Text>
+            </View>
+          </Pressable>
+
+          <View style={[styles.metaStrip, !isWide && { justifyContent: "center" }]}>
+            <Text style={styles.metaItem}>Apple silicon & Intel</Text>
+            <Text style={styles.metaDot}>·</Text>
+            <Text style={styles.metaItem}>Android APK</Text>
+            <Text style={styles.metaDot}>·</Text>
+            <Text style={styles.metaItem}>Try flipping the calendar →</Text>
+          </View>
+        </View>
+
+        {/* Live playable spiral-bound calendar — kept 100% intact as the moat */}
+        <View style={styles.heroCalendar}>
+          <SpiralCalendar
+            year={view.year}
+            month={view.month}
+            today={today}
+            baseCurrency="USD"
+            groupsByDate={groups}
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+            onPrevMonth={() => step(-1)}
+            onNextMonth={() => step(1)}
+            onEditSubscription={() => undefined}
+          />
+          <Text style={styles.calendarHint}>Tap any icon stack or turn the month page</Text>
+        </View>
+      </View>
+
+      {/* Veylit-style 3-pillar Stats Band */}
+      <View style={styles.pillarsRow}>
+        <View style={styles.pillar}>
+          <Text style={[styles.pillarValue, TABULAR_NUMS]}>$0</Text>
+          <Text style={styles.pillarLabel}>Free forever on Cloudflare Workers + D1</Text>
+        </View>
+        <View style={styles.pillarDivider} />
+        <View style={styles.pillar}>
+          <Text style={[styles.pillarValue, TABULAR_NUMS]}>1 ms</Text>
+          <Text style={styles.pillarLabel}>Edge API startup · Zero bloat</Text>
+        </View>
+        <View style={styles.pillarDivider} />
+        <View style={styles.pillar}>
+          <Text style={[styles.pillarValue, TABULAR_NUMS]}>50+</Text>
+          <Text style={styles.pillarLabel}>Crisp vector logos across 5 platforms</Text>
+        </View>
+      </View>
+
+      {/* Feature Bento Grid — "Everything, at a glance" */}
+      <View style={styles.section}>
+        <Text style={styles.sectionEyebrow}>Everything, at a glance</Text>
+        <Text style={styles.sectionTitle}>Built for calm financial clarity.</Text>
+
+        <View style={[styles.featureGrid, isMid && styles.featureGridMid]}>
+          {FEATURES.map(({ Icon, bg, color, title, desc }) => (
+            <View key={title} style={[styles.featureCard, isMid && styles.featureCardMid]}>
+              <View style={[styles.featureIcon, { backgroundColor: bg }]}>
+                <Icon size={17} color={color} strokeWidth={2.1} />
+              </View>
+              <Text style={styles.featureTitle}>{title}</Text>
+              <Text style={styles.featureDesc}>{desc}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* Downloads Section */}
+      <View style={styles.section}>
+        <Text style={styles.sectionEyebrow}>Standalone apps</Text>
+        <Text style={styles.sectionTitle}>One account on every screen.</Text>
+
+        <View style={[styles.dlGrid, isMid && styles.dlGridMid]}>
+          <Pressable
+            onPress={() => Linking.openURL(RELEASES_URL)}
+            style={({ pressed }) => [styles.dlCard, pressed && { opacity: 0.85 }]}
+          >
+            <View style={[styles.featureIcon, { backgroundColor: "#F4F4F5" }]}>
+              <Laptop size={17} color="#18181B" />
+            </View>
+            <Text style={styles.featureTitle}>macOS (.dmg)</Text>
+            <Text style={styles.featureDesc}>
+              Native Tauri v2 app for Apple silicon. Ad-hoc signed — right-click → Open on first launch.
+            </Text>
+            <Text style={styles.dlAction}>Get DMG →</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => Linking.openURL(RELEASES_URL)}
+            style={({ pressed }) => [styles.dlCard, pressed && { opacity: 0.85 }]}
+          >
+            <View style={[styles.featureIcon, { backgroundColor: "#ECFDF5" }]}>
+              <Smartphone size={17} color="#059669" />
+            </View>
+            <Text style={styles.featureTitle}>Android (.apk)</Text>
+            <Text style={styles.featureDesc}>
+              Direct sideloadable release APK built with Expo React Native — no Play Store required.
+            </Text>
+            <Text style={styles.dlAction}>Get APK →</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => Linking.openURL(REPO_URL)}
+            style={({ pressed }) => [styles.dlCard, pressed && { opacity: 0.85 }]}
+          >
+            <View style={[styles.featureIcon, { backgroundColor: "#EFF6FF" }]}>
+              <Laptop size={17} color="#2563EB" />
+            </View>
+            <Text style={styles.featureTitle}>Windows & iOS</Text>
+            <Text style={styles.featureDesc}>
+              Windows Tauri installer via GitHub Releases. iOS native project included in repo for Xcode / EAS builds.
+            </Text>
+            <Text style={styles.dlAction}>View repo →</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* FAQ Accordion */}
+      <View style={styles.section}>
+        <Text style={styles.sectionEyebrow}>Questions</Text>
+        <Text style={styles.sectionTitle}>Frequently asked.</Text>
+
+        <View style={styles.faqCard}>
+          {FAQS.map((item, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <React.Fragment key={item.q}>
+                {idx > 0 ? <View style={styles.faqDivider} /> : null}
+                <Pressable onPress={() => setOpenFaq(isOpen ? null : idx)} style={styles.faqRow}>
+                  <View style={styles.faqHeader}>
+                    <Text style={styles.faqQ}>{item.q}</Text>
+                    <ChevronDown
+                      size={16}
+                      color={COLORS.textMuted}
+                      style={{ transform: [{ rotate: isOpen ? "180deg" : "0deg" }] }}
+                    />
+                  </View>
+                  {isOpen ? <Text style={styles.faqA}>{item.a}</Text> : null}
+                </Pressable>
+              </React.Fragment>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Minimal Footer */}
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>Cadence 1.0 · Free & self-hostable on Cloudflare Workers + D1</Text>
+        <Pressable onPress={() => Linking.openURL(REPO_URL)}>
+          <Text style={styles.footerLink}>GitHub Releases</Text>
+        </Pressable>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+  },
+  scrollContent: {
+    alignItems: "center",
+    paddingHorizontal: 22,
+    paddingTop: 18,
+    paddingBottom: 60,
+  },
+  navWrap: {
+    width: "100%",
+    maxWidth: 980,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 42,
+  },
+  navLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+  },
+  brandMark: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    backgroundColor: COLORS.todayBg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandName: {
+    fontSize: 16.5,
+    fontWeight: "700",
+    color: COLORS.text,
+    letterSpacing: -0.3,
+  },
+  versionPill: {
+    backgroundColor: COLORS.pillBg,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  versionText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: COLORS.textSecondary,
+  },
+  navRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  navLink: {
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+  },
+  navLinkText: {
+    fontSize: 13.5,
+    fontWeight: "500",
+    color: COLORS.textSecondary,
+  },
+  navCta: {
+    backgroundColor: COLORS.todayBg,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  navCtaText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  hero: {
+    width: "100%",
+    maxWidth: 980,
+    alignItems: "center",
+    gap: 44,
+    marginBottom: 60,
+  },
+  heroWide: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 56,
+  },
+  heroLeft: {
+    width: "100%",
+    maxWidth: 500,
+    alignItems: "center",
+  },
+  heroLeftWide: {
+    flex: 1,
+    alignItems: "flex-start",
+  },
+  eyebrowPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    backgroundColor: COLORS.bgSubtle,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    marginBottom: 18,
+  },
+  eyebrowDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.paidGreen,
+  },
+  eyebrowText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#3F3F46",
+  },
+  heroTitle: {
+    fontSize: 38,
+    lineHeight: 42,
+    fontWeight: "700",
+    color: COLORS.text,
+    letterSpacing: -1.4,
+  },
+  heroTitleWide: {
+    fontSize: 52,
+    lineHeight: 56,
+    letterSpacing: -2,
+  },
+  heroCopy: {
+    marginTop: 16,
+    fontSize: 16,
+    lineHeight: 24,
+    color: "#6E6E71",
+    maxWidth: 460,
+  },
+  noticeBox: {
+    width: "100%",
+    marginTop: 16,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: COLORS.warnAmberBg,
+    borderWidth: 1,
+    borderColor: "#FDE68A",
+  },
+  noticeText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: "#92400E",
+  },
+  ctaRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 26,
+    width: "100%",
+  },
+  googleBtn: {
+    height: 48,
+    paddingHorizontal: 20,
+    borderRadius: 999,
+    backgroundColor: COLORS.todayBg,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+  },
+  googleBtnText: {
+    color: "#FFFFFF",
+    fontSize: 14.5,
+    fontWeight: "600",
+    letterSpacing: -0.2,
+  },
+  dlBtn: {
+    height: 48,
+    paddingHorizontal: 18,
+    borderRadius: 999,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+  },
+  dlBtnText: {
+    color: COLORS.text,
+    fontSize: 14.5,
+    fontWeight: "600",
+  },
+  brewBar: {
+    marginTop: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#F4F4F5",
+    borderWidth: 1,
+    borderColor: "#E4E4E7",
+    borderRadius: 12,
+    paddingLeft: 13,
+    paddingRight: 6,
+    paddingVertical: 6,
+    maxWidth: "100%",
+  },
+  brewPrompt: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: COLORS.textMuted,
+    fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
+  },
+  brewText: {
+    fontSize: 12.5,
+    color: "#27272A",
+    fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
+    flexShrink: 1,
+  },
+  brewCopyPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E4E4E7",
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  brewCopyText: {
+    fontSize: 11.5,
+    fontWeight: "600",
+    color: "#3F3F46",
+  },
+  metaStrip: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 14,
+  },
+  metaItem: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    fontWeight: "500",
+  },
+  metaDot: {
+    fontSize: 12,
+    color: "#D4D4D8",
+  },
+  heroCalendar: {
+    width: "100%",
+    maxWidth: 342,
+    alignItems: "center",
+    zIndex: 20,
+  },
+  calendarHint: {
+    marginTop: 18,
+    fontSize: 12,
+    color: COLORS.textMuted,
+  },
+  pillarsRow: {
+    width: "100%",
+    maxWidth: 980,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-around",
+    backgroundColor: COLORS.bgSubtle,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 24,
+    paddingVertical: 22,
+    paddingHorizontal: 18,
+    gap: 16,
+    marginBottom: 60,
+  },
+  pillar: {
+    alignItems: "center",
+    minWidth: 160,
+    flex: 1,
+  },
+  pillarValue: {
+    fontSize: 30,
+    fontWeight: "800",
+    color: COLORS.text,
+    letterSpacing: -1,
+  },
+  pillarLabel: {
+    fontSize: 12.5,
+    color: COLORS.textSecondary,
+    textAlign: "center",
+    marginTop: 4,
+    maxWidth: 200,
+  },
+  pillarDivider: {
+    width: 1,
+    height: 36,
+    backgroundColor: "#E4E4E7",
+  },
+  section: {
+    width: "100%",
+    maxWidth: 980,
+    marginBottom: 56,
+  },
+  sectionEyebrow: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: COLORS.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.7,
+    marginBottom: 6,
+  },
+  sectionTitle: {
+    fontSize: 28,
+    fontWeight: "700",
+    color: COLORS.text,
+    letterSpacing: -0.9,
+    marginBottom: 22,
+  },
+  featureGrid: {
+    gap: 12,
+  },
+  featureGridMid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  featureCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 22,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: "#EFEFF2",
+    ...(SHADOWS.card as object),
+  },
+  featureCardMid: {
+    flexGrow: 1,
+    flexBasis: "46%",
+    maxWidth: "49%",
+  },
+  featureIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  featureTitle: {
+    fontSize: 15.5,
+    fontWeight: "700",
+    color: COLORS.text,
+    letterSpacing: -0.2,
+  },
+  featureDesc: {
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: COLORS.textSecondary,
+    marginTop: 5,
+  },
+  dlGrid: {
+    gap: 12,
+  },
+  dlGridMid: {
+    flexDirection: "row",
+  },
+  dlCard: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 22,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: "#EFEFF2",
+    ...(SHADOWS.card as object),
+  },
+  dlAction: {
+    marginTop: 14,
+    fontSize: 13.5,
+    fontWeight: "700",
+    color: COLORS.text,
+  },
+  faqCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "#EFEFF2",
+    overflow: "hidden",
+    ...(SHADOWS.card as object),
+  },
+  faqRow: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+  },
+  faqHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  faqQ: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: COLORS.text,
+    flex: 1,
+  },
+  faqA: {
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: COLORS.textSecondary,
+    marginTop: 8,
+  },
+  faqDivider: {
+    height: 1,
+    backgroundColor: COLORS.divider,
+    marginHorizontal: 20,
+  },
+  footer: {
+    width: "100%",
+    maxWidth: 980,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.divider,
+    paddingTop: 22,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+  },
+  footerText: {
+    fontSize: 12.5,
+    color: COLORS.textMuted,
+  },
+  footerLink: {
+    fontSize: 12.5,
+    fontWeight: "600",
+    color: COLORS.text,
+  },
+});

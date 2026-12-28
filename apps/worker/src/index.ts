@@ -1,0 +1,196 @@
+import {
+  getSessionUser,
+  handleAuthCallback,
+  handleAuthExchange,
+  handleAuthStart,
+  handleAuthStatus,
+  handleLogout,
+  mapUser,
+} from "./auth.ts";
+import { apiError, corsHeaders, json } from "./http.ts";
+import {
+  handleGcalDisconnect,
+  handleGcalStart,
+  handleGcalStatus,
+  handleGcalSync,
+  handleGcalUpdate,
+  scheduleAutoSyncIfConnected,
+} from "./google-calendar.ts";
+import { handleIcsFeed } from "./ics.ts";
+import { getExchangeRates } from "./rates.ts";
+import { runScheduledReminders } from "./reminders.ts";
+import {
+  handleCreateChannel,
+  handleDeleteChannel,
+  handleListChannels,
+  handleTestChannel,
+  handleToggleChannel,
+  handleUpdateSettings,
+} from "./settings.ts";
+import {
+  handleCreateSubscription,
+  handleDeleteSubscription,
+  handleExportSubscriptions,
+  handleImportSubscriptions,
+  handleListSubscriptions,
+  handleMarkPaid,
+  handleUpdateSubscription,
+} from "./subscriptions.ts";
+import type { Env } from "./types.ts";
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+    const { pathname } = url;
+    const method = request.method.toUpperCase();
+
+    // CORS preflight
+    if (method === "OPTIONS" && pathname.startsWith("/api/")) {
+      return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+    }
+
+    // Public ICS calendar feeds: /calendar/:token.ics or /calendar/:token/:subId.ics
+    const icsMatch = /^\/calendar\/([A-Za-z0-9_-]+)(?:\/([A-Za-z0-9-]+))?\.ics$/.exec(pathname);
+    if (icsMatch && method === "GET") {
+      return handleIcsFeed(request, env, icsMatch[1]!, icsMatch[2]);
+    }
+
+    // API Routes
+    if (pathname.startsWith("/api/")) {
+      try {
+        if (pathname === "/api/health" && method === "GET") {
+          return json({ ok: true, service: "cadence-renewals" }, {}, request, env);
+        }
+
+        // Public Auth Routes
+        if (pathname === "/api/auth/status" && method === "GET") {
+          return handleAuthStatus(request, env);
+        }
+        if (pathname === "/api/auth/google" && method === "GET") {
+          return handleAuthStart(request, env);
+        }
+        if (pathname === "/api/auth/callback" && method === "GET") {
+          return handleAuthCallback(request, env);
+        }
+        if (pathname === "/api/auth/exchange" && method === "POST") {
+          return handleAuthExchange(request, env);
+        }
+        if (pathname === "/api/auth/logout" && method === "POST") {
+          return handleLogout(request, env);
+        }
+
+        // Authenticated Routes
+        const user = await getSessionUser(request, env);
+        if (!user) {
+          return apiError(401, "Authentication required", "unauthorized", request, env);
+        }
+
+        if (pathname === "/api/me" && method === "GET") {
+          const rates = await getExchangeRates(env);
+          return json({ user: mapUser(user), rates }, {}, request, env);
+        }
+
+        if (pathname === "/api/settings" && (method === "PATCH" || method === "PUT")) {
+          return handleUpdateSettings(request, env, user);
+        }
+
+        if (pathname === "/api/rates" && method === "GET") {
+          const rates = await getExchangeRates(env);
+          return json({ rates }, {}, request, env);
+        }
+
+        if (pathname === "/api/subscriptions" && method === "GET") {
+          return handleListSubscriptions(request, env, user);
+        }
+        if (pathname === "/api/subscriptions" && method === "POST") {
+          const res = await handleCreateSubscription(request, env, user);
+          if (res.ok) scheduleAutoSyncIfConnected(env, user, ctx);
+          return res;
+        }
+        if (pathname === "/api/subscriptions/export" && method === "GET") {
+          return handleExportSubscriptions(request, env, user);
+        }
+        if (pathname === "/api/subscriptions/import" && method === "POST") {
+          const res = await handleImportSubscriptions(request, env, user);
+          if (res.ok) scheduleAutoSyncIfConnected(env, user, ctx);
+          return res;
+        }
+
+        const subMatch = /^\/api\/subscriptions\/([A-Za-z0-9-]+)$/.exec(pathname);
+        if (subMatch) {
+          const subId = subMatch[1]!;
+          if (method === "PATCH" || method === "PUT") {
+            const res = await handleUpdateSubscription(request, env, user, subId);
+            if (res.ok) scheduleAutoSyncIfConnected(env, user, ctx);
+            return res;
+          }
+          if (method === "DELETE") {
+            const res = await handleDeleteSubscription(request, env, user, subId);
+            if (res.ok) scheduleAutoSyncIfConnected(env, user, ctx);
+            return res;
+          }
+        }
+
+        const paidMatch = /^\/api\/subscriptions\/([A-Za-z0-9-]+)\/pay$/.exec(pathname);
+        if (paidMatch && method === "POST") {
+          const res = await handleMarkPaid(request, env, user, paidMatch[1]!);
+          if (res.ok) scheduleAutoSyncIfConnected(env, user, ctx);
+          return res;
+        }
+
+        // Google Calendar direct sync integration
+        if (pathname === "/api/integrations/google-calendar" && method === "GET") {
+          return handleGcalStatus(request, env, user);
+        }
+        if (pathname === "/api/integrations/google-calendar" && method === "PATCH") {
+          return handleGcalUpdate(request, env, user);
+        }
+        if (pathname === "/api/integrations/google-calendar" && method === "DELETE") {
+          return handleGcalDisconnect(request, env, user);
+        }
+        if (pathname === "/api/integrations/google-calendar/start" && method === "POST") {
+          return handleGcalStart(request, env, user);
+        }
+        if (pathname === "/api/integrations/google-calendar/sync" && method === "POST") {
+          return handleGcalSync(request, env, user);
+        }
+
+        // Notification Channels
+        if (pathname === "/api/notifications" && method === "GET") {
+          return handleListChannels(request, env, user);
+        }
+        if (pathname === "/api/notifications" && method === "POST") {
+          return handleCreateChannel(request, env, user);
+        }
+
+        const chMatch = /^\/api\/notifications\/([A-Za-z0-9-]+)$/.exec(pathname);
+        if (chMatch) {
+          const chId = chMatch[1]!;
+          if (method === "PATCH") return handleToggleChannel(request, env, user, chId);
+          if (method === "DELETE") return handleDeleteChannel(request, env, user, chId);
+        }
+
+        const testMatch = /^\/api\/notifications\/([A-Za-z0-9-]+)\/test$/.exec(pathname);
+        if (testMatch && method === "POST") {
+          return handleTestChannel(request, env, user, testMatch[1]!);
+        }
+
+        return apiError(404, "Route not found", "not_found", request, env);
+      } catch (err) {
+        console.error("Worker API error:", err instanceof Error ? err.stack ?? err.message : err);
+        return apiError(500, "Internal server error", "internal_error", request, env);
+      }
+    }
+
+    // Serve static Expo Web SPA assets
+    return env.ASSETS.fetch(request);
+  },
+
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(
+      runScheduledReminders(env, new Date()).then((summary) => {
+        console.log("Scheduled reminder run:", JSON.stringify(summary));
+      }),
+    );
+  },
+};

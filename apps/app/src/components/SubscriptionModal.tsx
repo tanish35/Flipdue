@@ -1,0 +1,520 @@
+import React, { useEffect, useState } from "react";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { X } from "lucide-react-native";
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_PAYMENT_METHODS,
+  SERVICE_PRESETS,
+  SUPPORTED_CURRENCIES,
+  addDays,
+  currencySymbol,
+  formatRelativeDay,
+  isValidDateString,
+  type BillingCycle,
+  type Subscription,
+  type SubscriptionInput,
+  type SubscriptionStatus,
+} from "@cadence/shared";
+import { COLORS, TABULAR_NUMS } from "../theme";
+import { BrandIcon } from "./BrandIcon";
+import { DatePicker } from "./DatePicker";
+import { Choices, ConfirmText, Field, NO_OUTLINE, PrimaryButton, Row, Stepper, Toggle } from "./ui";
+
+const CYCLES: Array<{ value: BillingCycle; label: string }> = [
+  { value: "weekly", label: "Weekly" },
+  { value: "biweekly", label: "2 weeks" },
+  { value: "monthly", label: "Monthly" },
+  { value: "quarterly", label: "Quarterly" },
+  { value: "semiannual", label: "6 months" },
+  { value: "yearly", label: "Yearly" },
+  { value: "custom", label: "Custom" },
+];
+
+const STATUSES: Array<{ value: SubscriptionStatus; label: string }> = [
+  { value: "active", label: "Active" },
+  { value: "trial", label: "Trial" },
+  { value: "paused", label: "Paused" },
+  { value: "canceled", label: "Canceled" },
+];
+
+type OpenRow = "service" | "cycle" | "date" | "status" | "category" | "payment" | "more" | null;
+
+const options = (values: readonly string[], current: string) =>
+  (values.includes(current) || !current ? values : [current, ...values]).map((value) => ({ value, label: value }));
+
+interface SubscriptionModalProps {
+  visible: boolean;
+  editing: Subscription | null;
+  defaultCurrency: string;
+  today: string;
+  onClose: () => void;
+  onSave: (input: SubscriptionInput, editingId?: string) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+  onMarkPaid: (id: string) => Promise<void>;
+}
+
+export function SubscriptionModal({
+  visible,
+  editing,
+  defaultCurrency,
+  today,
+  onClose,
+  onSave,
+  onDelete,
+  onMarkPaid,
+}: SubscriptionModalProps) {
+  const [name, setName] = useState("");
+  const [iconKey, setIconKey] = useState("generic");
+  const [iconBg, setIconBg] = useState("#27272A");
+  const [price, setPrice] = useState("");
+  const [currency, setCurrency] = useState(defaultCurrency);
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
+  const [intervalDays, setIntervalDays] = useState("30");
+  const [nextRenewalDate, setNextRenewalDate] = useState(today);
+  const [status, setStatus] = useState<SubscriptionStatus>("active");
+  const [category, setCategory] = useState("Entertainment");
+  const [paymentMethod, setPaymentMethod] = useState("Credit Card");
+  const [reminderDaysBefore, setReminderDaysBefore] = useState("2");
+  const [autoRenew, setAutoRenew] = useState(true);
+  const [tagsText, setTagsText] = useState("");
+  const [url, setUrl] = useState("");
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<OpenRow>(null);
+  const [serviceQuery, setServiceQuery] = useState("");
+  const { width } = useWindowDimensions();
+  const docked = width < 600;
+
+  useEffect(() => {
+    if (!visible) return;
+    setError(null);
+    setServiceQuery("");
+    setOpen(editing ? null : "service");
+    if (editing) {
+      setName(editing.name);
+      setIconKey(editing.iconKey);
+      setIconBg(editing.iconBg);
+      setPrice(String(editing.price));
+      setCurrency(editing.currency);
+      setBillingCycle(editing.billingCycle);
+      setIntervalDays(String(editing.intervalDays ?? 30));
+      setNextRenewalDate(editing.nextRenewalDate);
+      setStatus(editing.status);
+      setCategory(editing.category);
+      setPaymentMethod(editing.paymentMethod);
+      setReminderDaysBefore(String(editing.reminderDaysBefore));
+      setAutoRenew(editing.autoRenew);
+      setTagsText(editing.tags.join(", "));
+      setUrl(editing.url ?? "");
+      setNotes(editing.notes);
+    } else {
+      setName("");
+      setIconKey("generic");
+      setIconBg("#27272A");
+      setPrice("");
+      setCurrency(defaultCurrency);
+      setBillingCycle("monthly");
+      setIntervalDays("30");
+      setNextRenewalDate(addDays(today, 1));
+      setStatus("active");
+      setCategory("Entertainment");
+      setPaymentMethod("Credit Card");
+      setReminderDaysBefore("2");
+      setAutoRenew(true);
+      setTagsText("");
+      setUrl("");
+      setNotes("");
+    }
+  }, [visible, editing, defaultCurrency, today]);
+
+  const applyPreset = (key: string) => {
+    const p = SERVICE_PRESETS.find((x) => x.key === key);
+    if (!p) return;
+    setIconKey(p.key);
+    setIconBg(p.bg);
+    if (!editing || !name.trim()) {
+      setName(p.key === "generic" ? "" : p.name);
+      setCategory(p.category);
+      if (p.key !== "generic") setPrice(p.defaultPrice.toFixed(2));
+      setBillingCycle(p.cycle);
+    }
+    setOpen(null);
+  };
+
+  const handleSubmit = async () => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setError("Give the subscription a name.");
+      return;
+    }
+    const numPrice = Number(price.replace(",", "."));
+    if (!price.trim() || !Number.isFinite(numPrice) || numPrice < 0) {
+      setError("Enter the price as a number, like 12.99.");
+      return;
+    }
+    if (!isValidDateString(nextRenewalDate.trim())) {
+      setError("Use YYYY-MM-DD format for the renewal date.");
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave(
+        {
+          name: trimmed,
+          iconKey,
+          iconBg,
+          price: numPrice,
+          currency,
+          billingCycle,
+          intervalDays: billingCycle === "custom" ? Math.max(1, Number(intervalDays) || 30) : null,
+          nextRenewalDate: nextRenewalDate.trim(),
+          status,
+          category,
+          paymentMethod,
+          reminderDaysBefore: Math.max(0, Number(reminderDaysBefore) || 0),
+          autoRenew,
+          tags: tagsText
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean),
+          url: url.trim() || null,
+          notes,
+        },
+        editing?.id,
+      );
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save subscription.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const run = async (action: () => Promise<void>) => {
+    setSaving(true);
+    setError(null);
+    try {
+      await action();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That did not go through. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggle = (row: OpenRow) => setOpen((prev) => (prev === row ? null : row));
+  const remind = Math.max(0, Number(reminderDaysBefore) || 0);
+  const cycleLabel =
+    billingCycle === "custom"
+      ? `Every ${intervalDays || 30} days`
+      : CYCLES.find((c) => c.value === billingCycle)!.label;
+
+  return (
+    <Modal visible={visible} transparent animationType={docked ? "slide" : "fade"} onRequestClose={onClose}>
+      <View style={[styles.backdrop, docked && styles.backdropDocked]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
+        <View style={[styles.sheet, docked && styles.sheetDocked]}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <View style={styles.hero}>
+              <Pressable
+                onPress={() => toggle("service")}
+                accessibilityRole="button"
+                accessibilityLabel="Choose a service"
+                aria-expanded={open === "service"}
+              >
+                <BrandIcon
+                  iconKey={iconKey}
+                  name={name || "+"}
+                  bg={iconBg}
+                  iconUrl={editing?.iconKey === iconKey ? editing.iconUrl : null}
+                  size={64}
+                  withShadow
+                />
+              </Pressable>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder="Name"
+                placeholderTextColor="#B9B9BC"
+                accessibilityLabel="Name"
+                style={[styles.name, NO_OUTLINE]}
+              />
+              <View style={styles.amountRow}>
+                <Text style={[styles.symbol, !price && { color: "#C9C9CC" }]}>{currencySymbol(currency)}</Text>
+                <TextInput
+                  value={price}
+                  onChangeText={setPrice}
+                  placeholder="0.00"
+                  placeholderTextColor="#C9C9CC"
+                  keyboardType="decimal-pad"
+                  accessibilityLabel="Price"
+                  style={[
+                    styles.amount,
+                    TABULAR_NUMS,
+                    NO_OUTLINE,
+                    { width: Math.max(56, (price || "0.00").length * 25.5 - ((price || "0.00").match(/[.,]/g)?.length ?? 0) * 12 + 6) },
+                  ]}
+                />
+              </View>
+            </View>
+
+            {open === "service" ? (
+              <View style={styles.servicePickerWrap}>
+                <Field
+                  value={serviceQuery}
+                  onChangeText={setServiceQuery}
+                  placeholder="Search 50+ services (Netflix, Claude, AWS...)"
+                  accessibilityLabel="Search services"
+                  autoCapitalize="none"
+                />
+                <View style={styles.services}>
+                  {SERVICE_PRESETS.filter((p) => {
+                    const q = serviceQuery.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      p.name.toLowerCase().includes(q) ||
+                      p.key.toLowerCase().includes(q) ||
+                      p.category.toLowerCase().includes(q)
+                    );
+                  }).map((p) => (
+                    <Pressable
+                      key={p.key}
+                      onPress={() => applyPreset(p.key)}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [styles.service, pressed && { opacity: 0.5 }]}
+                    >
+                      <BrandIcon iconKey={p.key} name={p.name} bg={p.bg} size={42} />
+                      <Text style={styles.serviceName} numberOfLines={1}>
+                        {p.key === "generic" ? "Other" : p.name}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            <Row label="Renews" value={cycleLabel} open={open === "cycle"} onPress={() => toggle("cycle")}>
+              <Choices options={CYCLES} value={billingCycle} onChange={setBillingCycle} />
+              {billingCycle === "custom" ? (
+                <Field
+                  value={intervalDays}
+                  onChangeText={setIntervalDays}
+                  placeholder="Days between payments"
+                  accessibilityLabel="Days between payments"
+                  keyboardType="number-pad"
+                />
+              ) : null}
+            </Row>
+            <Row
+              label="Next payment"
+              value={isValidDateString(nextRenewalDate) ? formatRelativeDay(nextRenewalDate, today) : "Choose a date"}
+              open={open === "date"}
+              onPress={() => toggle("date")}
+            >
+              <DatePicker
+                value={isValidDateString(nextRenewalDate) ? nextRenewalDate : today}
+                today={today}
+                onChange={(date) => {
+                  setNextRenewalDate(date);
+                  setOpen(null);
+                }}
+              />
+            </Row>
+            <Row
+              label="Remind me"
+              value={remind === 0 ? "On the day" : `${remind} day${remind === 1 ? "" : "s"} before`}
+              right={
+                <Stepper
+                  label="Reminder days"
+                  onStep={(direction) => setReminderDaysBefore(String(Math.max(0, Math.min(60, remind + direction))))}
+                />
+              }
+            />
+            <Row label="Category" value={category} open={open === "category"} onPress={() => toggle("category")}>
+              <Choices
+                options={options(DEFAULT_CATEGORIES, category)}
+                value={category}
+                onChange={(value) => {
+                  setCategory(value);
+                  setOpen(null);
+                }}
+              />
+            </Row>
+            <Row label="Paid with" value={paymentMethod} open={open === "payment"} onPress={() => toggle("payment")}>
+              <Choices
+                options={options(DEFAULT_PAYMENT_METHODS, paymentMethod)}
+                value={paymentMethod}
+                onChange={(value) => {
+                  setPaymentMethod(value);
+                  setOpen(null);
+                }}
+              />
+            </Row>
+            <Row
+              label="Status"
+              value={STATUSES.find((s) => s.value === status)!.label}
+              open={open === "status"}
+              onPress={() => toggle("status")}
+            >
+              <Choices
+                options={STATUSES}
+                value={status}
+                onChange={(value) => {
+                  setStatus(value);
+                  setOpen(null);
+                }}
+              />
+            </Row>
+            <Row
+              label="Currency and details"
+              value={open === "more" ? undefined : currency}
+              open={open === "more"}
+              onPress={() => toggle("more")}
+              last
+            >
+              <Choices
+                options={SUPPORTED_CURRENCIES.map((c) => ({ value: c.code, label: c.code }))}
+                value={currency}
+                onChange={setCurrency}
+              />
+              <View style={styles.renew}>
+                <Text style={styles.renewText}>Renews automatically</Text>
+                <Toggle label="Renews automatically" value={autoRenew} onChange={setAutoRenew} />
+              </View>
+              <Field value={url} onChangeText={setUrl} placeholder="Link to manage or cancel" autoCapitalize="none" />
+              <Field value={tagsText} onChangeText={setTagsText} placeholder="Tags, separated by commas" />
+              <Field
+                value={notes}
+                onChangeText={setNotes}
+                placeholder="Notes"
+                multiline
+                style={{ minHeight: 84, textAlignVertical: "top" }}
+              />
+            </Row>
+
+            {editing ? (
+              <View style={styles.remove}>
+                <ConfirmText
+                  label="Delete subscription"
+                  confirmLabel={`Tap again to delete ${editing.name}`}
+                  onConfirm={() => run(() => onDelete(editing.id))}
+                />
+              </View>
+            ) : null}
+          </ScrollView>
+
+          <Pressable
+            onPress={onClose}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            style={({ pressed }) => [styles.close, pressed && { opacity: 0.6 }]}
+          >
+            <X size={18} color="#5C5C5E" strokeWidth={2} />
+          </Pressable>
+
+          <View style={styles.footer}>
+            {error ? (
+              <Text style={styles.error} accessibilityRole="alert">
+                {error}
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {editing && (editing.status === "active" || editing.status === "trial") ? (
+                <Pressable
+                  onPress={() => run(() => onMarkPaid(editing.id))}
+                  disabled={saving}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.markPaid, pressed && { opacity: 0.6 }]}
+                >
+                  <Text style={styles.markPaidText}>Mark paid</Text>
+                </Pressable>
+              ) : null}
+              <PrimaryButton
+                label={saving ? "Saving..." : editing ? "Save" : "Add to calendar"}
+                onPress={handleSubmit}
+                disabled={saving}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+    backgroundColor: "rgba(0, 0, 0, 0.18)",
+  },
+  backdropDocked: { justifyContent: "flex-end", padding: 0, paddingTop: 36 },
+  sheet: {
+    width: "100%",
+    maxWidth: 440,
+    maxHeight: "100%",
+    borderRadius: 28,
+    overflow: "hidden",
+    backgroundColor: "#FFFFFF",
+    ...(Platform.OS === "web" ? ({ boxShadow: "0 24px 60px rgba(20,20,40,0.18)" } as any) : null),
+  },
+  sheetDocked: { maxWidth: 600, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  content: { paddingHorizontal: 24, paddingTop: 34, paddingBottom: 12 },
+  hero: { marginBottom: 22, alignItems: "center" },
+  name: {
+    width: "100%",
+    marginTop: 14,
+    paddingVertical: 4,
+    textAlign: "center",
+    fontSize: 19,
+    fontWeight: "600",
+    letterSpacing: -0.4,
+    color: COLORS.text,
+  },
+  amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  symbol: { fontSize: 42, fontWeight: "600", letterSpacing: -1, color: COLORS.text },
+  amount: { padding: 0, height: 54, fontSize: 42, fontWeight: "600", letterSpacing: -1, color: COLORS.text },
+  servicePickerWrap: { marginBottom: 18, gap: 14 },
+  services: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
+  service: { width: "25%", alignItems: "center", gap: 6, paddingHorizontal: 3 },
+  serviceName: { maxWidth: "100%", fontSize: 12, color: "#6E6E71" },
+  renew: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  renewText: { fontSize: 15, color: COLORS.text },
+  remove: { paddingVertical: 14, alignItems: "center" },
+  close: {
+    position: "absolute",
+    top: 16,
+    right: 16,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: COLORS.pillBg,
+  },
+  footer: {
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === "ios" ? 34 : 20,
+    borderTopWidth: 1,
+    borderTopColor: "#EFEFF0",
+    backgroundColor: "#FFFFFF",
+  },
+  markPaid: {
+    height: 48,
+    paddingHorizontal: 20,
+    borderRadius: 24,
+    justifyContent: "center",
+    backgroundColor: COLORS.pillBg,
+  },
+  markPaidText: { fontSize: 16, fontWeight: "600", color: COLORS.text, letterSpacing: -0.2 },
+  error: { marginBottom: 10, fontSize: 14, color: COLORS.dangerRed },
+});

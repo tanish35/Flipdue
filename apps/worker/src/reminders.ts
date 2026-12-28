@@ -1,0 +1,123 @@
+import {
+  advanceDateToOnOrAfter,
+  currentTimeInTimezone,
+  diffDays,
+  formatMoney,
+  parseDate,
+} from "@cadence/shared";
+import { decryptSecretJson } from "./crypto.ts";
+import { sendChannelMessage } from "./settings.ts";
+import { mapSubscription } from "./subscriptions.ts";
+import type { Env, NotificationChannelRow, SubscriptionRow, UserRow } from "./types.ts";
+
+export async function runScheduledReminders(env: Env, now: Date = new Date()): Promise<{
+  checkedUsers: number;
+  advancedSubs: number;
+  sentNotifications: number;
+  failedNotifications: number;
+}> {
+  const usersRes = await env.DB.prepare(`SELECT * FROM users`).all<UserRow>();
+  const users = usersRes.results ?? [];
+
+  let advancedSubs = 0;
+  let sentNotifications = 0;
+  let failedNotifications = 0;
+
+  // Clean up expired sessions & oauth codes occasionally
+  const nowSec = Math.floor(now.getTime() / 1000);
+  await env.DB.prepare(`DELETE FROM sessions WHERE expires_at < ?`).bind(nowSec).run();
+  await env.DB.prepare(`DELETE FROM oauth_codes WHERE expires_at < ?`).bind(nowSec).run();
+  await env.DB.prepare(`DELETE FROM gcal_oauth_states WHERE expires_at < ?`).bind(nowSec).run();
+
+  for (const user of users) {
+    const local = currentTimeInTimezone(user.timezone, now);
+
+    // 1. Auto-advance overdue active/trial autoRenew subscriptions
+    const subsRes = await env.DB.prepare(
+      `SELECT * FROM subscriptions WHERE user_id = ? AND status IN ('active', 'trial')`,
+    )
+      .bind(user.id)
+      .all<SubscriptionRow>();
+    const subs = (subsRes.results ?? []).map(mapSubscription);
+
+    for (const sub of subs) {
+      if (sub.autoRenew && sub.nextRenewalDate < local.date) {
+        const nextDate = advanceDateToOnOrAfter(
+          sub.nextRenewalDate,
+          local.date,
+          sub.billingCycle,
+          sub.intervalDays,
+          sub.anchorDay ?? parseDate(sub.nextRenewalDate).day,
+        );
+        if (nextDate !== sub.nextRenewalDate) {
+          await env.DB.prepare(
+            `UPDATE subscriptions SET last_paid_date = ?, next_renewal_date = ?, updated_at = ? WHERE id = ?`,
+          )
+            .bind(sub.nextRenewalDate, nextDate, now.toISOString(), sub.id)
+            .run();
+          sub.nextRenewalDate = nextDate;
+          advancedSubs += 1;
+        }
+      }
+    }
+
+    // 2. Check timezone-aware reminder window (within 15-minute cron bucket)
+    const userMinutes = user.reminder_hour * 60 + user.reminder_minute;
+    const localMinutes = local.hour * 60 + local.minute;
+    if (localMinutes < userMinutes || localMinutes >= userMinutes + 15) {
+      continue;
+    }
+
+    const channelsRes = await env.DB.prepare(
+      `SELECT * FROM notification_channels WHERE user_id = ? AND enabled = 1`,
+    )
+      .bind(user.id)
+      .all<NotificationChannelRow>();
+    const channels = channelsRes.results ?? [];
+    if (channels.length === 0) continue;
+
+    for (const sub of subs) {
+      const daysUntil = diffDays(local.date, sub.nextRenewalDate);
+      if (daysUntil < 0 || daysUntil > sub.reminderDaysBefore) continue;
+      if (daysUntil !== sub.reminderDaysBefore && daysUntil !== 0) continue;
+
+      const whenLabel = daysUntil === 0 ? "today" : daysUntil === 1 ? "tomorrow" : `in ${daysUntil} days`;
+      const subject = `Renewal Reminder: ${sub.name} (${whenLabel})`;
+      const message = `${sub.name} renews ${whenLabel} on ${sub.nextRenewalDate} for ${formatMoney(sub.price, sub.currency)} (${sub.paymentMethod}).`;
+
+      for (const ch of channels) {
+        const existingLog = await env.DB.prepare(
+          `SELECT id FROM notification_logs
+           WHERE subscription_id = ? AND channel_id = ? AND renewal_date = ? AND days_before = ?`,
+        )
+          .bind(sub.id, ch.id, sub.nextRenewalDate, daysUntil)
+          .first<{ id: string }>();
+
+        if (existingLog) continue;
+
+        const secrets = await decryptSecretJson(ch.secret_enc, env.ENCRYPTION_KEY);
+        try {
+          await sendChannelMessage(ch, secrets, subject, message, sub);
+          await env.DB.prepare(
+            `INSERT INTO notification_logs (id, user_id, subscription_id, channel_id, renewal_date, days_before, status, sent_at)
+             VALUES (?, ?, ?, ?, ?, ?, 'sent', ?)`,
+          )
+            .bind(crypto.randomUUID(), user.id, sub.id, ch.id, sub.nextRenewalDate, daysUntil, now.toISOString())
+            .run();
+          sentNotifications += 1;
+        } catch (err) {
+          const errText = err instanceof Error ? err.message : "send error";
+          await env.DB.prepare(
+            `INSERT INTO notification_logs (id, user_id, subscription_id, channel_id, renewal_date, days_before, status, error_text, sent_at)
+             VALUES (?, ?, ?, ?, ?, ?, 'failed', ?, ?)`,
+          )
+            .bind(crypto.randomUUID(), user.id, sub.id, ch.id, sub.nextRenewalDate, daysUntil, errText, now.toISOString())
+            .run();
+          failedNotifications += 1;
+        }
+      }
+    }
+  }
+
+  return { checkedUsers: users.length, advancedSubs, sentNotifications, failedNotifications };
+}

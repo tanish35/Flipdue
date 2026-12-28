@@ -1,0 +1,20 @@
+{
+  "name": "cadence-renewals",
+  "private": true,
+  "version": "1.0.0",
+  "packageManager": "pnpm@10.15.0",
+  "scripts": {
+    "dev:worker": "pnpm --filter @cadence/worker dev",
+    "dev:app": "pnpm --filter @cadence/app start",
+    "dev:web": "pnpm --filter @cadence/app web",
+    "build:web": "pnpm --filter @cadence/app build:web",
+    "build": "pnpm --filter @cadence/shared build && pnpm --filter @cadence/app build:web",
+    "typecheck": "pnpm --filter @cadence/shared typecheck && pnpm --filter @cadence/worker typecheck && pnpm --filter @cadence/app typecheck",
+    "test": "pnpm --filter @cadence/shared test && pnpm --filter @cadence/worker test",
+    "db:migrate:local": "wrangler d1 migrations apply cadence-renewals --local",
+    "db:migrate:remote": "wrangler d1 migrations apply cadence-renewals --remote",
+    "deploy": "pnpm build:web && wrangler deploy",
+    "desktop:dev": "pnpm --filter @cadence/desktop dev",
+    "desktop:build": "pnpm build:web && pnpm --filter @cadence/desktop build"
+  }
+}

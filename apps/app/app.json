@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Cadence",
+    "slug": "cadence-renewals",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "cadence",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.cadence.renewals"
+    },
+    "android": {
+      "package": "com.cadence.renewals",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#18181B"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Cadence — Subscription & Renewal Tracker",
+      "shortName": "Cadence",
+      "backgroundColor": "#FFFFFF",
+      "themeColor": "#18181B"
+    },
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

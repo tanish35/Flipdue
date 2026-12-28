@@ -1,0 +1,164 @@
+export type SubscriptionStatus = "active" | "trial" | "paused" | "canceled";
+
+export type BillingCycle =
+  | "weekly"
+  | "biweekly"
+  | "monthly"
+  | "quarterly"
+  | "semiannual"
+  | "yearly"
+  | "custom";
+
+export type NotificationChannelType = "telegram" | "discord" | "webhook" | "email";
+
+export type UpcomingSortMode = "date" | "price" | "name";
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl: string | null;
+  baseCurrency: string;
+  monthlyBudget: number | null;
+  timezone: string;
+  reminderHour: number;
+  reminderMinute: number;
+  icsToken: string;
+  createdAt: string;
+}
+
+export interface Subscription {
+  id: string;
+  userId: string;
+  name: string;
+  iconKey: string;
+  iconBg: string;
+  iconUrl: string | null;
+  price: number;
+  currency: string;
+  billingCycle: BillingCycle;
+  intervalDays: number | null;
+  nextRenewalDate: string; // YYYY-MM-DD
+  anchorDay: number | null; // Preserves original day-of-month (e.g. 31) across Feb clamping
+  status: SubscriptionStatus;
+  category: string;
+  paymentMethod: string;
+  reminderDaysBefore: number;
+  autoRenew: boolean;
+  notes: string;
+  tags: string[];
+  url: string | null;
+  lastPaidDate: string | null; // YYYY-MM-DD
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SubscriptionInput {
+  name: string;
+  iconKey?: string;
+  iconBg?: string;
+  iconUrl?: string | null;
+  price: number;
+  currency: string;
+  billingCycle: BillingCycle;
+  intervalDays?: number | null;
+  nextRenewalDate: string;
+  status?: SubscriptionStatus;
+  category?: string;
+  paymentMethod?: string;
+  reminderDaysBefore?: number;
+  autoRenew?: boolean;
+  notes?: string;
+  tags?: string[];
+  url?: string | null;
+}
+
+export interface NotificationChannel {
+  id: string;
+  userId: string;
+  type: NotificationChannelType;
+  label: string;
+  enabled: boolean;
+  config: Record<string, string>;
+  hasSecrets: boolean;
+  lastTestedAt: string | null;
+  lastError: string | null;
+  createdAt: string;
+}
+
+export interface CalendarOccurrence {
+  date: string; // YYYY-MM-DD
+  subscription: Subscription;
+  isPaid: boolean;
+  convertedPrice: number;
+}
+
+export interface GroupedDayRenewals {
+  date: string; // YYYY-MM-DD
+  items: CalendarOccurrence[];
+  total: number;
+  hasUnpaid: boolean;
+  allPaid: boolean;
+}
+
+export interface ExchangeRatesPayload {
+  base: string;
+  rates: Record<string, number>;
+  updatedAt: string;
+}
+
+export interface StatsSummary {
+  baseCurrency: string;
+  remainingThisMonth: number;
+  spentThisMonth: number;
+  totalThisMonth: number;
+  monthlyNormalized: number;
+  yearlyNormalized: number;
+  monthlyBudget: number | null;
+  budgetUsedPercent: number | null;
+  pausedMonthlySavings: number;
+  activeCount: number;
+  trialCount: number;
+  pausedCount: number;
+  canceledCount: number;
+  byCategory: Array<{ category: string; monthlyAmount: number; count: number; share: number }>;
+  byPaymentMethod: Array<{ method: string; monthlyAmount: number; count: number; share: number }>;
+}
+
+export interface ServicePreset {
+  key: string;
+  name: string;
+  bg: string;
+  fg: string;
+  category: string;
+  defaultPrice: number;
+  currency: string;
+  cycle: BillingCycle;
+}
+
+export interface ExportBundle {
+  version: 1;
+  exportedAt: string;
+  currency: string;
+  subscriptions: Array<Omit<Subscription, "id" | "userId" | "createdAt" | "updatedAt">>;
+}
+
+export interface GoogleCalendarStatus {
+  connected: boolean;
+  googleEmail: string | null;
+  calendarId: string | null;
+  calendarSummary: string | null;
+  autoSync: boolean;
+  lastSyncedAt: string | null;
+  lastError: string | null;
+  syncedCount: number;
+}
+
+export interface GoogleCalendarSyncResult {
+  created: number;
+  updated: number;
+  deleted: number;
+  skipped: number;
+  calendarId: string;
+  lastSyncedAt: string;
+}

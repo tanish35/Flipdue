@@ -1,0 +1,162 @@
+import { Platform } from "react-native";
+import type {
+  ExchangeRatesPayload,
+  GoogleCalendarStatus,
+  GoogleCalendarSyncResult,
+  NotificationChannel,
+  Subscription,
+  SubscriptionInput,
+  UserProfile,
+} from "@cadence/shared";
+import { getStoredToken, isTauriEnvironment, setStoredToken, usesBearerAuth } from "./storage";
+
+export const DEFAULT_PRODUCTION_ORIGIN = "https://cadence-renewals.tbhx.workers.dev";
+
+export function getApiBaseUrl(): string {
+  if (Platform.OS === "web" && typeof window !== "undefined") {
+    if (isTauriEnvironment()) return DEFAULT_PRODUCTION_ORIGIN;
+    // Same-origin when served from Cloudflare Worker or local proxy
+    if (window.location.origin.startsWith("http://localhost:8081") || window.location.origin.startsWith("http://localhost:19006")) {
+      return DEFAULT_PRODUCTION_ORIGIN;
+    }
+    return window.location.origin;
+  }
+  return DEFAULT_PRODUCTION_ORIGIN;
+}
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  constructor(status: number, message: string, code = "error") {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const base = getApiBaseUrl();
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    ...(init.body ? { "Content-Type": "application/json" } : {}),
+    ...((init.headers as Record<string, string>) ?? {}),
+  };
+
+  if (usesBearerAuth()) {
+    const token = await getStoredToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${base}${path}`, {
+    ...init,
+    headers,
+    credentials: usesBearerAuth() ? "omit" : "include",
+  });
+
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    let code = "error";
+    try {
+      const data = (await res.json()) as { error?: string; code?: string };
+      if (data.error) message = data.error;
+      if (data.code) code = data.code;
+    } catch {
+      // Ignore parse error
+    }
+    throw new ApiError(res.status, message, code);
+  }
+
+  return (await res.json()) as T;
+}
+
+export const api = {
+  authStatus: () => request<{ configured: boolean; callbackUrl: string }>("/api/auth/status"),
+  exchangeNativeCode: async (code: string) => {
+    const data = await request<{ token: string; user: UserProfile }>("/api/auth/exchange", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    });
+    await setStoredToken(data.token);
+    return data.user;
+  },
+  logout: async () => {
+    try {
+      await request<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
+    } finally {
+      await setStoredToken(null);
+    }
+  },
+  me: () => request<{ user: UserProfile; rates: ExchangeRatesPayload }>("/api/me"),
+  updateSettings: (patch: {
+    baseCurrency?: string;
+    monthlyBudget?: number | null;
+    timezone?: string;
+    reminderHour?: number;
+    reminderMinute?: number;
+    regenerateIcsToken?: boolean;
+  }) =>
+    request<{ user: UserProfile }>("/api/settings", {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
+  listSubscriptions: () => request<{ subscriptions: Subscription[] }>("/api/subscriptions"),
+  createSubscription: (input: SubscriptionInput) =>
+    request<{ subscription: Subscription }>("/api/subscriptions", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  updateSubscription: (id: string, input: Partial<SubscriptionInput>) =>
+    request<{ subscription: Subscription }>(`/api/subscriptions/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  markPaid: (id: string, paidDate?: string) =>
+    request<{ subscription: Subscription }>(`/api/subscriptions/${id}/pay`, {
+      method: "POST",
+      body: JSON.stringify({ paidDate }),
+    }),
+  deleteSubscription: (id: string) =>
+    request<{ ok: boolean }>(`/api/subscriptions/${id}`, { method: "DELETE" }),
+  importSubscriptions: (subscriptions: Array<Partial<SubscriptionInput>>) =>
+    request<{ imported: number; skipped: Array<{ index: number; reason: string }> }>("/api/subscriptions/import", {
+      method: "POST",
+      body: JSON.stringify({ subscriptions }),
+    }),
+  exportUrl: (format: "json" | "csv") => `${getApiBaseUrl()}/api/subscriptions/export?format=${format}`,
+  icsUrl: (token: string, subId?: string) =>
+    subId ? `${getApiBaseUrl()}/calendar/${token}/${subId}.ics` : `${getApiBaseUrl()}/calendar/${token}.ics`,
+  listChannels: () => request<{ channels: NotificationChannel[] }>("/api/notifications"),
+  createChannel: (payload: {
+    type: NotificationChannel["type"];
+    label: string;
+    config: Record<string, string>;
+    secrets: Record<string, string>;
+  }) =>
+    request<{ channel: NotificationChannel }>("/api/notifications", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  toggleChannel: (id: string, enabled: boolean) =>
+    request<{ ok: boolean; enabled: boolean }>(`/api/notifications/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ enabled }),
+    }),
+  deleteChannel: (id: string) => request<{ ok: boolean }>(`/api/notifications/${id}`, { method: "DELETE" }),
+  testChannel: (id: string) => request<{ ok: boolean }>(`/api/notifications/${id}/test`, { method: "POST" }),
+  gcalStatus: () => request<GoogleCalendarStatus>("/api/integrations/google-calendar"),
+  gcalStart: (mode: "web" | "native", redirectUri?: string) =>
+    request<{ authUrl: string }>("/api/integrations/google-calendar/start", {
+      method: "POST",
+      body: JSON.stringify({ mode, redirectUri }),
+    }),
+  gcalSync: () => request<GoogleCalendarSyncResult>("/api/integrations/google-calendar/sync", { method: "POST" }),
+  gcalSetAutoSync: (autoSync: boolean) =>
+    request<{ ok: boolean; autoSync: boolean }>("/api/integrations/google-calendar", {
+      method: "PATCH",
+      body: JSON.stringify({ autoSync }),
+    }),
+  gcalDisconnect: (deleteCalendar = false) =>
+    request<{ ok: boolean }>(`/api/integrations/google-calendar?deleteCalendar=${deleteCalendar ? "true" : "false"}`, {
+      method: "DELETE",
+    }),
+};
