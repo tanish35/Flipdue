@@ -36,10 +36,10 @@ export async function handleIcsFeed(
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Cadence//Renewal Tracker//EN",
+    "PRODID:-//Flipdue//Renewal Tracker//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${escapeIcs(subId ? `${subs[0]?.name ?? "Renewal"} — Cadence` : "Cadence Renewals")}`,
+    `X-WR-CALNAME:${escapeIcs(subId ? `${subs[0]?.name ?? "Renewal"} — Flipdue` : "Flipdue Renewals")}`,
     `X-WR-TIMEZONE:${escapeIcs(user.timezone)}`,
   ];
 
@@ -91,7 +91,7 @@ export async function handleIcsFeed(
     status: 200,
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": `inline; filename="cadence-renewals.ics"`,
+      "Content-Disposition": `inline; filename="flipdue-renewals.ics"`,
       "Cache-Control": "private, max-age=900",
     },
   });

@@ -14,9 +14,9 @@ export const RemotionRoot: React.FC = () => {
         width={1920}
         height={1080}
         defaultProps={{
-          brandName: "Cadence",
-          websiteUrl: "cadence-renewals.tbhx.workers.dev",
-          brewCommand: "brew install --cask tanish35/tap/cadence",
+          brandName: "Flipdue",
+          websiteUrl: "flipdue.site",
+          brewCommand: "brew install --cask tanish35/tap/flipdue",
         }}
       />
     </>

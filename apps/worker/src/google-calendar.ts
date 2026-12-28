@@ -13,7 +13,7 @@ import type { Env, UserRow } from "./types.ts";
 
 const GCAL_SCOPE = "https://www.googleapis.com/auth/calendar.app.created";
 const GCAL_API_BASE = "https://www.googleapis.com/calendar/v3";
-const DEFAULT_CALENDAR_NAME = "Cadence Renewals";
+const DEFAULT_CALENDAR_NAME = "Flipdue Renewals";
 
 interface ConnectionRow {
   user_id: string;
@@ -91,7 +91,7 @@ export function buildGoogleCalendarEventBody(sub: Subscription, timezone: string
     `Payment method: ${sub.paymentMethod}`,
     sub.url ? `Manage: ${sub.url}` : "",
     sub.notes ? `\nNotes:\n${sub.notes}` : "",
-    "\nSynced by Cadence Renewal Tracker",
+    "\nSynced by Flipdue Renewal Tracker",
   ]
     .filter(Boolean)
     .join("\n");
@@ -179,7 +179,7 @@ async function createSecondaryCalendar(accessToken: string, timezone: string): P
     },
     body: JSON.stringify({
       summary: DEFAULT_CALENDAR_NAME,
-      description: "Automatic subscription renewal reminders synced from Cadence.",
+      description: "Automatic subscription renewal reminders synced from Flipdue.",
       timeZone: timezone || "UTC",
     }),
   });

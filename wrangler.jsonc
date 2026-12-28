@@ -33,7 +33,7 @@
   ],
   "vars": {
     "APP_ORIGIN": "https://cadence-renewals.tbhx.workers.dev",
-    "APP_NAME": "Cadence",
-    "NATIVE_REDIRECT_SCHEMES": "cadence://,exp://"
+    "APP_NAME": "Flipdue",
+    "NATIVE_REDIRECT_SCHEMES": "flipdue://,cadence://,exp://"
   }
 }

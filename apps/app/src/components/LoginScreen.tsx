@@ -50,9 +50,9 @@ interface LoginScreenProps {
   onNativeLoginSuccess: () => void;
 }
 
-const RELEASES_URL = "https://github.com/tanish35/cadence-renewals/releases/latest";
-const REPO_URL = "https://github.com/tanish35/cadence-renewals";
-const BREW_CMD = "brew install --cask tanish35/tap/cadence";
+const RELEASES_URL = "https://github.com/tanish35/Flipdue/releases/latest";
+const REPO_URL = "https://github.com/tanish35/Flipdue";
+const BREW_CMD = "brew install --cask tanish35/tap/flipdue";
 
 const ERROR_TEXT: Record<string, string> = {
   setup: "Google OAuth secrets aren't set on the Worker yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET via wrangler secret put.",
@@ -124,12 +124,12 @@ const FEATURES = [
 
 const FAQS = [
   {
-    q: "Is Cadence really free to use and host?",
+    q: "Is Flipdue really free to use and host?",
     a: "Yes. It runs 100% on Cloudflare's free tier (Workers + Static Assets + D1 + 15-minute Cron Trigger) with zero R2, zero Queues, and no credit card required.",
   },
   {
     q: "Does the Mac app require a paid Apple signature?",
-    a: "Apple notarization costs $99/year, so free releases are ad-hoc signed. On first launch on macOS, right-click Cadence → Open (or run xattr -cr /Applications/Cadence.app).",
+    a: "Apple notarization costs $99/year, so free releases are ad-hoc signed. On first launch on macOS, right-click Flipdue → Open (or run xattr -cr /Applications/Flipdue.app).",
   },
   {
     q: "How do I sync renewals to Google Calendar?",
@@ -263,7 +263,7 @@ export function LoginScreen({
           <View style={styles.brandMark}>
             <CalendarDays size={15} color="#FFFFFF" strokeWidth={2.3} />
           </View>
-          <Text style={styles.brandName}>Cadence</Text>
+          <Text style={styles.brandName}>Flipdue</Text>
           <View style={styles.versionPill}>
             <Text style={styles.versionText}>v1.0</Text>
           </View>
@@ -411,7 +411,7 @@ export function LoginScreen({
       {/* 60-Second Launch Film Section */}
       <View style={styles.section}>
         <Text style={styles.sectionEyebrow}>Launch film</Text>
-        <Text style={styles.sectionTitle}>See Cadence in 60 seconds.</Text>
+        <Text style={styles.sectionTitle}>See Flipdue in 60 seconds.</Text>
 
         {Platform.OS === "web" ? (
           <View style={styles.videoFrame}>
@@ -420,7 +420,7 @@ export function LoginScreen({
               controls
               playsInline
               preload="metadata"
-              poster="/cadence-launch-poster.jpg"
+              poster="/flipdue-launch-poster.jpg"
               style={{
                 width: "100%",
                 display: "block",
@@ -429,12 +429,12 @@ export function LoginScreen({
                 borderRadius: 22,
               }}
             >
-              <source src="/cadence-launch.mp4" type="video/mp4" />
+              <source src="/flipdue-launch.mp4" type="video/mp4" />
             </video>
           </View>
         ) : (
           <Pressable
-            onPress={() => Linking.openURL(`${getApiBaseUrl()}/cadence-launch.mp4`)}
+            onPress={() => Linking.openURL(`${getApiBaseUrl()}/flipdue-launch.mp4`)}
             style={({ pressed }) => [styles.dlCard, pressed && { opacity: 0.85 }]}
           >
             <Text style={styles.featureTitle}>Watch the launch video (1080p)</Text>
@@ -542,7 +542,7 @@ export function LoginScreen({
 
       {/* Minimal Footer */}
       <View style={styles.footer}>
-        <Text style={styles.footerText}>Cadence 1.0 · Free & self-hostable on Cloudflare Workers + D1</Text>
+        <Text style={styles.footerText}>Flipdue 1.0 · Free & self-hostable on Cloudflare Workers + D1 · flipdue.site</Text>
         <Pressable onPress={() => Linking.openURL(REPO_URL)}>
           <Text style={styles.footerLink}>GitHub Releases</Text>
         </Pressable>

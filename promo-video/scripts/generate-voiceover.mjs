@@ -49,7 +49,7 @@ const SCENES = [
     id: "scene-02-reveal",
     label: "Product Reveal",
     padAfterSec: 0.85,
-    text: "Meet Cadence. Every renewal, before it hits.",
+    text: "Meet Flipdue. Every renewal, before it hits.",
   },
   {
     id: "scene-03-calendar",
@@ -79,7 +79,7 @@ const SCENES = [
     id: "scene-07-cta",
     label: "Cross-Platform CTA",
     padAfterSec: 1.5,
-    text: "Available on Web, Mac, Windows, Android, and iOS. Open source, and free forever. Try Cadence today.",
+    text: "Available on Web, Mac, Windows, Android, and iOS. Open source, and free forever. Try Flipdue today at flipdue dot site.",
   },
 ];
 

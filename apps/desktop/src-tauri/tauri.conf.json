@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Cadence",
+  "productName": "Flipdue",
   "version": "1.0.0",
   "identifier": "com.cadence.renewals",
   "build": {
@@ -9,7 +9,7 @@
   "app": {
     "windows": [
       {
-        "title": "Cadence",
+        "title": "Flipdue",
         "width": 980,
         "height": 760,
         "minWidth": 420,

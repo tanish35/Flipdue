@@ -130,13 +130,13 @@ export const Scene07Cta: React.FC<{
             </div>
             <div style={{ fontSize: 25, fontWeight: 700, color: "#5EEAD4" }}>{websiteUrl}</div>
             <div style={{ fontSize: 17, fontWeight: 600, color: "#71717A" }}>
-              github.com/tanish35/cadence-renewals · MIT License · Free forever
+              github.com/tanish35/Flipdue · MIT License · Free forever
             </div>
           </div>
         </div>
       </AbsoluteFill>
 
-      <CaptionBar text={caption} dark />
+      <CaptionBar text={caption.replace("at flipdue dot site.", "at flipdue.site.")} dark />
     </AbsoluteFill>
   );
 };

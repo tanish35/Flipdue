@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Cadence",
-    "slug": "cadence-renewals",
+    "name": "Flipdue",
+    "slug": "flipdue",
     "version": "1.0.0",
     "orientation": "portrait",
     "scheme": "cadence",
@@ -22,8 +22,8 @@
     "web": {
       "bundler": "metro",
       "output": "single",
-      "name": "Cadence — Subscription & Renewal Tracker",
-      "shortName": "Cadence",
+      "name": "Flipdue — Subscription & Renewal Tracker",
+      "shortName": "Flipdue",
       "backgroundColor": "#FFFFFF",
       "themeColor": "#18181B"
     },

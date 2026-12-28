@@ -96,7 +96,7 @@ export const Scene02Reveal: React.FC<{ readonly caption: string }> = ({ caption 
               translate: `0px ${interpolate(wordmarkP, [0, 1], [24, 0])}px`,
             }}
           >
-            Cadence
+            Flipdue
           </Interactive.Div>
 
           <div
