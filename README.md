@@ -7,6 +7,7 @@
 A tactile desk-calendar subscription & renewal tracker with a physical flipbook calendar, Google Calendar sync, timezone-aware reminders, and 12-month cashflow insights — hosted **100% free** on Cloudflare Workers + D1.
 
 [![Live Demo](https://img.shields.io/badge/Live-cadence--renewals.tbhx.workers.dev-18181B?style=flat-square)](https://cadence-renewals.tbhx.workers.dev)
+[![Launch Film](https://img.shields.io/badge/Watch-60s%20Launch%20Video-16A34A?style=flat-square)](https://cadence-renewals.tbhx.workers.dev/cadence-launch.mp4)
 [![Release](https://img.shields.io/github/v/release/tanish35/cadence-renewals?style=flat-square&color=16A34A)](https://github.com/tanish35/cadence-renewals/releases/latest)
 [![Cloudflare Free Tier](https://img.shields.io/badge/Cloudflare-Free%20Tier-F38020?style=flat-square)](https://developers.cloudflare.com/workers/)
 [![Cross-Platform](https://img.shields.io/badge/Web%20%7C%20macOS%20%7C%20Windows%20%7C%20Android%20%7C%20iOS-0F172A?style=flat-square)](#-downloads)
@@ -62,11 +63,13 @@ cadence-renewals/
 │   ├── worker/              # Cloudflare Worker API, Google OAuth PKCE, Google Calendar sync, .ics feed, Cron reminders
 │   │   ├── migrations/      # D1 SQLite migrations (0001_init.sql, 0002_google_calendar.sql)
 │   │   └── src/
-│   ├── app/                 # Universal Expo app (Web, iOS, Android)
+│   ├── app/                 # Universal Expo app (Web, iOS, Android) + hosted launch video
 │   │   ├── assets/          # App icon SVG/PNG
+│   │   ├── public/          # Optimized cadence-launch.mp4 & poster served on the web
 │   │   └── src/components/  # SpiralCalendar, TurningPage, DayPopover, StatsView, SettingsView, LoginScreen, BrandIcon
 │   └── desktop/             # Tauri v2 standalone native wrapper (macOS & Windows)
 │       └── src-tauri/
+├── promo-video/             # Remotion 1080p launch video source, storyboard, OpenRouter TTS script & SFX
 ├── packaging/
 │   └── homebrew/cadence.rb  # Homebrew Cask formula
 ├── .github/workflows/

@@ -15,5 +15,9 @@ releases/
 *.log
 .DS_Store
 *.mp4
+!apps/app/public/cadence-launch.mp4
+promo-video/.env
+promo-video/out/
+promo-video/node_modules/
 *.jks
 *.keystore

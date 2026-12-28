@@ -408,6 +408,42 @@ export function LoginScreen({
         </View>
       </View>
 
+      {/* 60-Second Launch Film Section */}
+      <View style={styles.section}>
+        <Text style={styles.sectionEyebrow}>Launch film</Text>
+        <Text style={styles.sectionTitle}>See Cadence in 60 seconds.</Text>
+
+        {Platform.OS === "web" ? (
+          <View style={styles.videoFrame}>
+            {/* @ts-ignore web video element */}
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              poster="/cadence-launch-poster.jpg"
+              style={{
+                width: "100%",
+                display: "block",
+                aspectRatio: "16 / 9",
+                backgroundColor: "#09090B",
+                borderRadius: 22,
+              }}
+            >
+              <source src="/cadence-launch.mp4" type="video/mp4" />
+            </video>
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => Linking.openURL(`${getApiBaseUrl()}/cadence-launch.mp4`)}
+            style={({ pressed }) => [styles.dlCard, pressed && { opacity: 0.85 }]}
+          >
+            <Text style={styles.featureTitle}>Watch the launch video (1080p)</Text>
+            <Text style={styles.featureDesc}>Opens the 60-second narrated walkthrough in your browser.</Text>
+            <Text style={styles.dlAction}>Watch film →</Text>
+          </Pressable>
+        )}
+      </View>
+
       {/* Feature Bento Grid — "Everything, at a glance" */}
       <View style={styles.section}>
         <Text style={styles.sectionEyebrow}>Everything, at a glance</Text>
@@ -834,6 +870,15 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     letterSpacing: -0.9,
     marginBottom: 22,
+  },
+  videoFrame: {
+    width: "100%",
+    borderRadius: 24,
+    overflow: "hidden",
+    backgroundColor: "#09090B",
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    ...(SHADOWS.card as object),
   },
   featureGrid: {
     gap: 12,

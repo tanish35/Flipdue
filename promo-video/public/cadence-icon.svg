@@ -1,0 +1,50 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#27272A"/>
+      <stop offset="100%" stop-color="#09090B"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#71717A"/>
+      <stop offset="45%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#52525B"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F4F4F5"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <!-- Stacked paper edges -->
+  <rect x="210" y="290" width="604" height="534" rx="88" fill="#D4D4D8" opacity="0.5"/>
+  <rect x="196" y="276" width="632" height="534" rx="92" fill="#E4E4E7" opacity="0.85"/>
+  <!-- Main white desk calendar card -->
+  <rect x="182" y="252" width="660" height="534" rx="96" fill="url(#paper)"/>
+  <!-- Metallic spiral rings -->
+  <g>
+    <ellipse cx="302" cy="296" rx="24" ry="14" fill="#A1A1AA" opacity="0.6"/>
+    <rect x="284" y="182" width="36" height="122" rx="18" fill="url(#ring)"/>
+    <ellipse cx="422" cy="296" rx="24" ry="14" fill="#A1A1AA" opacity="0.6"/>
+    <rect x="404" y="182" width="36" height="122" rx="18" fill="url(#ring)"/>
+    <ellipse cx="542" cy="296" rx="24" ry="14" fill="#A1A1AA" opacity="0.6"/>
+    <rect x="524" y="182" width="36" height="122" rx="18" fill="url(#ring)"/>
+    <ellipse cx="662" cy="296" rx="24" ry="14" fill="#A1A1AA" opacity="0.6"/>
+    <rect x="644" y="182" width="36" height="122" rx="18" fill="url(#ring)"/>
+    <ellipse cx="752" cy="296" rx="24" ry="14" fill="#A1A1AA" opacity="0.6"/>
+    <rect x="734" y="182" width="36" height="122" rx="18" fill="url(#ring)"/>
+  </g>
+  <!-- Crisp calendar grid hints + stacked colorful renewal pills -->
+  <rect x="254" y="380" width="516" height="24" rx="12" fill="#E4E4E7"/>
+  <!-- Left row dots -->
+  <circle cx="306" cy="500" r="24" fill="#D4D4D8"/>
+  <circle cx="422" cy="500" r="24" fill="#D4D4D8"/>
+  <circle cx="538" cy="500" r="46" fill="#18181B"/>
+  <circle cx="670" cy="500" r="24" fill="#D4D4D8"/>
+  <!-- Stacked subscription icons peeking at bottom -->
+  <rect x="278" y="582" width="118" height="118" rx="32" fill="#1ED760" transform="rotate(-7 337 641)"/>
+  <rect x="378" y="582" width="118" height="118" rx="32" fill="#18181B" stroke="#FFFFFF" stroke-width="10"/>
+  <rect x="478" y="582" width="118" height="118" rx="32" fill="#0061FF" stroke="#FFFFFF" stroke-width="10" transform="rotate(6 537 641)"/>
+  <!-- Subtle emerald paid check badge -->
+  <circle cx="690" cy="642" r="52" fill="#16A34A"/>
+  <path d="M668 643l15 15 30-32" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
