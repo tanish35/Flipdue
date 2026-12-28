@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ActivityIndicator,
   Animated,
+  BackHandler,
   Easing,
   Platform,
   Pressable,
@@ -42,6 +43,8 @@ import {
   type UserProfile,
 } from "@cadence/shared";
 import { api, ApiError } from "./lib/api";
+import { hapticLight, hapticSelection, hapticSuccess } from "./lib/haptics";
+import { isTauriEnvironment } from "./lib/storage";
 import { ThemeProvider, useTheme } from "./lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "./theme";
 import { LoginScreen } from "./components/LoginScreen";
@@ -82,7 +85,9 @@ export default function App() {
 
 function FlipdueApp() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 920;
+  const isDesktop = isTauriEnvironment();
+  const isNativeMobile = Platform.OS === "ios" || Platform.OS === "android";
+  const isWide = width >= 920 || (isDesktop && width >= 860);
   const { colors, shadows, isDark, toggleMode } = useTheme();
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
@@ -133,6 +138,7 @@ function FlipdueApp() {
 
   const switchTab = useCallback(
     (next: TabId) => {
+      hapticSelection();
       setSelectedDate(null);
       if (next === activeTab) return;
       const nextIdx = TAB_ORDER.indexOf(next);
@@ -369,6 +375,7 @@ function FlipdueApp() {
   );
 
   const handlePrevMonth = () => {
+    hapticLight();
     if (viewMonth === 1) {
       setViewYear((y) => y - 1);
       setViewMonth(12);
@@ -378,6 +385,7 @@ function FlipdueApp() {
   };
 
   const handleNextMonth = () => {
+    hapticLight();
     if (viewMonth === 12) {
       setViewYear((y) => y + 1);
       setViewMonth(1);
@@ -394,22 +402,121 @@ function FlipdueApp() {
       const res = await api.createSubscription(input);
       setSubscriptions((prev) => [...prev, res.subscription]);
     }
+    hapticSuccess();
   };
 
   const handleDeleteSub = async (id: string) => {
     await api.deleteSubscription(id);
     setSubscriptions((prev) => prev.filter((s) => s.id !== id));
+    hapticLight();
   };
 
   const handleMarkPaid = async (id: string) => {
     const res = await api.markPaid(id);
     setSubscriptions((prev) => prev.map((s) => (s.id === id ? res.subscription : s)));
+    hapticSuccess();
   };
 
-  const openNewModal = () => {
+  const openNewModal = useCallback(() => {
+    hapticLight();
     setEditingSub(null);
     setModalVisible(true);
-  };
+  }, []);
+
+  // Android hardware back button: modal -> day popover -> Calendar tab -> OS
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (modalVisible) {
+        setModalVisible(false);
+        return true;
+      }
+      if (selectedDate) {
+        setSelectedDate(null);
+        return true;
+      }
+      if (activeTab !== "calendar") {
+        switchTab("calendar");
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [modalVisible, selectedDate, activeTab, switchTab]);
+
+  // Desktop & web keyboard shortcuts (Cmd/Ctrl+N, Cmd/Ctrl+1-4, Cmd/Ctrl+Shift+D, Esc)
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined" || !user) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (e.key === "Escape") {
+        if (modalVisible) setModalVisible(false);
+        else if (selectedDate) setSelectedDate(null);
+        return;
+      }
+      if (!mod) return;
+      const k = e.key.toLowerCase();
+      if (k === "n") {
+        e.preventDefault();
+        openNewModal();
+      } else if (k === "1") {
+        e.preventDefault();
+        switchTab("calendar");
+      } else if (k === "2") {
+        e.preventDefault();
+        switchTab("list");
+      } else if (k === "3") {
+        e.preventDefault();
+        switchTab("stats");
+      } else if (k === "4") {
+        e.preventDefault();
+        switchTab("settings");
+      } else if (k === "d" && e.shiftKey) {
+        e.preventDefault();
+        toggleMode();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [user, modalVisible, selectedDate, openNewModal, switchTab, toggleMode]);
+
+  // Listen to native Tauri macOS/Windows menu bar events
+  useEffect(() => {
+    if (!isDesktop || typeof window === "undefined" || !user) return;
+    const tauri = (window as any).__TAURI__;
+    const listenFn = tauri?.event?.listen;
+    if (typeof listenFn !== "function") return;
+    let unlisten: (() => void) | undefined;
+    listenFn("flipdue:menu", (event: { payload: string }) => {
+      switch (event.payload) {
+        case "new-sub":
+          openNewModal();
+          break;
+        case "tab-calendar":
+          switchTab("calendar");
+          break;
+        case "tab-list":
+          switchTab("list");
+          break;
+        case "tab-stats":
+          switchTab("stats");
+          break;
+        case "tab-settings":
+          switchTab("settings");
+          break;
+        case "toggle-theme":
+          toggleMode();
+          break;
+      }
+    })
+      .then((fn: () => void) => {
+        unlisten = fn;
+      })
+      .catch(() => undefined);
+    return () => {
+      unlisten?.();
+    };
+  }, [isDesktop, user, openNewModal, switchTab, toggleMode]);
 
   const openEditModal = (sub: Subscription) => {
     setEditingSub(sub);
@@ -456,62 +563,164 @@ function FlipdueApp() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
 
-      <ScrollView
-        ref={scrollRef}
-        style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, isWide && styles.scrollContentWide]}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Clean Minimal Top Bar matching the video */}
-        <View
-          style={[
-            styles.topBar,
-            isWide && { maxWidth: activeTab === "calendar" || activeTab === "stats" ? 784 : 480 },
-          ]}
-        >
-          <Pressable
-            onPress={() => {
-              if (activeTab !== "calendar") {
-                switchTab("calendar");
-              } else {
-                const nowParts = parseDate(today);
-                setViewYear(nowParts.year);
-                setViewMonth(nowParts.month);
-                setSelectedDate(null);
-              }
-            }}
-            hitSlop={12}
-            style={[styles.topIconBtn, { marginLeft: -12 }]}
-            accessibilityLabel={activeTab !== "calendar" ? "Back to calendar" : "Jump to current month"}
-          >
-            <ChevronLeft size={30} color={colors.iconMuted} strokeWidth={1.4} />
-          </Pressable>
+      <View style={isDesktop ? styles.desktopShell : styles.flex1}>
+        {/* Native macOS / Windows Sidebar (replaces mobile floating dock on desktop) */}
+        {isDesktop ? (
+          <View style={styles.sidebar}>
+            <View
+              style={styles.sidebarDragSpacer}
+              // @ts-ignore tauri drag region attribute
+              dataSet={{ tauriDragRegion: "true" }}
+            />
+            <View style={styles.sidebarBrand}>
+              <View style={styles.sidebarBrandMark}>
+                <CalendarIcon size={14} color={colors.todayText} strokeWidth={2.4} />
+              </View>
+              <Text style={styles.sidebarBrandText}>Flipdue</Text>
+            </View>
 
-          <Animated.Text style={[styles.topTitle, { opacity: titleOpacity }]}>{TAB_TITLES[activeTab]}</Animated.Text>
+            <Pressable
+              onPress={openNewModal}
+              style={({ pressed }) => [styles.sidebarNewBtn, pressed && { opacity: 0.85 }]}
+              accessibilityLabel="New subscription"
+            >
+              <Plus size={15} color={colors.todayText} strokeWidth={2.4} />
+              <Text style={styles.sidebarNewText}>New</Text>
+              <Text style={styles.sidebarShortcutOnPrimary}>⌘N</Text>
+            </Pressable>
 
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 2, marginRight: -10 }}>
-            <Pressable
-              onPress={toggleMode}
-              hitSlop={10}
-              style={styles.topIconBtn}
-              accessibilityLabel={isDark ? "Switch to light mode" : "Switch to dark mode"}
-            >
-              {isDark ? (
-                <Sun size={19} color={colors.iconMuted} strokeWidth={1.8} />
-              ) : (
-                <Moon size={19} color={colors.iconMuted} strokeWidth={1.8} />
-              )}
-            </Pressable>
-            <Pressable
-              onPress={() => switchTab(activeTab === "stats" ? "calendar" : "stats")}
-              hitSlop={12}
-              style={styles.topIconBtn}
-              accessibilityLabel="Spending insights"
-            >
-              <Info size={22} color={colors.iconMuted} strokeWidth={1.7} />
-            </Pressable>
+            <View style={styles.sidebarNav}>
+              {TABS.map(({ id, Icon, label }, idx) => {
+                const active = activeTab === id;
+                return (
+                  <Pressable
+                    key={id}
+                    onPress={() => switchTab(id)}
+                    style={({ pressed }) => [
+                      styles.sidebarItem,
+                      active && styles.sidebarItemActive,
+                      pressed && !active && { opacity: 0.72 },
+                    ]}
+                  >
+                    <Icon
+                      size={16}
+                      color={active ? colors.text : colors.textSecondary}
+                      strokeWidth={active ? 2.2 : 1.9}
+                    />
+                    <Text style={[styles.sidebarItemText, active && styles.sidebarItemTextActive]}>
+                      {label}
+                    </Text>
+                    <Text style={styles.sidebarShortcut}>⌘{idx + 1}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.sidebarFooter}>
+              <Pressable
+                onPress={() => {
+                  hapticLight();
+                  toggleMode();
+                }}
+                style={({ pressed }) => [styles.sidebarItem, pressed && { opacity: 0.75 }]}
+              >
+                {isDark ? (
+                  <Sun size={16} color={colors.textSecondary} strokeWidth={1.9} />
+                ) : (
+                  <Moon size={16} color={colors.textSecondary} strokeWidth={1.9} />
+                )}
+                <Text style={styles.sidebarItemText}>{isDark ? "Light mode" : "Dark mode"}</Text>
+                <Text style={styles.sidebarShortcut}>⇧⌘D</Text>
+              </Pressable>
+              <View style={styles.sidebarAccount}>
+                <Text style={styles.sidebarAccountName} numberOfLines={1}>
+                  {user.name}
+                </Text>
+                <Text style={styles.sidebarAccountEmail} numberOfLines={1}>
+                  {user.email}
+                </Text>
+              </View>
+            </View>
           </View>
-        </View>
+        ) : null}
+
+        <View style={styles.flex1}>
+          {isDesktop ? (
+            <View
+              style={styles.desktopContentDragBar}
+              // @ts-ignore tauri drag region attribute
+              dataSet={{ tauriDragRegion: "true" }}
+            />
+          ) : null}
+
+          <ScrollView
+            ref={scrollRef}
+            style={styles.scroll}
+            contentContainerStyle={[
+              styles.scrollContent,
+              isWide && styles.scrollContentWide,
+              isDesktop && { paddingTop: 6, paddingBottom: 48 },
+              isNativeMobile && { paddingBottom: 108 },
+            ]}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Clean Minimal Top Bar (hidden on Desktop where the sidebar owns navigation) */}
+            {!isDesktop ? (
+              <View
+                style={[
+                  styles.topBar,
+                  isWide && { maxWidth: activeTab === "calendar" || activeTab === "stats" ? 784 : 480 },
+                ]}
+              >
+                <Pressable
+                  onPress={() => {
+                    if (activeTab !== "calendar") {
+                      switchTab("calendar");
+                    } else {
+                      const nowParts = parseDate(today);
+                      setViewYear(nowParts.year);
+                      setViewMonth(nowParts.month);
+                      setSelectedDate(null);
+                    }
+                  }}
+                  hitSlop={12}
+                  style={[styles.topIconBtn, { marginLeft: -12 }]}
+                  accessibilityLabel={activeTab !== "calendar" ? "Back to calendar" : "Jump to current month"}
+                >
+                  <ChevronLeft size={30} color={colors.iconMuted} strokeWidth={1.4} />
+                </Pressable>
+
+                <Animated.Text style={[styles.topTitle, { opacity: titleOpacity }]}>
+                  {TAB_TITLES[activeTab]}
+                </Animated.Text>
+
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 2, marginRight: -10 }}>
+                  <Pressable
+                    onPress={() => {
+                      hapticLight();
+                      toggleMode();
+                    }}
+                    hitSlop={10}
+                    style={styles.topIconBtn}
+                    accessibilityLabel={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                  >
+                    {isDark ? (
+                      <Sun size={19} color={colors.iconMuted} strokeWidth={1.8} />
+                    ) : (
+                      <Moon size={19} color={colors.iconMuted} strokeWidth={1.8} />
+                    )}
+                  </Pressable>
+                  <Pressable
+                    onPress={() => switchTab(activeTab === "stats" ? "calendar" : "stats")}
+                    hitSlop={12}
+                    style={styles.topIconBtn}
+                    accessibilityLabel="Spending insights"
+                  >
+                    <Info size={22} color={colors.iconMuted} strokeWidth={1.7} />
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
 
         <Animated.View
           style={[
@@ -608,48 +817,106 @@ function FlipdueApp() {
           </View>
         ) : null}
         </Animated.View>
-      </ScrollView>
+          </ScrollView>
+        </View>
+      </View>
 
-      {/* Subtle floating bottom pill navigation dock + smoothly sliding black marker */}
-      <View style={styles.dockContainer} pointerEvents="box-none">
-        <View style={[styles.dock, shadows.dock]}>
-          {/* Sliding selection indicator */}
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.dockIndicator,
-              {
-                transform: [{ translateX: dockPillX }],
-              },
-            ]}
-          />
-          {TABS.map(({ id, Icon, label }) => {
+      {/* Native Mobile Full-Width Bottom Tab Bar (iOS / Android) */}
+      {isNativeMobile ? (
+        <View style={styles.mobileTabBar}>
+          {TABS.slice(0, 2).map(({ id, Icon, label }) => {
             const active = activeTab === id;
             return (
               <Pressable
                 key={id}
                 onPress={() => switchTab(id)}
-                style={styles.dockBtn}
+                style={styles.mobileTabItem}
                 accessibilityLabel={label}
                 accessibilityState={{ selected: active }}
               >
                 <Icon
-                  size={19}
-                  color={active ? colors.todayText : colors.textSecondary}
-                  strokeWidth={active ? 2.2 : 1.9}
+                  size={21}
+                  color={active ? colors.text : colors.textMuted}
+                  strokeWidth={active ? 2.3 : 1.8}
                 />
+                <Text style={[styles.mobileTabLabel, active && { color: colors.text, fontWeight: "700" }]}>
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+          <Pressable
+            onPress={openNewModal}
+            style={({ pressed }) => [styles.mobileTabAdd, pressed && { transform: [{ scale: 0.93 }] }]}
+            accessibilityLabel="Add subscription"
+          >
+            <Plus size={22} color={colors.todayText} strokeWidth={2.5} />
+          </Pressable>
+          {TABS.slice(2).map(({ id, Icon, label }) => {
+            const active = activeTab === id;
+            return (
+              <Pressable
+                key={id}
+                onPress={() => switchTab(id)}
+                style={styles.mobileTabItem}
+                accessibilityLabel={label}
+                accessibilityState={{ selected: active }}
+              >
+                <Icon
+                  size={21}
+                  color={active ? colors.text : colors.textMuted}
+                  strokeWidth={active ? 2.3 : 1.8}
+                />
+                <Text style={[styles.mobileTabLabel, active && { color: colors.text, fontWeight: "700" }]}>
+                  {label}
+                </Text>
               </Pressable>
             );
           })}
         </View>
-        <Pressable
-          onPress={openNewModal}
-          style={({ pressed }) => [styles.fab, shadows.dock, pressed && { transform: [{ scale: 0.94 }] }]}
-          accessibilityLabel="Add subscription"
-        >
-          <Plus size={22} color={colors.todayText} strokeWidth={2.4} />
-        </Pressable>
-      </View>
+      ) : null}
+
+      {/* Web floating pill navigation dock with smoothly sliding marker */}
+      {!isDesktop && !isNativeMobile ? (
+        <View style={styles.dockContainer} pointerEvents="box-none">
+          <View style={[styles.dock, shadows.dock]}>
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.dockIndicator,
+                {
+                  transform: [{ translateX: dockPillX }],
+                },
+              ]}
+            />
+            {TABS.map(({ id, Icon, label }) => {
+              const active = activeTab === id;
+              return (
+                <Pressable
+                  key={id}
+                  onPress={() => switchTab(id)}
+                  style={styles.dockBtn}
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected: active }}
+                >
+                  <Icon
+                    size={19}
+                    color={active ? colors.todayText : colors.textSecondary}
+                    strokeWidth={active ? 2.2 : 1.9}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable
+            onPress={openNewModal}
+            style={({ pressed }) => [styles.fab, shadows.dock, pressed && { transform: [{ scale: 0.94 }] }]}
+            accessibilityLabel="Add subscription"
+          >
+            <Plus size={22} color={colors.todayText} strokeWidth={2.4} />
+          </Pressable>
+        </View>
+      ) : null}
 
       <SubscriptionModal
         visible={modalVisible}
@@ -811,5 +1078,154 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
     backgroundColor: COLORS.todayBg,
     alignItems: "center",
     justifyContent: "center",
+  },
+  flex1: {
+    flex: 1,
+  },
+  desktopShell: {
+    flex: 1,
+    flexDirection: "row",
+  },
+  sidebar: {
+    width: 228,
+    backgroundColor: COLORS.bgSubtle,
+    borderRightWidth: 1,
+    borderRightColor: COLORS.border,
+    paddingHorizontal: 14,
+    paddingBottom: 16,
+    justifyContent: "flex-start",
+  },
+  sidebarDragSpacer: {
+    height: 44,
+    width: "100%",
+  },
+  desktopContentDragBar: {
+    height: 28,
+    width: "100%",
+  },
+  sidebarBrand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    paddingHorizontal: 8,
+    marginBottom: 18,
+  },
+  sidebarBrandMark: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    backgroundColor: COLORS.todayBg,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sidebarBrandText: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: COLORS.text,
+    letterSpacing: -0.3,
+  },
+  sidebarNewBtn: {
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: COLORS.todayBg,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    gap: 7,
+    marginBottom: 18,
+  },
+  sidebarNewText: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: COLORS.todayText,
+  },
+  sidebarShortcutOnPrimary: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: COLORS.todayText,
+    opacity: 0.65,
+  },
+  sidebarNav: {
+    gap: 3,
+    flex: 1,
+  },
+  sidebarItem: {
+    height: 36,
+    borderRadius: 9,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 10,
+    gap: 10,
+  },
+  sidebarItemActive: {
+    backgroundColor: COLORS.pillBg,
+  },
+  sidebarItemText: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: "500",
+    color: COLORS.textSecondary,
+  },
+  sidebarItemTextActive: {
+    color: COLORS.text,
+    fontWeight: "600",
+  },
+  sidebarShortcut: {
+    fontSize: 11,
+    fontWeight: "500",
+    color: COLORS.textMuted,
+  },
+  sidebarFooter: {
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    paddingTop: 12,
+    gap: 8,
+  },
+  sidebarAccount: {
+    paddingHorizontal: 10,
+    paddingTop: 4,
+  },
+  sidebarAccountName: {
+    fontSize: 12.5,
+    fontWeight: "600",
+    color: COLORS.text,
+  },
+  sidebarAccountEmail: {
+    fontSize: 11.5,
+    color: COLORS.textMuted,
+    marginTop: 1,
+  },
+  mobileTabBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-around",
+    backgroundColor: COLORS.surface,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    paddingTop: 8,
+    paddingBottom: Platform.OS === "ios" ? 26 : 12,
+    paddingHorizontal: 6,
+  },
+  mobileTabItem: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+    paddingVertical: 2,
+  },
+  mobileTabLabel: {
+    fontSize: 10.5,
+    fontWeight: "500",
+    color: COLORS.textMuted,
+  },
+  mobileTabAdd: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: COLORS.todayBg,
+    alignItems: "center",
+    justifyContent: "center",
+    marginHorizontal: 6,
   },
 });

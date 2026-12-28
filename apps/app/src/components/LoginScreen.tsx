@@ -193,6 +193,8 @@ export function LoginScreen({
   onNativeLoginSuccess,
 }: LoginScreenProps) {
   const { width } = useWindowDimensions();
+  const isDesktop = isTauriEnvironment();
+  const isNativeMobile = Platform.OS === "ios" || Platform.OS === "android";
   const isWide = width >= 880;
   const isMid = width >= 640;
   const { colors, shadows, isDark, toggleMode } = useTheme();
@@ -259,6 +261,154 @@ export function LoginScreen({
       // ignore
     }
   };
+
+  // Native macOS / Windows desktop sign-in window (no web marketing scroll)
+  if (isDesktop) {
+    return (
+      <View style={styles.desktopAuthRoot}>
+        {/* Draggable macOS overlay titlebar strip clearing traffic lights */}
+        <View
+          style={styles.desktopDragBar}
+          // @ts-ignore tauri drag region attribute on webview
+          dataSet={{ tauriDragRegion: "true" }}
+        >
+          <View style={styles.desktopDragRight}>
+            <Pressable
+              onPress={toggleMode}
+              hitSlop={8}
+              style={({ pressed }) => [styles.themeBtn, pressed && { opacity: 0.78 }]}
+              accessibilityLabel={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {isDark ? (
+                <Sun size={15} color={colors.text} strokeWidth={2} />
+              ) : (
+                <Moon size={15} color={colors.text} strokeWidth={2} />
+              )}
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.desktopAuthBody}>
+          <View style={styles.desktopAuthLeft}>
+            <View style={styles.desktopBrandRow}>
+              <View style={[styles.brandMark, { width: 42, height: 42, borderRadius: 13 }]}>
+                <CalendarDays size={22} color={colors.todayText} strokeWidth={2.2} />
+              </View>
+              <Text style={styles.desktopBrandTitle}>Flipdue</Text>
+            </View>
+            <Text style={styles.desktopHeadline}>Every renewal,{"\n"}before it hits.</Text>
+            <Text style={styles.desktopSub}>
+              Sign in with Google to sync your desk calendar, alerts, and 12-month insights across devices.
+            </Text>
+
+            {authError ? (
+              <View style={styles.noticeBox}>
+                <Text style={styles.noticeText}>{ERROR_TEXT[authError] ?? "Sign-in failed. Please try again."}</Text>
+              </View>
+            ) : null}
+
+            <Pressable
+              onPress={handleGoogleSignIn}
+              style={({ pressed }) => [styles.googleBtn, { alignSelf: "flex-start" }, pressed && { opacity: 0.88 }]}
+              accessibilityLabel="Continue with Google"
+            >
+              <Svg width={17} height={17} viewBox="0 0 24 24">
+                <Path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z" />
+                <Path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z" />
+                <Path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1z" />
+                <Path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9z" />
+              </Svg>
+              <Text style={styles.googleBtnText}>Continue with Google</Text>
+            </Pressable>
+            <Text style={[styles.metaItem, { marginTop: 14 }]}>⌘N New · ⌘1–4 Views · ⇧⌘D Theme</Text>
+          </View>
+
+          <View style={styles.heroCalendar}>
+            <SpiralCalendar
+              year={view.year}
+              month={view.month}
+              today={today}
+              baseCurrency="USD"
+              groupsByDate={groups}
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+              onPrevMonth={() => step(-1)}
+              onNextMonth={() => step(1)}
+              onEditSubscription={() => undefined}
+            />
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  // Native iOS / Android onboarding screen (thumb-friendly, zero web marketing bloat)
+  if (isNativeMobile) {
+    return (
+      <View style={styles.mobileAuthRoot}>
+        <View style={styles.mobileAuthTop}>
+          <View style={styles.navLeft}>
+            <View style={styles.brandMark}>
+              <CalendarDays size={15} color={colors.todayText} strokeWidth={2.3} />
+            </View>
+            <Text style={styles.brandName}>Flipdue</Text>
+          </View>
+          <Pressable
+            onPress={toggleMode}
+            hitSlop={10}
+            style={({ pressed }) => [styles.themeBtn, pressed && { opacity: 0.78 }]}
+            accessibilityLabel={isDark ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {isDark ? (
+              <Sun size={16} color={colors.text} strokeWidth={2} />
+            ) : (
+              <Moon size={16} color={colors.text} strokeWidth={2} />
+            )}
+          </Pressable>
+        </View>
+
+        <View style={styles.mobileAuthCenter}>
+          <View style={styles.heroCalendar}>
+            <SpiralCalendar
+              year={view.year}
+              month={view.month}
+              today={today}
+              baseCurrency="USD"
+              groupsByDate={groups}
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+              onPrevMonth={() => step(-1)}
+              onNextMonth={() => step(1)}
+              onEditSubscription={() => undefined}
+            />
+          </View>
+          <Text style={styles.mobileHeadline}>Every renewal,{"\n"}before it hits.</Text>
+          <Text style={styles.mobileSub}>Your calm desk calendar for subscriptions & alerts.</Text>
+        </View>
+
+        <View style={styles.mobileAuthBottom}>
+          {authError ? (
+            <View style={[styles.noticeBox, { marginBottom: 12, marginTop: 0 }]}>
+              <Text style={styles.noticeText}>{ERROR_TEXT[authError] ?? "Sign-in failed. Please try again."}</Text>
+            </View>
+          ) : null}
+          <Pressable
+            onPress={handleGoogleSignIn}
+            style={({ pressed }) => [styles.googleBtn, { width: "100%", height: 54 }, pressed && { opacity: 0.88 }]}
+            accessibilityLabel="Continue with Google"
+          >
+            <Svg width={18} height={18} viewBox="0 0 24 24">
+              <Path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z" />
+              <Path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z" />
+              <Path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1z" />
+              <Path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9z" />
+            </Svg>
+            <Text style={[styles.googleBtnText, { fontSize: 16 }]}>Continue with Google</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -1024,5 +1174,96 @@ const createStyles = (COLORS: ThemeColors, SHADOWS: ReturnType<typeof import("..
     fontSize: 12.5,
     fontWeight: "600",
     color: COLORS.text,
+  },
+  desktopAuthRoot: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+  },
+  desktopDragBar: {
+    height: 44,
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    paddingHorizontal: 18,
+  },
+  desktopDragRight: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  desktopAuthBody: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 48,
+    paddingBottom: 32,
+    gap: 64,
+  },
+  desktopAuthLeft: {
+    maxWidth: 400,
+    flex: 1,
+  },
+  desktopBrandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 24,
+  },
+  desktopBrandTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: COLORS.text,
+    letterSpacing: -0.6,
+  },
+  desktopHeadline: {
+    fontSize: 44,
+    lineHeight: 48,
+    fontWeight: "700",
+    color: COLORS.text,
+    letterSpacing: -1.6,
+  },
+  desktopSub: {
+    marginTop: 14,
+    marginBottom: 26,
+    fontSize: 15,
+    lineHeight: 22,
+    color: COLORS.textSecondary,
+  },
+  mobileAuthRoot: {
+    flex: 1,
+    backgroundColor: COLORS.bg,
+    paddingHorizontal: 22,
+    paddingTop: Platform.OS === "ios" ? 56 : 36,
+    paddingBottom: Platform.OS === "ios" ? 36 : 24,
+    justifyContent: "space-between",
+  },
+  mobileAuthTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  mobileAuthCenter: {
+    alignItems: "center",
+    gap: 18,
+  },
+  mobileHeadline: {
+    fontSize: 32,
+    lineHeight: 36,
+    fontWeight: "700",
+    color: COLORS.text,
+    letterSpacing: -1.1,
+    textAlign: "center",
+    marginTop: 6,
+  },
+  mobileSub: {
+    fontSize: 14.5,
+    lineHeight: 20,
+    color: COLORS.textSecondary,
+    textAlign: "center",
+    maxWidth: 280,
+  },
+  mobileAuthBottom: {
+    width: "100%",
   },
 });

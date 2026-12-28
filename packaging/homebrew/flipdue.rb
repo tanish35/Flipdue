@@ -18,9 +18,9 @@ cask "flipdue" do
   EOS
 
   zap trash: [
-    "~/Library/Application Support/com.cadence.renewals",
-    "~/Library/Caches/com.cadence.renewals",
-    "~/Library/Preferences/com.cadence.renewals.plist",
-    "~/Library/WebKit/com.cadence.renewals",
+    "~/Library/Application Support/site.flipdue.app",
+    "~/Library/Caches/site.flipdue.app",
+    "~/Library/Preferences/site.flipdue.app.plist",
+    "~/Library/WebKit/site.flipdue.app",
   ]
 end
