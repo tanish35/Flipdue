@@ -94,7 +94,10 @@ export async function sendConfirmation(env: Env, user: UserRow, member: MemberRo
   return null;
 }
 
-/** Emails confirmed members about the subscriptions they pay towards. */
+/**
+ * Emails confirmed members about the subscriptions they pay towards: once as soon as a
+ * renewal is within its reminder window, and again on the day.
+ */
 export async function sendMemberReminders(
   env: Env,
   user: UserRow,
@@ -113,9 +116,10 @@ export async function sendMemberReminders(
       const percent = percentFor(shares, member.id);
       if (!percent || !member.email) continue;
 
+      // Before the day, any earlier email about this renewal is enough.
       const logged = await env.DB.prepare(
         `SELECT id FROM member_notification_logs
-         WHERE member_id = ? AND subscription_id = ? AND renewal_date = ? AND days_before = ?`,
+         WHERE member_id = ? AND subscription_id = ? AND renewal_date = ? AND (? > 0 OR days_before = 0)`,
       )
         .bind(member.id, sub.id, sub.nextRenewalDate, daysUntil)
         .first();

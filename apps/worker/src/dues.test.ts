@@ -79,6 +79,19 @@ describe("member dues", () => {
     assert.equal((await handlePayPage(new Request(url), env, "nope")).status, 404);
   });
 
+  it("emails as soon as a renewal is in its window, then only on the day", async () => {
+    const { env, sent } = await household();
+    const at = (date: string) => runScheduledReminders(env, new Date(`${date}T09:05:00Z`));
+    await at("2027-01-09"); // added late: one day left of a two day window
+    await at("2027-01-09");
+    assert.equal(sent.length, 1);
+    assert.match(sent[0]!.subject, /tomorrow/);
+    await at("2027-01-10");
+    await at("2027-01-10");
+    assert.equal(sent.length, 2);
+    assert.match(sent[1]!.subject, /today/);
+  });
+
   it("rejects a malformed UPI ID", async () => {
     const { env, user } = await setup();
     assert.equal((await handleUpdateSettings(req({ upiId: "x@y&am=1" }), env, user)).status, 400);

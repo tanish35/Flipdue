@@ -92,20 +92,16 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
       const days = diffDays(local.date, sub.nextRenewalDate);
       return days >= 0 && days <= sub.reminderDaysBefore;
     });
+    // Members have their own email, whether or not you have any channels.
     if (coming.length > 0) {
       const shares = await loadShares(env, user.id);
-      await recordDues(env, user, coming.map((sub) => ({ sub, shares: shares.get(sub.id) ?? [] })), now);
-    }
-
-    // Members have their own email, whether or not you have any channels.
-    if (due.length > 0) {
-      const shares = await loadShares(env, user.id);
-      const memberResult = await sendMemberReminders(
-        env,
-        user,
-        due.map((d) => ({ ...d, shares: shares.get(d.sub.id) ?? [] })),
-        now,
-      );
+      const upcoming = coming.map((sub) => ({
+        sub,
+        shares: shares.get(sub.id) ?? [],
+        daysUntil: diffDays(local.date, sub.nextRenewalDate),
+      }));
+      await recordDues(env, user, upcoming, now);
+      const memberResult = await sendMemberReminders(env, user, upcoming, now);
       sentNotifications += memberResult.sent;
       failedNotifications += memberResult.failed;
     }
