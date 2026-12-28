@@ -44,7 +44,7 @@ import {
   type UpcomingSortMode,
   type UserProfile,
 } from "@cadence/shared";
-import { api, ApiError } from "./lib/api";
+import { api, ApiError, type DuesResponse } from "./lib/api";
 import { hapticLight, hapticSelection, hapticSuccess } from "./lib/haptics";
 import { isTauriEnvironment } from "./lib/storage";
 import { ThemeProvider, useTheme } from "./lib/themeContext";
@@ -59,6 +59,8 @@ import { StatsView } from "./components/StatsView";
 import { SettingsView } from "./components/SettingsView";
 import { SubscriptionModal } from "./components/SubscriptionModal";
 import { HouseholdView, MembersContext, PersonPicker, subscriptionsFor, type PersonFilter } from "./components/household";
+
+const NO_DUES: DuesResponse = { owed: [], mine: [], invites: [] };
 
 type TabId = "calendar" | "list" | "stats" | "household" | "settings";
 
@@ -103,6 +105,7 @@ function FlipdueApp() {
   const [rates, setRates] = useState<ExchangeRatesPayload | null>(null);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
+  const [dues, setDues] = useState<DuesResponse>(NO_DUES);
   const [emailAvailable, setEmailAvailable] = useState(false);
   const [personFilter, setPersonFilter] = useState<PersonFilter>("all");
   const [oauthConfigured, setOauthConfigured] = useState<boolean | null>(null);
@@ -156,10 +159,15 @@ function FlipdueApp() {
   const screenScale = useRef(new Animated.Value(1)).current;
   const titleOpacity = useRef(new Animated.Value(1)).current;
 
+  const loadDues = useCallback(async () => {
+    setDues(await api.listDues());
+  }, []);
+
   const switchTab = useCallback(
     (next: TabId) => {
       hapticSelection();
       setSelectedDate(null);
+      if (next === "household") loadDues().catch(() => undefined);
       if (next === activeTab) return;
       const nextIdx = TAB_ORDER.indexOf(next);
       const direction = nextIdx > prevTabIdx.current ? 1 : -1;
@@ -221,7 +229,7 @@ function FlipdueApp() {
         ]).start();
       });
     },
-    [activeTab, dockPillX, screenOpacity, screenScale, screenSlideX, titleOpacity, viewYear, viewMonth, summaryFade, summaryShift],
+    [activeTab, dockPillX, screenOpacity, screenScale, screenSlideX, titleOpacity, viewYear, viewMonth, summaryFade, summaryShift, loadDues],
   );
 
   // Sync dock pill position if activeTab is set programmatically (e.g. OAuth return URL)
@@ -286,6 +294,8 @@ function FlipdueApp() {
       setRates(meRes.rates);
       setSubscriptions(subRes.subscriptions);
       setAuthError(null);
+      // Payments are secondary: the calendar still loads without them.
+      loadDues().catch(() => undefined);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setUser(null);
@@ -298,7 +308,7 @@ function FlipdueApp() {
     } finally {
       setBooting(false);
     }
-  }, []);
+  }, [loadDues]);
 
   useEffect(() => {
     if (Platform.OS === "web" && typeof window !== "undefined") {
@@ -586,6 +596,7 @@ function FlipdueApp() {
     setSubscriptions([]);
     setMembers([]);
     setPersonFilter("all");
+    setDues(NO_DUES);
     setActiveTab("calendar");
     const status = await api.authStatus().catch(() => null);
     if (status) {
@@ -807,6 +818,11 @@ function FlipdueApp() {
                       ? "Your share left this month"
                       : `${members.find((m) => m.id === activeFilter)?.name}'s share left this month`}
                 </Text>
+                {dues.invites.length > 0 || dues.owed.some((d) => d.status === "claimed") ? (
+                  <Pressable onPress={() => switchTab("household")} accessibilityRole="button">
+                    <Text style={styles.notice}>Something needs you in Household</Text>
+                  </Pressable>
+                ) : null}
                 <View style={{ marginTop: members.length ? 14 : 0 }}>
                   <PersonPicker value={activeFilter} onChange={setPersonFilter} />
                 </View>
@@ -888,6 +904,10 @@ function FlipdueApp() {
               rates={rates}
               emailAvailable={emailAvailable}
               onChanged={loadWorkspace}
+              dues={dues}
+              upiId={user.upiId}
+              onDuesChanged={loadDues}
+              onSaveUpi={async (upiId) => setUser((await api.updateSettings({ upiId })).user)}
               onEditSubscription={openEditModal}
             />
           </View>
@@ -1111,6 +1131,13 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
     fontWeight: "600",
     color: COLORS.text,
     letterSpacing: -1,
+  },
+  notice: {
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: COLORS.text,
+    textDecorationLine: "underline",
+    marginVertical: 6,
   },
   heroSubtitle: {
     fontSize: 14.5,

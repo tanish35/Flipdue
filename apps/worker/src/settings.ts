@@ -159,6 +159,7 @@ export async function handleUpdateSettings(request: Request, env: Env, user: Use
     reminderHour?: number;
     reminderMinute?: number;
     regenerateIcsToken?: boolean;
+    upiId?: string | null;
   }>(request);
   if (!body) return apiError(400, "Invalid JSON body", "bad_request", request, env);
 
@@ -193,14 +194,23 @@ export async function handleUpdateSettings(request: Request, env: Env, user: Use
       ? Math.max(0, Math.min(59, Math.floor(body.reminderMinute)))
       : user.reminder_minute;
 
+  let upiId = user.upi_id;
+  if (body.upiId !== undefined) {
+    const value = typeof body.upiId === "string" ? body.upiId.trim() : "";
+    if (value && !/^[A-Za-z0-9._-]{2,100}@[A-Za-z][A-Za-z0-9.-]{1,63}$/.test(value)) {
+      return apiError(400, "That UPI ID doesn't look right, for example name@bank", "validation", request, env);
+    }
+    upiId = value || null;
+  }
+
   const icsToken = body.regenerateIcsToken ? randomToken(24) : user.ics_token;
   const nowIso = new Date().toISOString();
 
   await env.DB.prepare(
-    `UPDATE users SET base_currency = ?, monthly_budget = ?, timezone = ?, reminder_hour = ?, reminder_minute = ?, ics_token = ?, updated_at = ?
+    `UPDATE users SET base_currency = ?, monthly_budget = ?, timezone = ?, reminder_hour = ?, reminder_minute = ?, ics_token = ?, upi_id = ?, updated_at = ?
      WHERE id = ?`,
   )
-    .bind(baseCurrency, monthlyBudget, timezone, reminderHour, reminderMinute, icsToken, nowIso, user.id)
+    .bind(baseCurrency, monthlyBudget, timezone, reminderHour, reminderMinute, icsToken, upiId, nowIso, user.id)
     .run();
 
   const updated = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(user.id).first<UserRow>();

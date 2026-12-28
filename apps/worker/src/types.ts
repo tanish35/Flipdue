@@ -23,6 +23,7 @@ export interface UserRow {
   reminder_hour: number;
   reminder_minute: number;
   ics_token: string;
+  upi_id: string | null;
   created_at: string;
   updated_at: string;
 }

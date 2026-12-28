@@ -9,7 +9,8 @@
   },
   "dependencies": {
     "@cadence/shared": "workspace:*",
-    "jose": "^6.0.11"
+    "jose": "^6.0.11",
+    "qrcode-terminal": "0.11.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250601.0",

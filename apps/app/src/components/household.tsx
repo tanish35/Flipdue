@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import {
   MAX_MEMBERS,
   convertCurrency,
@@ -7,12 +7,13 @@ import {
   monthlyEquivalent,
   percentFor,
   splitEqually,
+  type Due,
   type ExchangeRatesPayload,
   type Member,
   type Subscription,
   type SubscriptionShare,
 } from "@cadence/shared";
-import { api } from "../lib/api";
+import { api, type DuesResponse } from "../lib/api";
 import { BrandIcon } from "./BrandIcon";
 import { useTheme } from "../lib/themeContext";
 import type { ThemeColors } from "../theme";
@@ -146,6 +147,8 @@ export function SplitEditor({ draft, onChange }: { draft: SplitDraft; onChange: 
   );
 }
 
+const MY_STATUS = { unpaid: "Unpaid", claimed: "Waiting for them to confirm", paid: "Paid" } as const;
+
 const EMAIL_STATUS = {
   none: "No reminder emails",
   pending: "Waiting for them to confirm",
@@ -160,7 +163,15 @@ export function HouseholdView({
   emailAvailable,
   onChanged,
   onEditSubscription,
+  dues,
+  upiId,
+  onDuesChanged,
+  onSaveUpi,
 }: {
+  dues: DuesResponse;
+  upiId: string | null;
+  onDuesChanged: () => Promise<void>;
+  onSaveUpi: (upiId: string | null) => Promise<void>;
   subscriptions: Subscription[];
   currency: string;
   rates: ExchangeRatesPayload | null;
@@ -176,6 +187,29 @@ export function HouseholdView({
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [upiText, setUpiText] = useState(upiId ?? "");
+
+  // Payment actions only need the dues again, not the whole workspace.
+  const settle = async (action: () => Promise<unknown>) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await action();
+      await onDuesChanged();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "That did not go through. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const claimed = dues.owed.filter((d) => d.status === "claimed");
+  const outstanding = (memberId: string) => dues.owed.filter((d) => d.memberId === memberId && d.status !== "paid");
+  const owes = (list: Due[]) => {
+    // Dues can be in more than one currency, for example from before a UPI ID was added.
+    const totals = new Map<string, number>();
+    for (const d of list) totals.set(d.currency, (totals.get(d.currency) ?? 0) + d.amount);
+    return [...totals].map(([code, amount]) => formatMoney(amount, code)).join(" + ");
+  };
 
   const toggle = (key: string) => {
     const member = members.find((m) => m.id === key);
@@ -226,6 +260,56 @@ export function HouseholdView({
 
   return (
     <View style={styles.page}>
+      {dues.invites.length > 0 || dues.mine.length > 0 ? (
+        <View style={styles.block}>
+          <SectionTitle>Shared with you</SectionTitle>
+          {dues.invites.map((invite) => (
+            <Row key={invite.memberId} label={`${invite.ownerName} added you`} detail={invite.ownerEmail}>
+              <View style={styles.actions}>
+                <TextAction label="Accept" onPress={() => settle(() => api.respondInvite(invite.memberId, true))} />
+                <TextAction label="Decline" onPress={() => settle(() => api.respondInvite(invite.memberId, false))} />
+              </View>
+            </Row>
+          ))}
+          {dues.mine.map((due) => (
+            <Row
+              key={due.id}
+              label={due.subscriptionName}
+              detail={`To ${due.ownerName}, renews ${due.renewalDate}. ${MY_STATUS[due.status]}.`}
+              value={formatMoney(due.amount, due.currency)}
+            >
+              {due.status === "unpaid" ? (
+                <View style={styles.actions}>
+                  {due.canPayByUpi ? (
+                    <TextAction label="Pay with UPI" onPress={() => Linking.openURL(api.payUrl(due.payToken))} />
+                  ) : null}
+                  <TextAction label="I've paid" onPress={() => settle(() => api.claimDue(due.id))} />
+                </View>
+              ) : null}
+            </Row>
+          ))}
+        </View>
+      ) : null}
+
+      {claimed.length > 0 ? (
+        <View style={styles.block}>
+          <SectionTitle>Waiting for you to confirm</SectionTitle>
+          {claimed.map((due) => (
+            <Row
+              key={due.id}
+              label={`${due.memberName} says they've paid`}
+              detail={`${due.subscriptionName}, ${due.renewalDate}`}
+              value={formatMoney(due.amount, due.currency)}
+            >
+              <View style={styles.actions}>
+                <TextAction label="Confirm" onPress={() => settle(() => api.updateDue(due.id, "paid"))} />
+                <TextAction label="Not received" onPress={() => settle(() => api.updateDue(due.id, "unpaid"))} />
+              </View>
+            </Row>
+          ))}
+        </View>
+      ) : null}
+
       <SectionTitle>Who pays, per month</SectionTitle>
       {people.map(({ id, member }) => {
         const theirs = subscriptionsFor(running, id);
@@ -235,7 +319,13 @@ export function HouseholdView({
           <Row
             key={id}
             label={member?.name ?? "You"}
-            detail={member?.email ? `${count}. ${EMAIL_STATUS[member.emailStatus]}.` : count}
+            detail={[
+              count,
+              member && outstanding(id).length ? `Owes ${owes(outstanding(id))}` : null,
+              member?.email ? EMAIL_STATUS[member.emailStatus] : null,
+            ]
+              .filter(Boolean)
+              .join(". ")}
             value={formatMoney(total, currency)}
             right={<View style={[styles.dot, { backgroundColor: member?.color ?? colors.textMuted }]} />}
             open={open === id}
@@ -256,6 +346,16 @@ export function HouseholdView({
                 <Text style={styles.status}>{formatMoney(monthly(s), currency)}</Text>
               </Pressable>
             ))}
+            {member
+              ? outstanding(id).map((due) => (
+                  <View key={due.id} style={styles.inline}>
+                    <Text style={styles.label} numberOfLines={1}>
+                      {due.subscriptionName}, {due.renewalDate}: {formatMoney(due.amount, due.currency)}
+                    </Text>
+                    <TextAction label="Mark paid" onPress={() => settle(() => api.updateDue(due.id, "paid"))} />
+                  </View>
+                ))
+              : null}
             {member ? (
               <>
                 {fields}
@@ -299,6 +399,36 @@ export function HouseholdView({
         </Row>
       ) : null}
       {message ? <Text style={styles.status}>{message}</Text> : null}
+
+      <View style={styles.block}>
+        <SectionTitle>Getting paid</SectionTitle>
+        <Row
+          label="Your UPI ID"
+          detail="Shown with a QR code to confirmed members"
+          value={upiId ?? "None"}
+          open={open === "upi"}
+          onPress={() => toggle("upi")}
+          last
+        >
+          <Field
+            value={upiText}
+            onChangeText={setUpiText}
+            placeholder="name@bank"
+            autoCapitalize="none"
+            accessibilityLabel="UPI ID"
+          />
+          <PrimaryButton
+            label="Save"
+            disabled={busy}
+            onPress={() =>
+              settle(async () => {
+                await onSaveUpi(upiText.trim() || null);
+                setOpen(null);
+              })
+            }
+          />
+        </Row>
+      </View>
     </View>
   );
 }
@@ -306,6 +436,7 @@ export function HouseholdView({
 const createStyles = (COLORS: ThemeColors) =>
   StyleSheet.create({
     page: { width: "100%", gap: 4 },
+    block: { gap: 4, marginBottom: 32 },
     badges: { flexDirection: "row", gap: 2 },
     badge: { width: 17, height: 17, borderRadius: 9, alignItems: "center", justifyContent: "center" },
     badgeText: { fontSize: 9.5, fontWeight: "700", color: "#FFFFFF" },

@@ -1,8 +1,10 @@
 import { formatMoney, percentFor, type Subscription, type SubscriptionShare } from "@cadence/shared";
 import { randomToken, sha256Base64Url } from "./crypto.ts";
+import { findDueFor, upiLink } from "./dues.ts";
 import { resolveEmail } from "./email.ts";
 import { renderEmail } from "./emailTemplate.ts";
 import { emailHash } from "./members.ts";
+import { page } from "./page.ts";
 import type { Env, MemberRow, UserRow } from "./types.ts";
 
 const CONFIRM_TTL_SECONDS = 7 * 86_400;
@@ -115,17 +117,25 @@ export async function sendMemberReminders(
         .first();
       if (logged) continue;
 
+      // Nothing to chase once they've paid or said so.
+      const due = await findDueFor(env, member.id, sub.id, sub.nextRenewalDate);
+      if (due && due.status !== "unpaid") continue;
+
       const when = daysUntil === 0 ? "today" : daysUntil === 1 ? "tomorrow" : `in ${daysUntil} days`;
-      const share = formatMoney((sub.price * percent) / 100, sub.currency);
+      const share = due ? formatMoney(due.amount, due.currency) : formatMoney((sub.price * percent) / 100, sub.currency);
+      const payUrl = due ? `${env.APP_ORIGIN}/api/pay/${due.pay_token}` : null;
+      const upi = due ? upiLink(due) : null;
       let errorText: string | null = null;
       try {
         await sendMemberEmail(
           env,
           member.email,
           `Renewal Reminder: ${sub.name} (${when})`,
-          `${sub.name} renews ${when} on ${sub.nextRenewalDate} for ${formatMoney(sub.price, sub.currency)}. Your share is ${share} (${percent}%). You're getting this because ${user.name} added you on Flipdue.`,
+          `${sub.name} renews ${when} on ${sub.nextRenewalDate} for ${formatMoney(sub.price, sub.currency)}. Your share is ${share} (${percent}%). You're getting this because ${user.name} added you on Flipdue.${payUrl ? ` Pay or mark as paid: ${payUrl}` : ""}`,
           {
-            renewal: { name: sub.name, price: formatMoney(sub.price, sub.currency), date: sub.nextRenewalDate, paymentMethod: "" },
+            renewal: { name: sub.name, price: share, date: sub.nextRenewalDate, paymentMethod: "" },
+            ...(payUrl ? { cta: { label: upi ? "Pay with UPI" : "Mark as paid", url: payUrl } } : {}),
+            ...(upi ? { qr: { url: `${payUrl}/qr.png`, caption: `Scan to pay ${user.upi_id}` } } : {}),
           },
           unsubscribeLink(env, member),
         );
@@ -144,19 +154,6 @@ export async function sendMemberReminders(
     }
   }
   return result;
-}
-
-/** A plain page. Links only show a button, so mail scanners that open them change nothing. */
-function page(title: string, body: string, button?: string, status = 200): Response {
-  const form = button
-    ? `<form method="post"><button style="margin-top:20px;padding:13px 24px;border:0;border-radius:999px;background:#111113;color:#fff;font-weight:700;cursor:pointer">${button}</button></form>`
-    : "";
-  return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title} · Flipdue</title></head>
-<body style="font-family:system-ui,sans-serif;background:#F3F3F4;color:#0E0E10;margin:0;padding:48px 16px">
-<div style="max-width:420px;margin:0 auto;background:#fff;border-radius:24px;padding:30px"><h1 style="margin:0 0 10px;font-size:22px">${title}</h1><p style="margin:0;color:#6B7280;line-height:1.5">${body}</p>${form}</div></body></html>`,
-    { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } },
-  );
 }
 
 export async function handleConfirmPage(request: Request, env: Env, now = new Date()): Promise<Response> {

@@ -6,6 +6,7 @@ import {
   parseDate,
 } from "@cadence/shared";
 import { decryptSecretJson } from "./crypto.ts";
+import { recordDues } from "./dues.ts";
 import { sendMemberReminders } from "./memberEmails.ts";
 import { loadShares } from "./members.ts";
 import { sendChannelMessage } from "./settings.ts";
@@ -85,6 +86,16 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
     const due = subs
       .map((sub) => ({ sub, daysUntil: diffDays(local.date, sub.nextRenewalDate) }))
       .filter((d) => d.daysUntil === 0 || (d.daysUntil > 0 && d.daysUntil === d.sub.reminderDaysBefore));
+
+    // Record what members owe once a renewal is within its reminder window.
+    const coming = subs.filter((sub) => {
+      const days = diffDays(local.date, sub.nextRenewalDate);
+      return days >= 0 && days <= sub.reminderDaysBefore;
+    });
+    if (coming.length > 0) {
+      const shares = await loadShares(env, user.id);
+      await recordDues(env, user, coming.map((sub) => ({ sub, shares: shares.get(sub.id) ?? [] })), now);
+    }
 
     // Members have their own email, whether or not you have any channels.
     if (due.length > 0) {

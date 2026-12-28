@@ -2,6 +2,8 @@ import { Platform } from "react-native";
 import type {
   CatalogResponse,
   CatalogService,
+  Due,
+  Invite,
   ExchangeRatesPayload,
   GoogleCalendarStatus,
   GoogleCalendarSyncResult,
@@ -73,6 +75,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await res.json()) as T;
 }
 
+export interface DuesResponse {
+  /** What your members owe you. */
+  owed: Due[];
+  /** What you owe in other people's households. */
+  mine: Due[];
+  invites: Invite[];
+}
+
 export const api = {
   authStatus: () => request<{ configured: boolean; callbackUrl: string }>("/api/auth/status"),
   exchangeNativeCode: async (code: string) => {
@@ -98,6 +108,7 @@ export const api = {
     reminderHour?: number;
     reminderMinute?: number;
     regenerateIcsToken?: boolean;
+    upiId?: string | null;
   }) =>
     request<{ user: UserProfile }>("/api/settings", {
       method: "PATCH",
@@ -140,6 +151,13 @@ export const api = {
   resendConfirmation: (id: string) =>
     request<{ member: Member; emailError: string | null }>(`/api/members/${id}/resend-confirmation`, { method: "POST" }),
   deleteMember: (id: string) => request<{ ok: boolean }>(`/api/members/${id}`, { method: "DELETE" }),
+  listDues: () => request<DuesResponse>("/api/dues"),
+  updateDue: (id: string, status: "paid" | "unpaid") =>
+    request<{ ok: boolean }>(`/api/dues/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  claimDue: (id: string) => request<{ ok: boolean }>(`/api/dues/${id}/claim`, { method: "POST" }),
+  respondInvite: (memberId: string, accept: boolean) =>
+    request<{ ok: boolean }>(`/api/invites/${memberId}`, { method: "POST", body: JSON.stringify({ accept }) }),
+  payUrl: (token: string) => `${getApiBaseUrl()}/api/pay/${token}`,
   exportUrl: (format: "json" | "csv") => `${getApiBaseUrl()}/api/subscriptions/export?format=${format}`,
   icsUrl: (token: string, subId?: string) =>
     subId ? `${getApiBaseUrl()}/calendar/${token}/${subId}.ics` : `${getApiBaseUrl()}/calendar/${token}.ics`,

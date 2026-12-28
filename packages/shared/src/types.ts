@@ -24,6 +24,7 @@ export interface UserProfile {
   reminderHour: number;
   reminderMinute: number;
   icsToken: string;
+  upiId: string | null;
   createdAt: string;
 }
 
@@ -88,6 +89,26 @@ export interface Member {
   color: string;
   email: string | null;
   emailStatus: MemberEmailStatus;
+}
+
+export interface Due {
+  id: string;
+  memberId: string;
+  memberName: string;
+  ownerName: string;
+  subscriptionName: string;
+  renewalDate: string;
+  amount: number;
+  currency: string;
+  status: "unpaid" | "claimed" | "paid";
+  payToken: string;
+  canPayByUpi: boolean;
+}
+
+export interface Invite {
+  memberId: string;
+  ownerName: string;
+  ownerEmail: string;
 }
 
 export interface NotificationChannel {

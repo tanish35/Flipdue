@@ -17,6 +17,14 @@ import {
   handleGcalUpdate,
   scheduleAutoSyncIfConnected,
 } from "./google-calendar.ts";
+import {
+  handleClaimDue,
+  handleListDues,
+  handlePayPage,
+  handlePayQr,
+  handleRespondInvite,
+  handleUpdateDue,
+} from "./dues.ts";
 import { handleIcsFeed } from "./ics.ts";
 import { handleConfirmPage, handleUnsubscribePage } from "./memberEmails.ts";
 import {
@@ -105,6 +113,15 @@ export default {
           return handleUnsubscribePage(request, env);
         }
 
+        // Payment page and QR for one member due (public, keyed by token)
+        const payMatch = /^\/api\/pay\/([A-Za-z0-9_-]+)(\/qr\.png)?$/.exec(pathname);
+        if (payMatch && payMatch[2] && method === "GET") {
+          return handlePayQr(env, payMatch[1]!);
+        }
+        if (payMatch && !payMatch[2] && (method === "GET" || method === "POST")) {
+          return handlePayPage(request, env, payMatch[1]!);
+        }
+
         // Authenticated Routes
         const user = await getSessionUser(request, env);
         if (!user) {
@@ -178,6 +195,21 @@ export default {
         const resendMatch = /^\/api\/members\/([A-Za-z0-9-]+)\/resend-confirmation$/.exec(pathname);
         if (resendMatch && method === "POST") {
           return handleResendConfirmation(request, env, user, resendMatch[1]!);
+        }
+
+        if (pathname === "/api/dues" && method === "GET") {
+          return handleListDues(request, env, user);
+        }
+        const dueMatch = /^\/api\/dues\/([A-Za-z0-9-]+)(\/claim)?$/.exec(pathname);
+        if (dueMatch && dueMatch[2] && method === "POST") {
+          return handleClaimDue(request, env, user, dueMatch[1]!);
+        }
+        if (dueMatch && !dueMatch[2] && method === "PATCH") {
+          return handleUpdateDue(request, env, user, dueMatch[1]!);
+        }
+        const inviteMatch = /^\/api\/invites\/([A-Za-z0-9-]+)$/.exec(pathname);
+        if (inviteMatch && method === "POST") {
+          return handleRespondInvite(request, env, user, inviteMatch[1]!);
         }
 
         // Google Calendar direct sync integration

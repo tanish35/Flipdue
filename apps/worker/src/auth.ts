@@ -42,6 +42,7 @@ export function mapUser(row: UserRow): UserProfile {
     reminderHour: row.reminder_hour,
     reminderMinute: row.reminder_minute,
     icsToken: row.ics_token,
+    upiId: row.upi_id ?? null,
     createdAt: row.created_at,
   };
 }
