@@ -6,6 +6,8 @@
 
 A tactile desk-calendar subscription & renewal tracker with a physical flipbook calendar, `.ics` calendar feed, timezone-aware reminders, and 12-month cashflow insights — hosted **100% free** on Cloudflare Workers + D1.
 
+<a href="https://peerlist.io/tanish34/project/flipdue--every-renewal-before-it-hits" target="_blank" rel="noreferrer"><img src="https://peerlist.io/api/v1/projects/embed/PRJHLKL8LGL7DQNN7IPQBKGGQQPDEK?showUpvote=true&theme=dark" alt="Flipdue — Every renewal, before it hits." height="72" /></a>
+
 [![Live Demo](https://img.shields.io/badge/Live-flipdue.xyz-18181B?style=flat-square)](https://flipdue.xyz)
 [![Launch Film](https://img.shields.io/badge/Watch-60s%20Launch%20Video-16A34A?style=flat-square)](https://flipdue.xyz/flipdue-launch.mp4)
 [![Release](https://img.shields.io/github/v/release/tanish35/Flipdue?style=flat-square&color=16A34A)](https://github.com/tanish35/Flipdue/releases/latest)

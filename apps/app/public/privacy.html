@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — Flipdue</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root { color-scheme: light dark; }
+    body { max-width: 680px; margin: 0 auto; padding: 48px 22px 80px; font: 16px/1.65 system-ui, sans-serif; }
+    h1 { font-size: 30px; letter-spacing: -0.5px; margin-bottom: 4px; }
+    h2 { font-size: 19px; margin-top: 36px; }
+    .muted { opacity: 0.65; font-size: 14px; }
+    a { color: inherit; }
+  </style>
+</head>
+<body>
+  <p><a href="/">← Flipdue</a></p>
+  <h1>Privacy Policy</h1>
+  <p class="muted">Last updated: December 28, 2026</p>
+  <p>Flipdue is a subscription and renewal tracker at flipdue.xyz, also available as desktop and mobile apps. This page explains what data the hosted service handles. If you run your own copy of the open-source code, its operator is responsible for that copy.</p>
+
+  <h2>What we store</h2>
+  <ul>
+    <li><strong>Account details from Google sign-in:</strong> your Google account ID, email address, name and profile picture link.</li>
+    <li><strong>What you enter:</strong> subscriptions (such as names, prices, renewal dates, categories, payment method labels, links and notes) and settings (currency, budget, timezone and reminder time).</li>
+    <li><strong>Reminder channels:</strong> the Telegram, Discord, email or webhook details you add. Bot tokens, webhook URLs and API keys are encrypted.</li>
+    <li><strong>Operational records:</strong> sign-in sessions, reminder delivery history and server logs.</li>
+  </ul>
+
+  <h2>Google Calendar data</h2>
+  <p>Calendar sync is optional and off until you connect it. It uses the <code>calendar.app.created</code> permission, which lets Flipdue create secondary calendars and manage events only on calendars it created. Flipdue cannot read your primary calendar or other calendars.</p>
+  <ul>
+    <li><strong>Access:</strong> Flipdue creates a calendar named “Flipdue Renewals” and adds, updates and removes renewal events in it.</li>
+    <li><strong>Data written:</strong> each event contains the subscription's name, price, billing cycle, status, category, payment method label, link and notes, plus its renewal date and reminder.</li>
+    <li><strong>Data stored:</strong> an encrypted Google refresh token, your Google email address, the calendar's ID and name, event IDs and sync status.</li>
+    <li><strong>Sharing:</strong> Google Calendar data is not sold, used for advertising, used to train AI models or shared with third parties, except with the infrastructure that runs the service (Cloudflare) or where the law requires it.</li>
+  </ul>
+  <p>Flipdue's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+  <p>Disconnecting in Settings deletes the stored token and sync records. The calendar and its events stay in your Google account until you delete them. You can also revoke access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+
+  <h2>How data is used and shared</h2>
+  <p>We use your data only to run Flipdue: showing your renewals, calculating totals, syncing your calendar and sending the reminders you set up. We do not sell it or show ads.</p>
+  <ul>
+    <li><strong>Cloudflare</strong> hosts the service and its database.</li>
+    <li><strong>Google</strong> handles sign-in and, if connected, your calendar.</li>
+    <li><strong>Reminder services you choose</strong> (Telegram, Discord, Resend or your webhook) receive the contents of your reminders.</li>
+    <li><strong>Your private calendar link (.ics)</strong> shows your renewals to anyone who has it, including any calendar app you add it to. You can replace the link in Settings.</li>
+  </ul>
+
+  <h2>Cookies and device storage</h2>
+  <p>The website uses cookies needed to sign you in. The apps store a sign-in token on your device. We do not use advertising or analytics trackers.</p>
+
+  <h2>Keeping and deleting data</h2>
+  <p>We keep your data while your account exists. You can export or delete subscriptions and remove reminder channels in the app. To delete your whole account and its data, contact us.</p>
+
+  <h2>Contact</h2>
+  <p>Questions or deletion requests: <a href="mailto:tanishmajumdar2912@gmail.com">tanishmajumdar2912@gmail.com</a></p>
+</body>
+</html>

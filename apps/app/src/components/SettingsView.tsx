@@ -456,10 +456,49 @@ export function SettingsView({
       <View style={styles.section}>
         <SectionTitle>Calendar</SectionTitle>
         <Row
-          label="Google Calendar auto-sync"
-          detail="Not live yet — use the Calendar link below instead"
-          value="Not live"
-        />
+          label="Google Calendar"
+          detail={
+            gcal?.connected
+              ? gcal.autoSync
+                ? `${gcal.syncedCount} renewals in ${gcal.calendarSummary || "Flipdue Renewals"}`
+                : "Connected, automatic sync is off"
+              : "Put every renewal on its own calendar"
+          }
+          right={
+            gcal?.connected ? (
+              <Toggle
+                label="Sync to Google Calendar automatically"
+                value={gcal.autoSync}
+                onChange={async (value) => {
+                  setGcal((prev) => (prev ? { ...prev, autoSync: value } : prev));
+                  try {
+                    await api.gcalSetAutoSync(value);
+                  } catch {
+                    loadGcalStatus();
+                  }
+                }}
+              />
+            ) : (
+              <PillButton label={gcalBusy ? "Connecting" : "Connect"} onPress={handleConnectGcal} />
+            )
+          }
+        >
+          {gcal?.connected || gcalMsg ? (
+            <>
+              {gcal?.connected ? (
+                <View style={styles.actions}>
+                  <TextAction label={gcalBusy ? "Syncing..." : "Sync now"} onPress={gcalBusy ? () => {} : handleSyncGcal} />
+                  <ConfirmText
+                    label="Disconnect"
+                    confirmLabel="Tap again to disconnect"
+                    onConfirm={handleDisconnectGcal}
+                  />
+                </View>
+              ) : null}
+              {gcalMsg || gcal?.lastError ? <Text style={styles.status}>{gcalMsg ?? gcal?.lastError}</Text> : null}
+            </>
+          ) : null}
+        </Row>
         <Row
           label="Calendar link"
           detail="Copy into Google Calendar, Apple Calendar, or Outlook"

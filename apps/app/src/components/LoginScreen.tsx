@@ -79,8 +79,8 @@ const FEATURES = [
     Icon: CalendarCheck2,
     bg: "#EFF6FF",
     color: "#2563EB",
-    title: "Calendar feed (.ics)",
-    desc: "Copy your private .ics link into Google Calendar, Apple Calendar, or Outlook. Direct Google Calendar auto-sync is coming soon.",
+    title: "Google Calendar sync",
+    desc: "Creates a dedicated Flipdue Renewals calendar with recurring all-day events and reminders. It never touches your primary calendar.",
   },
   {
     Icon: Bell,
@@ -137,7 +137,7 @@ const FAQS = [
   },
   {
     q: "How do I sync renewals to Google Calendar?",
-    a: "Open Settings → Calendar link and copy your private .ics URL into Google Calendar (or click Open in Google). Direct Google Calendar auto-sync is not live yet.",
+    a: "Open Settings → Calendar and press Connect for automatic sync. You can also copy your private .ics link into Google Calendar, Apple Calendar, or Outlook.",
   },
   {
     q: "Which platforms are supported?",
@@ -731,6 +731,15 @@ export function LoginScreen({
       {/* Minimal Footer */}
       <View style={styles.footer}>
         <Text style={styles.footerText}>Flipdue 1.0 · Free & self-hostable on Cloudflare Workers + D1 · flipdue.xyz</Text>
+        <Text
+          style={styles.footerLink}
+          accessibilityRole="link"
+          // @ts-ignore renders a real anchor on web
+          href={Platform.OS === "web" ? "/privacy" : undefined}
+          onPress={Platform.OS === "web" ? undefined : () => Linking.openURL(`${getApiBaseUrl()}/privacy`)}
+        >
+          Privacy
+        </Text>
         <Pressable onPress={() => Linking.openURL(REPO_URL)}>
           <Text style={styles.footerLink}>GitHub Releases</Text>
         </Pressable>
