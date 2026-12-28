@@ -155,10 +155,6 @@ export const Scene06Alerts: React.FC<{ readonly caption: string }> = ({ caption 
                 </div>
               ))}
             </div>
-
-            <div style={{ fontSize: 14, fontWeight: 500, color: COLORS.textMuted, paddingLeft: 4 }}>
-              * Direct Google Calendar auto-sync is coming soon — use your private .ics link today.
-            </div>
           </div>
         </div>
       </AbsoluteFill>
