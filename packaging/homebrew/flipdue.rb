@@ -1,20 +1,20 @@
 cask "flipdue" do
   version "1.0.0"
-  sha256 "5e7ffc397638277bcfb34e7e5c61d9ccb2c556433af8580b64eefb9820fa2e21"
+  sha256 "35fea82e80f045170a192c5758c89aa69942668bd1aebd382904dc0233bd50eb"
 
-  url "https://github.com/tanish35/Flipdue/releases/download/v#{version}/Cadence_#{version}_aarch64.dmg"
+  url "https://github.com/tanish35/Flipdue/releases/download/v#{version}/Flipdue_#{version}_aarch64.dmg"
   name "Flipdue"
   desc "Tactile desk-calendar subscription & renewal tracker"
   homepage "https://cadence-renewals.tbhx.workers.dev"
 
   depends_on macos: ">= :monterey"
 
-  app "Cadence.app"
+  app "Flipdue.app"
 
   caveats <<~EOS
-    Flipdue (v1.0.0 binary currently packaged as Cadence.app) is ad-hoc signed.
+    Flipdue is ad-hoc signed (not notarized with a paid Apple Developer ID).
     If macOS warns that the app cannot be opened, run:
-      xattr -cr /Applications/Cadence.app
+      xattr -cr /Applications/Flipdue.app
   EOS
 
   zap trash: [
