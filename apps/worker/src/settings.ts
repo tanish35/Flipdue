@@ -2,6 +2,7 @@ import { formatMoney, type NotificationChannelType, type Subscription } from "@c
 import { decryptSecretJson, encryptSecretJson, randomToken } from "./crypto.ts";
 import { mapUser } from "./auth.ts";
 import { resolveEmail } from "./email.ts";
+import { renderEmail } from "./emailTemplate.ts";
 import { apiError, isValidHttpUrl, json, readJsonBody } from "./http.ts";
 import type { Env, NotificationChannelRow, UserRow } from "./types.ts";
 
@@ -113,6 +114,10 @@ export async function sendChannelMessage(
   if (channel.type === "email") {
     const email = resolveEmail({
       accountEmail,
+      custom: config.mode === "custom",
+      ownKey: secrets.apiKey,
+      fromEmail: config.fromEmail,
+      toEmail: config.toEmail,
       serverKey: env.RESEND_API_KEY,
       serverFrom: env.EMAIL_FROM,
     });
@@ -127,6 +132,16 @@ export async function sendChannelMessage(
         to: [email.to],
         subject,
         text,
+        html: renderEmail({
+          subject,
+          message: text,
+          renewal: subscription && {
+            name: subscription.name,
+            price: formatMoney(subscription.price, subscription.currency),
+            date: subscription.nextRenewalDate,
+            paymentMethod: subscription.paymentMethod,
+          },
+        }),
       }),
     });
     if (!res.ok) throw new Error(`Resend API returned ${res.status}`);
@@ -215,9 +230,13 @@ export async function handleCreateChannel(request: Request, env: Env, user: User
 
   const type = body.type as NotificationChannelType;
   const label = typeof body.label === "string" && body.label.trim() ? body.label.trim().slice(0, 80) : type.toUpperCase();
-  // Email takes no settings: it always goes to the account address.
-  const config = type !== "email" && body.config && typeof body.config === "object" ? body.config : {};
-  const secrets = type !== "email" && body.secrets && typeof body.secrets === "object" ? body.secrets : {};
+  // Built-in email takes no settings: it always goes to the account address.
+  const builtInEmail = type === "email" && body.config?.mode !== "custom";
+  const config = !builtInEmail && body.config && typeof body.config === "object" ? body.config : {};
+  const secrets = !builtInEmail && body.secrets && typeof body.secrets === "object" ? body.secrets : {};
+  if (type === "email" && !builtInEmail && !secrets.apiKey?.trim()) {
+    return apiError(400, "Add your Resend API key", "validation", request, env);
+  }
 
   const secretEnc = await encryptSecretJson(secrets, env.ENCRYPTION_KEY);
   const id = crypto.randomUUID();

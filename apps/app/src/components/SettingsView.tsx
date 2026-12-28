@@ -12,6 +12,7 @@ import {
 } from "@cadence/shared";
 import { api } from "../lib/api";
 import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
+import { TestResultPopup, type TestResult } from "./TestResultPopup";
 import { useTheme } from "../lib/themeContext";
 import { type ThemeColors, type ThemeMode } from "../theme";
 import { Choices, ConfirmText, Field, PillButton, PrimaryButton, Row, SectionTitle, Stepper, TextAction, Toggle } from "./ui";
@@ -28,6 +29,7 @@ interface SettingsViewProps {
 const CHANNEL_TYPES: Array<{ value: NotificationChannelType; label: string }> = [
   { value: "telegram", label: "Telegram" },
   { value: "discord", label: "Discord" },
+  { value: "email", label: "Email" },
   { value: "webhook", label: "Webhook" },
 ];
 
@@ -64,7 +66,9 @@ export function SettingsView({
   const [chField1, setChField1] = useState("");
   const [chSecret1, setChSecret1] = useState("");
   const [chStatus, setChStatus] = useState<string | null>(null);
-  const [emailBusy, setEmailBusy] = useState(false);
+  const [testResult, setTestResult] = useState<TestResult | null>(null);
+  const [emailMode, setEmailMode] = useState<"builtin" | "custom">("builtin");
+  const [chFrom, setChFrom] = useState("");
 
   const [importJson, setImportJson] = useState("");
   const [importMsg, setImportMsg] = useState<string | null>(null);
@@ -219,6 +223,13 @@ export function SettingsView({
       if (chType === "telegram") {
         config.chatId = chField1.trim();
         secrets.botToken = chSecret1.trim();
+      } else if (chType === "email") {
+        if (emailMode === "custom") {
+          config.mode = "custom";
+          config.fromEmail = chFrom.trim();
+          config.toEmail = chField1.trim();
+          secrets.apiKey = chSecret1.trim();
+        }
       } else {
         secrets.webhookUrl = chSecret1.trim();
       }
@@ -232,6 +243,7 @@ export function SettingsView({
       setChLabel("");
       setChField1("");
       setChSecret1("");
+      setChFrom("");
       setOpen(null);
       setChStatus("Channel added.");
     } catch (err) {
@@ -292,11 +304,15 @@ export function SettingsView({
 
   const testChannel = async (ch: NotificationChannel) => {
     setChStatus(`Sending a test to ${ch.label}...`);
+    const target =
+      ch.type === "email" ? (ch.config.mode === "custom" && ch.config.toEmail) || user.email : ch.label;
     try {
       await api.testChannel(ch.id);
-      setChStatus(`Test sent to ${ch.label}.`);
+      setTestResult({ ok: true, detail: ch.type === "email" ? `Check the inbox for ${target}.` : `Check ${target}.` });
     } catch (err) {
-      setChStatus(err instanceof Error ? err.message : "The test did not go through.");
+      setTestResult({ ok: false, detail: err instanceof Error ? err.message : "The test did not go through." });
+    } finally {
+      setChStatus(null);
     }
   };
 
@@ -312,27 +328,8 @@ export function SettingsView({
     }
   };
 
-  const emailChannels = channels.filter((ch) => ch.type === "email");
-  const emailOn = emailChannels.some((ch) => ch.enabled);
-
-  // Email needs no setup: the switch creates the channel the first time it is turned on.
-  const switchEmail = async (enabled: boolean) => {
-    if (emailBusy) return;
-    setEmailBusy(true);
-    setChStatus(null);
-    try {
-      if (emailChannels.length === 0) {
-        const res = await api.createChannel({ type: "email", label: "Email", config: {}, secrets: {} });
-        setChannels((prev) => [res.channel, ...prev]);
-      } else {
-        await Promise.all(emailChannels.map((ch) => switchChannel(ch, enabled)));
-      }
-    } catch (err) {
-      setChStatus(err instanceof Error ? err.message : "Could not update email reminders.");
-    } finally {
-      setEmailBusy(false);
-    }
-  };
+  const builtInEmail = channels.find((ch) => ch.type === "email" && ch.config.mode !== "custom");
+  const addingBuiltIn = chType === "email" && emailMode === "builtin";
 
   return (
     <View style={styles.page}>
@@ -427,26 +424,19 @@ export function SettingsView({
           />
           <TextAction label="Use this device's timezone" onPress={useDeviceTimezone} />
         </Row>
-        <Row
-          label="Email reminders"
-          detail={
-            emailChannels.some((ch) => ch.enabled && ch.lastError)
-              ? "Last message failed."
-              : `Sent to ${user.email}`
-          }
-          right={<Toggle label="Email reminders" value={emailOn} onChange={switchEmail} />}
-        >
-          {emailOn ? (
-            <View style={styles.actions}>
-              <TextAction label="Send a test" onPress={() => testChannel(emailChannels.find((ch) => ch.enabled)!)} />
-            </View>
-          ) : null}
-        </Row>
-        {channels.filter((ch) => ch.type !== "email").map((ch) => (
+        {channels.map((ch) => (
           <Row
             key={ch.id}
             label={ch.label}
-            detail={ch.lastError ? `${TYPE_LABEL.get(ch.type)}. Last message failed.` : TYPE_LABEL.get(ch.type)}
+            detail={
+              ch.lastError
+                ? `${TYPE_LABEL.get(ch.type)}. Last message failed.`
+                : ch.type === "email"
+                  ? ch.config.mode === "custom"
+                    ? `Your Resend, to ${ch.config.toEmail || user.email}`
+                    : `Built-in, to ${user.email}`
+                  : TYPE_LABEL.get(ch.type)
+            }
             right={<Toggle label={ch.label} value={ch.enabled} onChange={(value) => switchChannel(ch, value)} />}
           >
             <View style={styles.actions}>
@@ -456,31 +446,65 @@ export function SettingsView({
           </Row>
         ))}
         <Row
-          label={channels.length > emailChannels.length ? "Add another channel" : "Add a channel"}
-          detail={channels.length > emailChannels.length ? undefined : "Get reminders on Telegram, Discord or a webhook"}
+          label={channels.length ? "Add another channel" : "Add a channel"}
+          detail={channels.length ? undefined : "Get reminders on Telegram, Discord, email or a webhook"}
           open={open === "channel"}
           onPress={() => toggle("channel")}
           last
         >
           <Choices options={CHANNEL_TYPES} value={chType} onChange={setChType} />
-          {chType === "telegram" ? (
-            <Field
-              value={chField1}
-              onChangeText={setChField1}
-              placeholder="Chat ID"
-              autoCapitalize="none"
+          {chType === "email" ? (
+            <Choices
+              options={[
+                { value: "builtin", label: "Built-in" },
+                { value: "custom", label: "Custom" },
+              ]}
+              value={emailMode}
+              onChange={setEmailMode}
             />
           ) : null}
-          <Field
-            value={chSecret1}
-            onChangeText={setChSecret1}
-            placeholder={chType === "telegram" ? "Bot token" : "Webhook URL"}
-            secureTextEntry={chType === "telegram"}
-            autoCapitalize="none"
-          />
-          <Field value={chLabel} onChangeText={setChLabel} placeholder="Name (optional)" />
-          <PrimaryButton label={`Add ${TYPE_LABEL.get(chType)}`} onPress={addChannel} />
+          {addingBuiltIn ? (
+            <Text style={styles.status}>
+              {builtInEmail ? "Already added. Use its switch above." : `Flipdue sends reminders to ${user.email}.`}
+            </Text>
+          ) : (
+            <>
+              {chType === "telegram" ? (
+                <Field value={chField1} onChangeText={setChField1} placeholder="Chat ID" autoCapitalize="none" />
+              ) : null}
+              <Field
+                value={chSecret1}
+                onChangeText={setChSecret1}
+                placeholder={
+                  chType === "telegram" ? "Bot token" : chType === "email" ? "Resend API key" : "Webhook URL"
+                }
+                secureTextEntry={chType === "telegram" || chType === "email"}
+                autoCapitalize="none"
+              />
+              {chType === "email" ? (
+                <>
+                  <Field
+                    value={chFrom}
+                    onChangeText={setChFrom}
+                    placeholder="Send from (your verified address)"
+                    autoCapitalize="none"
+                  />
+                  <Field
+                    value={chField1}
+                    onChangeText={setChField1}
+                    placeholder="Send to (empty for your account email)"
+                    autoCapitalize="none"
+                  />
+                </>
+              ) : null}
+              <Field value={chLabel} onChangeText={setChLabel} placeholder="Name (optional)" />
+            </>
+          )}
+          {addingBuiltIn && builtInEmail ? null : (
+            <PrimaryButton label={`Add ${TYPE_LABEL.get(chType)}`} onPress={addChannel} />
+          )}
         </Row>
+        <TestResultPopup result={testResult} onClose={() => setTestResult(null)} />
         {chStatus ? <Text style={styles.status}>{chStatus}</Text> : null}
         {prefsMsg ? <Text style={[styles.status, { color: colors.dangerRed }]}>{prefsMsg}</Text> : null}
       </View>

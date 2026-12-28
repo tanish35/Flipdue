@@ -73,9 +73,11 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
     )
       .bind(user.id)
       .all<NotificationChannelRow>();
-    // Every email channel mails the same account address, so send through only one.
+    // Every built-in email channel mails the same account address, so send through only one.
+    const isBuiltInEmail = (ch: NotificationChannelRow) =>
+      ch.type === "email" && !ch.config_json.includes('"mode":"custom"');
     const channels = (channelsRes.results ?? []).filter(
-      (ch, i, all) => ch.type !== "email" || all.findIndex((other) => other.type === "email") === i,
+      (ch, i, all) => !isBuiltInEmail(ch) || all.findIndex(isBuiltInEmail) === i,
     );
     if (channels.length === 0) continue;
 
