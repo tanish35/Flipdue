@@ -134,6 +134,8 @@ export interface ServicePreset {
   defaultPrice: number;
   currency: string;
   cycle: BillingCycle;
+  /** Set for services whose logo is loaded from their website. */
+  domain?: string;
 }
 
 export interface ExportBundle {

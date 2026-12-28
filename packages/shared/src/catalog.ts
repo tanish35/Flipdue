@@ -91,6 +91,19 @@ export const SERVICE_PRESETS: ServicePreset[] = [
   { key: "digitalocean", name: "DigitalOcean", bg: "#0080FF", fg: "#FFFFFF", category: "Developer Tools", defaultPrice: 6.0, currency: "USD", cycle: "monthly" },
   { key: "domain", name: "Domain", bg: "#F97316", fg: "#FFFFFF", category: "Developer Tools", defaultPrice: 12.0, currency: "USD", cycle: "yearly" },
 
+  // Debrid & downloads
+  { key: "torbox", name: "TorBox", bg: "#FFFFFF", fg: "#111111", category: "Cloud & Storage", defaultPrice: 3.0, currency: "USD", cycle: "monthly", domain: "torbox.app" },
+  { key: "real-debrid", name: "Real-Debrid", bg: "#FFFFFF", fg: "#111111", category: "Cloud & Storage", defaultPrice: 3.0, currency: "EUR", cycle: "monthly", domain: "real-debrid.com" },
+  { key: "alldebrid", name: "AllDebrid", bg: "#FFFFFF", fg: "#111111", category: "Cloud & Storage", defaultPrice: 2.99, currency: "EUR", cycle: "monthly", domain: "alldebrid.com" },
+  { key: "premiumize", name: "Premiumize", bg: "#FFFFFF", fg: "#111111", category: "Cloud & Storage", defaultPrice: 9.99, currency: "EUR", cycle: "monthly", domain: "premiumize.me" },
+  { key: "debrid-link", name: "Debrid-Link", bg: "#FFFFFF", fg: "#111111", category: "Cloud & Storage", defaultPrice: 3.0, currency: "EUR", cycle: "monthly", domain: "debrid-link.com" },
+  { key: "offcloud", name: "Offcloud", bg: "#FFFFFF", fg: "#111111", category: "Cloud & Storage", defaultPrice: 9.99, currency: "USD", cycle: "monthly", domain: "offcloud.com" },
+  { key: "deepbrid", name: "Deepbrid", bg: "#FFFFFF", fg: "#111111", category: "Cloud & Storage", defaultPrice: 3.99, currency: "EUR", cycle: "monthly", domain: "deepbrid.com" },
+  { key: "mega-debrid", name: "Mega-Debrid", bg: "#FFFFFF", fg: "#111111", category: "Cloud & Storage", defaultPrice: 3.0, currency: "EUR", cycle: "monthly", domain: "mega-debrid.eu" },
+  { key: "putio", name: "put.io", bg: "#FFFFFF", fg: "#111111", category: "Cloud & Storage", defaultPrice: 9.99, currency: "USD", cycle: "monthly", domain: "put.io" },
+  { key: "seedr", name: "Seedr", bg: "#FFFFFF", fg: "#111111", category: "Cloud & Storage", defaultPrice: 6.95, currency: "USD", cycle: "monthly", domain: "seedr.cc" },
+  { key: "easynews", name: "Easynews", bg: "#FFFFFF", fg: "#111111", category: "Cloud & Storage", defaultPrice: 9.99, currency: "USD", cycle: "monthly", domain: "easynews.com" },
+
   // Reading, Fitness & Everyday
   { key: "duolingo", name: "Duolingo", bg: "#58CC02", fg: "#FFFFFF", category: "Health & Fitness", defaultPrice: 6.99, currency: "USD", cycle: "monthly" },
   { key: "strava", name: "Strava", bg: "#FC4C02", fg: "#FFFFFF", category: "Health & Fitness", defaultPrice: 11.99, currency: "USD", cycle: "monthly" },

@@ -8,9 +8,12 @@ import {
   SUPPORTED_CURRENCIES,
   addDays,
   currencySymbol,
+  faviconUrl,
   formatRelativeDay,
   isValidDateString,
+  logoMatches,
   type BillingCycle,
+  type LogoMatch,
   type Subscription,
   type SubscriptionInput,
   type SubscriptionStatus,
@@ -86,6 +89,9 @@ export function SubscriptionModal({
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<OpenRow>(null);
   const [serviceQuery, setServiceQuery] = useState("");
+  const [browsing, setBrowsing] = useState(false);
+  const [webMatches, setWebMatches] = useState<LogoMatch[]>([]);
+  const [iconUrl, setIconUrl] = useState<string | null>(null);
   const { width } = useWindowDimensions();
   const docked = width < 600;
 
@@ -93,6 +99,8 @@ export function SubscriptionModal({
     if (!visible) return;
     setError(null);
     setServiceQuery("");
+    setBrowsing(false);
+    setIconUrl(editing?.iconUrl ?? null);
     setOpen(editing ? null : "service");
     if (editing) {
       setName(editing.name);
@@ -131,11 +139,44 @@ export function SubscriptionModal({
     }
   }, [visible, editing, defaultCurrency, today]);
 
+  // Search the web for services that are not built in.
+  useEffect(() => {
+    const query = serviceQuery.trim();
+    setWebMatches([]);
+    if (query.length < 2) return;
+    const abort = new AbortController();
+    const timer = setTimeout(async () => {
+      let results: unknown = [];
+      try {
+        const res = await fetch(`https://autocomplete.clearbit.com/v1/companies/suggest?query=${encodeURIComponent(query)}`, {
+          signal: abort.signal,
+        });
+        if (res.ok) results = await res.json();
+      } catch {
+        // Offline or the search is down: a typed web address still works.
+      }
+      if (!abort.signal.aborted) setWebMatches(logoMatches(results, query));
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+    };
+  }, [serviceQuery]);
+
+  const applyWebMatch = (match: LogoMatch) => {
+    setIconKey("custom");
+    setIconBg("#FFFFFF");
+    setIconUrl(faviconUrl(match.domain));
+    if (!editing || !name.trim()) setName(match.name);
+    setOpen(null);
+  };
+
   const applyPreset = (key: string) => {
     const p = SERVICE_PRESETS.find((x) => x.key === key);
     if (!p) return;
     setIconKey(p.key);
     setIconBg(p.bg);
+    setIconUrl(null);
     if (!editing || !name.trim()) {
       setName(p.key === "generic" ? "" : p.name);
       setCategory(p.category);
@@ -169,6 +210,7 @@ export function SubscriptionModal({
           name: trimmed,
           iconKey,
           iconBg,
+          iconUrl,
           price: numPrice,
           currency,
           billingCycle,
@@ -209,6 +251,11 @@ export function SubscriptionModal({
     }
   };
 
+  const q = serviceQuery.trim().toLowerCase();
+  const matching = SERVICE_PRESETS.filter((p) => [p.name, p.key, p.category].some((v) => v.toLowerCase().includes(q)));
+  // Nothing built in matches: keep "Other" on offer alongside the web results.
+  const shownPresets = matching.length ? matching : SERVICE_PRESETS.filter((p) => p.key === "generic");
+
   const toggle = (row: OpenRow) => setOpen((prev) => (prev === row ? null : row));
   const remind = Math.max(0, Number(reminderDaysBefore) || 0);
   const cycleLabel =
@@ -233,7 +280,7 @@ export function SubscriptionModal({
                   iconKey={iconKey}
                   name={name || "+"}
                   bg={iconBg}
-                  iconUrl={editing?.iconKey === iconKey ? editing.iconUrl : null}
+                  iconUrl={iconUrl}
                   size={64}
                   withShadow
                 />
@@ -270,33 +317,42 @@ export function SubscriptionModal({
                 <Field
                   value={serviceQuery}
                   onChangeText={setServiceQuery}
-                  placeholder="Search 50+ services (Netflix, Claude, AWS...)"
+                  onFocus={() => setBrowsing(true)}
+                  placeholder="Search any service (Netflix, TorBox...)"
                   accessibilityLabel="Search services"
                   autoCapitalize="none"
                 />
-                <View style={styles.services}>
-                  {SERVICE_PRESETS.filter((p) => {
-                    const q = serviceQuery.trim().toLowerCase();
-                    if (!q) return true;
-                    return (
-                      p.name.toLowerCase().includes(q) ||
-                      p.key.toLowerCase().includes(q) ||
-                      p.category.toLowerCase().includes(q)
-                    );
-                  }).map((p) => (
-                    <Pressable
-                      key={p.key}
-                      onPress={() => applyPreset(p.key)}
-                      accessibilityRole="button"
-                      style={({ pressed }) => [styles.service, pressed && { opacity: 0.5 }]}
-                    >
-                      <BrandIcon iconKey={p.key} name={p.name} bg={p.bg} size={42} />
-                      <Text style={styles.serviceName} numberOfLines={1}>
-                        {p.key === "generic" ? "Other" : p.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
+                {browsing || serviceQuery ? (
+                  <View style={styles.services}>
+                    {shownPresets.map((p) => (
+                      <Pressable
+                        key={p.key}
+                        onPress={() => applyPreset(p.key)}
+                        accessibilityRole="button"
+                        style={({ pressed }) => [styles.service, pressed && { opacity: 0.5 }]}
+                      >
+                        <BrandIcon iconKey={p.key} name={p.name} bg={p.bg} size={42} />
+                        <Text style={styles.serviceName} numberOfLines={1}>
+                          {p.key === "generic" ? "Other" : p.name}
+                        </Text>
+                      </Pressable>
+                    ))}
+                    {webMatches.map((m) => (
+                      <Pressable
+                        key={m.domain}
+                        onPress={() => applyWebMatch(m)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${m.name}, ${m.domain}`}
+                        style={({ pressed }) => [styles.service, pressed && { opacity: 0.5 }]}
+                      >
+                        <BrandIcon iconKey="custom" name={m.name} bg="#FFFFFF" iconUrl={faviconUrl(m.domain)} size={42} />
+                        <Text style={styles.serviceName} numberOfLines={1}>
+                          {m.name}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
               </View>
             ) : null}
 

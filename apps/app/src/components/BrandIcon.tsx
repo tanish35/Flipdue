@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Ellipse, Path, Polygon, Rect } from "react-native-svg";
-import { PRESET_BY_KEY } from "@cadence/shared";
+import { PRESET_BY_KEY, faviconUrl } from "@cadence/shared";
 import { SHADOWS } from "../theme";
 
 interface BrandIconProps {
@@ -29,13 +29,24 @@ export function BrandIcon({
   const resolvedBg = iconKey === "spotify" ? "#0F0F0F" : bg || preset?.bg || "#27272A";
   const radius = Math.round(size * 0.27);
   const inner = Math.round(size * 0.62);
+  const logo = iconUrl?.startsWith("https://") ? iconUrl : preset?.domain ? faviconUrl(preset.domain) : null;
+  // A logo that will not load falls back to the initials.
+  const [failed, setFailed] = useState<string | null>(null);
+  const showLogo = logo !== null && logo !== failed;
 
   const isLight =
     resolvedBg.toUpperCase() === "#FFFFFF" || resolvedBg.toUpperCase() === "#FFF" || resolvedBg.toUpperCase() === "#FAFAFA";
 
   const renderMark = () => {
-    if (iconUrl && iconUrl.startsWith("https://")) {
-      return <Image source={{ uri: iconUrl }} style={{ width: size, height: size, borderRadius: radius }} />;
+    if (showLogo) {
+      return (
+        <Image
+          source={{ uri: logo }}
+          onError={() => setFailed(logo)}
+          resizeMode="contain"
+          style={{ width: inner + size * 0.1, height: inner + size * 0.1, borderRadius: radius / 2 }}
+        />
+      );
     }
 
     switch (iconKey) {
@@ -461,7 +472,7 @@ export function BrandIcon({
           height: size,
           borderRadius: radius,
           backgroundColor: resolvedBg,
-          borderWidth: borderWidth > 0 ? borderWidth : isLight && !iconUrl && !withShadow ? 1 : 0,
+          borderWidth: borderWidth > 0 ? borderWidth : isLight && !withShadow ? 1 : 0,
           borderColor: borderWidth > 0 ? borderColor : "#E4E4E7",
         },
         withShadow ? SHADOWS.icon : null,
