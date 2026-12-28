@@ -98,7 +98,7 @@ confirmation email with a link valid for 7 days. The token is stored hashed.
 The link opens a page with a Confirm button, so mail scanners that follow
 links can't confirm by accident. Changing the address starts again.
 
-**Limits.** At most 5 confirmation emails per user per day, and one per address
+**Limits.** At most 5 confirmation emails per user per day, and three per address
 per day.
 
 **Unsubscribing.** Every member email has an unsubscribe link and a

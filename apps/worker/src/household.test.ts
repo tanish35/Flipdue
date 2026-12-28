@@ -91,15 +91,20 @@ describe("household members", () => {
   it("rate limits confirmations", async () => {
     const { env, user, other, sent } = await setup();
     const first = await addMember(env, user, { name: "A", email: "a@example.com" });
-    const repeat = await addMember(env, other, { name: "A", email: "a@example.com" });
-    assert.match(repeat.emailError, /already sent/);
-    for (const n of ["b", "c", "d", "e"]) await addMember(env, user, { name: n, email: `${n}@example.com` });
+    // Removing and re-adding reaches them again, up to three emails to one address a day.
+    await handleDeleteMember(req(undefined), env, user, first.member.id);
+    const again = await addMember(env, user, { name: "A", email: "a@example.com" });
+    assert.equal(again.emailError, null);
+    assert.equal((await addMember(env, other, { name: "A", email: "a@example.com" })).emailError, null);
+    const fourth = await addMember(env, other, { name: "A2", email: "a@example.com" });
+    assert.match(fourth.emailError, /too many/);
+    for (const n of ["b", "c", "d"]) await addMember(env, user, { name: n, email: `${n}@example.com` });
     const sixth = await addMember(env, user, { name: "f", email: "f@example.com" });
     assert.match(sixth.emailError, /limit/);
-    assert.equal(sent.length, 5);
-    const renamed = await handleUpdateMember(req({ name: "Ann" }), env, user, first.member.id);
+    assert.equal(sent.length, 6);
+    const renamed = await handleUpdateMember(req({ name: "Ann" }), env, user, again.member.id);
     assert.equal(((await renamed.json()) as any).member.emailStatus, "pending");
-    assert.equal(sent.length, 5);
+    assert.equal(sent.length, 6);
   });
 
   it("rejects expired confirmation links", async () => {

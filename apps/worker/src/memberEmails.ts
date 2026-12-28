@@ -9,6 +9,8 @@ import type { Env, MemberRow, UserRow } from "./types.ts";
 
 const CONFIRM_TTL_SECONDS = 7 * 86_400;
 const DAILY_CONFIRMS_PER_USER = 5;
+// More than one, so removing a member and adding them again still reaches them.
+const DAILY_CONFIRMS_PER_ADDRESS = 3;
 
 async function sendMemberEmail(
   env: Env,
@@ -62,7 +64,9 @@ export async function sendConfirmation(env: Env, user: UserRow, member: MemberRo
   )
     .bind(user.id, hash)
     .first<{ by_user: number; by_address: number }>();
-  if ((counts?.by_address ?? 0) >= 1) return "A confirmation was already sent to this address today";
+  if ((counts?.by_address ?? 0) >= DAILY_CONFIRMS_PER_ADDRESS) {
+    return "This address has had too many confirmation emails today. Try again tomorrow";
+  }
   if ((counts?.by_user ?? 0) >= DAILY_CONFIRMS_PER_USER) return "You've reached today's limit for confirmation emails";
 
   const token = randomToken(24);
