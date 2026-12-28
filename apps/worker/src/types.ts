@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  REMINDERS: Queue;
   APP_ORIGIN: string;
   APP_NAME?: string;
   NATIVE_REDIRECT_SCHEMES?: string;

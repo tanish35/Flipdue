@@ -8,6 +8,7 @@ import {
   mapUser,
 } from "./auth.ts";
 import { handleGetCatalogService, handleListCatalog } from "./catalog.ts";
+import { consumeReminders, type ReminderJob } from "./delivery.ts";
 import { apiError, corsHeaders, json } from "./http.ts";
 import {
   handleGcalDisconnect,
@@ -258,6 +259,10 @@ export default {
 
     // Serve static Expo Web SPA assets
     return env.ASSETS.fetch(request);
+  },
+
+  async queue(batch: MessageBatch<ReminderJob>, env: Env): Promise<void> {
+    await consumeReminders(batch, env);
   },
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {

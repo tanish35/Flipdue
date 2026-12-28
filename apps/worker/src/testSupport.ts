@@ -1,6 +1,7 @@
 // Shared helpers for the Worker tests. Not a test file itself.
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { consumeReminders, type ReminderJob } from "./delivery.ts";
 import { handleCreateMember } from "./members.ts";
 import { handleCreateSubscription } from "./subscriptions.ts";
 import type { Env, UserRow } from "./types.ts";
@@ -25,8 +26,32 @@ export function fakeD1(): D1Database {
 }
 
 export const realFetch = globalThis.fetch;
+/** A queue message, recording what the consumer did with it. */
+export function fakeMessage(body: ReminderJob, attempts = 1) {
+  const message = {
+    body,
+    attempts,
+    acked: false,
+    retryDelay: null as number | null,
+    ack: () => {
+      message.acked = true;
+    },
+    retry: (options?: { delaySeconds?: number }) => {
+      message.retryDelay = options?.delaySeconds ?? 0;
+    },
+  };
+  return message;
+}
+
+export const consume = (env: Env, ...messages: Array<ReturnType<typeof fakeMessage>>) =>
+  consumeReminders({ messages } as unknown as MessageBatch<ReminderJob>, env);
+
 export async function setup() {
   const env = { DB: fakeD1(), APP_ORIGIN: "https://flipdue.test", RESEND_API_KEY: "test-key" } as Env;
+  // Delivers straight away; tests that care about the queue replace this.
+  env.REMINDERS = {
+    sendBatch: async (batch: Iterable<{ body: ReminderJob }>) => consume(env, ...[...batch].map((m) => fakeMessage(m.body))),
+  } as unknown as Queue;
   const sent: Array<{ to: string[]; subject: string; text: string }> = [];
   globalThis.fetch = (async (_url: unknown, init: RequestInit) => {
     sent.push(JSON.parse(String(init.body)));

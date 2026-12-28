@@ -94,74 +94,38 @@ export async function sendConfirmation(env: Env, user: UserRow, member: MemberRo
   return null;
 }
 
-/**
- * Emails confirmed members about the subscriptions they pay towards: once as soon as a
- * renewal is within its reminder window, and again on the day.
- */
-export async function sendMemberReminders(
+/** Emails one confirmed member about one renewal. Skips what they've already paid. */
+export async function sendMemberReminder(
   env: Env,
   user: UserRow,
-  due: Array<{ sub: Subscription; shares: SubscriptionShare[]; daysUntil: number }>,
-  now: Date,
-): Promise<{ sent: number; failed: number }> {
-  const result = { sent: 0, failed: 0 };
-  if (due.length === 0 || !env.RESEND_API_KEY?.trim()) return result;
+  member: MemberRow,
+  sub: Subscription,
+  shares: SubscriptionShare[],
+  when: string,
+): Promise<"sent" | "skipped"> {
+  const percent = percentFor(shares, member.id);
+  if (!percent || !member.email) return "skipped";
 
-  const members = await env.DB.prepare(`SELECT * FROM members WHERE user_id = ? AND email_status = 'confirmed'`)
-    .bind(user.id)
-    .all<MemberRow>();
+  // Nothing to chase once they've paid or said so.
+  const due = await findDueFor(env, member.id, sub.id, sub.nextRenewalDate);
+  if (due && due.status !== "unpaid") return "skipped";
 
-  for (const member of members.results ?? []) {
-    for (const { sub, shares, daysUntil } of due) {
-      const percent = percentFor(shares, member.id);
-      if (!percent || !member.email) continue;
-
-      // Before the day, any earlier email about this renewal is enough.
-      const logged = await env.DB.prepare(
-        `SELECT id FROM member_notification_logs
-         WHERE member_id = ? AND subscription_id = ? AND renewal_date = ? AND (? > 0 OR days_before = 0)`,
-      )
-        .bind(member.id, sub.id, sub.nextRenewalDate, daysUntil)
-        .first();
-      if (logged) continue;
-
-      // Nothing to chase once they've paid or said so.
-      const due = await findDueFor(env, member.id, sub.id, sub.nextRenewalDate);
-      if (due && due.status !== "unpaid") continue;
-
-      const when = daysUntil === 0 ? "today" : daysUntil === 1 ? "tomorrow" : `in ${daysUntil} days`;
-      const share = due ? formatMoney(due.amount, due.currency) : formatMoney((sub.price * percent) / 100, sub.currency);
-      const payUrl = due ? `${env.APP_ORIGIN}/api/pay/${due.pay_token}` : null;
-      const upi = due ? upiLink(due) : null;
-      let errorText: string | null = null;
-      try {
-        await sendMemberEmail(
-          env,
-          member.email,
-          `Renewal Reminder: ${sub.name} (${when})`,
-          `${sub.name} renews ${when} on ${sub.nextRenewalDate} for ${formatMoney(sub.price, sub.currency)}. Your share is ${share} (${percent}%). You're getting this because ${user.name} added you on Flipdue.${payUrl ? ` Pay or mark as paid: ${payUrl}` : ""}`,
-          {
-            renewal: { name: sub.name, price: share, date: sub.nextRenewalDate, paymentMethod: "" },
-            ...(payUrl ? { cta: { label: upi ? "Pay with UPI" : "Mark as paid", url: payUrl } } : {}),
-            ...(upi ? { qr: { url: `${payUrl}/qr.png`, caption: `Scan to pay ${user.upi_id}` } } : {}),
-          },
-          unsubscribeLink(env, member),
-        );
-        result.sent += 1;
-      } catch (err) {
-        errorText = err instanceof Error ? err.message : "send error";
-        result.failed += 1;
-      }
-
-      await env.DB.prepare(
-        `INSERT INTO member_notification_logs (id, member_id, subscription_id, renewal_date, days_before, status, error_text, sent_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-        .bind(crypto.randomUUID(), member.id, sub.id, sub.nextRenewalDate, daysUntil, errorText ? "failed" : "sent", errorText, now.toISOString())
-        .run();
-    }
-  }
-  return result;
+  const share = due ? formatMoney(due.amount, due.currency) : formatMoney((sub.price * percent) / 100, sub.currency);
+  const payUrl = due ? `${env.APP_ORIGIN}/api/pay/${due.pay_token}` : null;
+  const upi = due ? upiLink(due) : null;
+  await sendMemberEmail(
+    env,
+    member.email,
+    `Renewal Reminder: ${sub.name} (${when})`,
+    `${sub.name} renews ${when} on ${sub.nextRenewalDate} for ${formatMoney(sub.price, sub.currency)}. Your share is ${share} (${percent}%). You're getting this because ${user.name} added you on Flipdue.${payUrl ? ` Pay or mark as paid: ${payUrl}` : ""}`,
+    {
+      renewal: { name: sub.name, price: share, date: sub.nextRenewalDate, paymentMethod: "" },
+      ...(payUrl ? { cta: { label: upi ? "Pay with UPI" : "Mark as paid", url: payUrl } } : {}),
+      ...(upi ? { qr: { url: `${payUrl}/qr.png`, caption: `Scan to pay ${user.upi_id}` } } : {}),
+    },
+    unsubscribeLink(env, member),
+  );
+  return "sent";
 }
 
 export async function handleConfirmPage(request: Request, env: Env, now = new Date()): Promise<Response> {

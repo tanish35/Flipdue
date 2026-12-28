@@ -1,0 +1,92 @@
+import { formatMoney } from "@cadence/shared";
+import { decryptSecretJson } from "./crypto.ts";
+import { sendMemberReminder } from "./memberEmails.ts";
+import { loadShares } from "./members.ts";
+import { sendChannelMessage } from "./settings.ts";
+import { mapSubscription } from "./subscriptions.ts";
+import type { Env, MemberRow, NotificationChannelRow, SubscriptionRow, UserRow } from "./types.ts";
+
+/** One reminder to send, identified by the log row that claimed it. */
+export interface ReminderJob {
+  kind: "member" | "channel";
+  logId: string;
+}
+
+/** Seconds to wait before each retry; the queue's max_retries matches the length. */
+const RETRY_DELAYS = [60, 300, 900, 3600, 3600];
+
+interface LogRow {
+  subscription_id: string;
+  channel_id?: string;
+  member_id?: string;
+  renewal_date: string;
+  days_before: number;
+  status: string;
+}
+
+const whenLabel = (days: number) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
+
+/**
+ * Sends one queued reminder. Everything is read fresh, so a reminder that no longer
+ * applies (paused, moved, paid, unsubscribed) is skipped. Throws when sending fails.
+ */
+async function deliver(env: Env, job: ReminderJob): Promise<"sent" | "skipped" | null> {
+  const table = job.kind === "member" ? "member_notification_logs" : "notification_logs";
+  const log = await env.DB.prepare(`SELECT * FROM ${table} WHERE id = ?`).bind(job.logId).first<LogRow>();
+  // Gone with its subscription, or already handled by an earlier delivery of this message.
+  if (!log || log.status === "sent" || log.status === "skipped") return null;
+
+  const row = await env.DB.prepare(`SELECT * FROM subscriptions WHERE id = ? AND status IN ('active', 'trial')`)
+    .bind(log.subscription_id)
+    .first<SubscriptionRow>();
+  if (!row || row.next_renewal_date !== log.renewal_date) return "skipped";
+  const sub = mapSubscription(row);
+  const user = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(row.user_id).first<UserRow>();
+  if (!user) return "skipped";
+
+  if (job.kind === "member") {
+    const member = await env.DB.prepare(`SELECT * FROM members WHERE id = ? AND email_status = 'confirmed'`)
+      .bind(log.member_id)
+      .first<MemberRow>();
+    if (!member) return "skipped";
+    const shares = (await loadShares(env, user.id)).get(sub.id) ?? [];
+    return sendMemberReminder(env, user, member, sub, shares, whenLabel(log.days_before));
+  }
+
+  const channel = await env.DB.prepare(`SELECT * FROM notification_channels WHERE id = ? AND enabled = 1`)
+    .bind(log.channel_id)
+    .first<NotificationChannelRow>();
+  if (!channel) return "skipped";
+  const when = whenLabel(log.days_before);
+  await sendChannelMessage(
+    env,
+    user.email,
+    channel,
+    await decryptSecretJson(channel.secret_enc, env.ENCRYPTION_KEY),
+    `Renewal Reminder: ${sub.name} (${when})`,
+    `${sub.name} renews ${when} on ${sub.nextRenewalDate} for ${formatMoney(sub.price, sub.currency)} (${sub.paymentMethod}).`,
+    sub,
+  );
+  return "sent";
+}
+
+export async function consumeReminders(batch: MessageBatch<ReminderJob>, env: Env): Promise<void> {
+  for (const message of batch.messages) {
+    const job = message.body;
+    const table = job.kind === "member" ? "member_notification_logs" : "notification_logs";
+    const record = (status: string, error: string | null) =>
+      env.DB.prepare(`UPDATE ${table} SET status = ?, error_text = ?, sent_at = ? WHERE id = ?`)
+        .bind(status, error, new Date().toISOString(), job.logId)
+        .run();
+    try {
+      const outcome = await deliver(env, job);
+      if (outcome) await record(outcome, null);
+      message.ack();
+    } catch (err) {
+      const text = err instanceof Error ? err.message : "send error";
+      console.error("Reminder send failed:", text);
+      await record("failed", text);
+      message.retry({ delaySeconds: RETRY_DELAYS[message.attempts - 1] ?? 3600 });
+    }
+  }
+}

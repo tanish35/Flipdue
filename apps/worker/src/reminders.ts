@@ -2,29 +2,30 @@ import {
   advanceDateToOnOrAfter,
   currentTimeInTimezone,
   diffDays,
-  formatMoney,
   parseDate,
+  percentFor,
+  type Subscription,
 } from "@cadence/shared";
-import { decryptSecretJson } from "./crypto.ts";
+import type { ReminderJob } from "./delivery.ts";
 import { recordDues } from "./dues.ts";
-import { sendMemberReminders } from "./memberEmails.ts";
 import { loadShares } from "./members.ts";
-import { sendChannelMessage } from "./settings.ts";
 import { mapSubscription } from "./subscriptions.ts";
-import type { Env, NotificationChannelRow, SubscriptionRow, UserRow } from "./types.ts";
+import type { Env, MemberRow, NotificationChannelRow, SubscriptionRow, UserRow } from "./types.ts";
 
+/**
+ * The cron's job is only to find what's due. Each reminder is claimed with a `queued`
+ * log row, so later runs skip it, and handed to the queue, which sends and retries it.
+ */
 export async function runScheduledReminders(env: Env, now: Date = new Date()): Promise<{
   checkedUsers: number;
   advancedSubs: number;
-  sentNotifications: number;
-  failedNotifications: number;
+  queuedNotifications: number;
 }> {
   const usersRes = await env.DB.prepare(`SELECT * FROM users`).all<UserRow>();
   const users = usersRes.results ?? [];
 
   let advancedSubs = 0;
-  let sentNotifications = 0;
-  let failedNotifications = 0;
+  let queuedNotifications = 0;
 
   // The cron fires every minute so custom send times are exact. Housekeeping only needs each quarter hour.
   const quarterHour = now.getUTCMinutes() % 15 === 0;
@@ -73,83 +74,102 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
       }
     }
 
-    // 2. Send reminders
+    // 2. Queue reminders
     if (!sendingNow) continue;
 
-    const channelsRes = await env.DB.prepare(
-      `SELECT * FROM notification_channels WHERE user_id = ? AND enabled = 1`,
-    )
-      .bind(user.id)
-      .all<NotificationChannelRow>();
-    // Every built-in email channel mails the same account address, so send through only one.
-    const isBuiltInEmail = (ch: NotificationChannelRow) =>
-      ch.type === "email" && !ch.config_json.includes('"mode":"custom"');
-    const channels = (channelsRes.results ?? []).filter(
-      (ch, i, all) => !isBuiltInEmail(ch) || all.findIndex(isBuiltInEmail) === i,
-    );
-    // Reminders go out on the chosen day before and on the day itself.
-    const due = subs
+    // Everything within its reminder window.
+    const coming = subs
       .map((sub) => ({ sub, daysUntil: diffDays(local.date, sub.nextRenewalDate) }))
-      .filter((d) => d.daysUntil === 0 || (d.daysUntil > 0 && d.daysUntil === d.sub.reminderDaysBefore));
+      .filter((c) => c.daysUntil >= 0 && c.daysUntil <= c.sub.reminderDaysBefore);
+    if (coming.length === 0) continue;
 
-    // Record what members owe once a renewal is within its reminder window.
-    const coming = subs.filter((sub) => {
-      const days = diffDays(local.date, sub.nextRenewalDate);
-      return days >= 0 && days <= sub.reminderDaysBefore;
-    });
-    // Members have their own email, whether or not you have any channels.
-    if (coming.length > 0) {
-      const shares = await loadShares(env, user.id);
-      const upcoming = coming.map((sub) => ({
-        sub,
-        shares: shares.get(sub.id) ?? [],
-        daysUntil: diffDays(local.date, sub.nextRenewalDate),
-      }));
-      await recordDues(env, user, upcoming, now);
-      const memberResult = await sendMemberReminders(env, user, upcoming, now);
-      sentNotifications += memberResult.sent;
-      failedNotifications += memberResult.failed;
-    }
-
-    for (const { sub, daysUntil } of due) {
-
-      const whenLabel = daysUntil === 0 ? "today" : daysUntil === 1 ? "tomorrow" : `in ${daysUntil} days`;
-      const subject = `Renewal Reminder: ${sub.name} (${whenLabel})`;
-      const message = `${sub.name} renews ${whenLabel} on ${sub.nextRenewalDate} for ${formatMoney(sub.price, sub.currency)} (${sub.paymentMethod}).`;
-
-      for (const ch of channels) {
-        const existingLog = await env.DB.prepare(
-          `SELECT id FROM notification_logs
-           WHERE subscription_id = ? AND channel_id = ? AND renewal_date = ? AND days_before = ?`,
-        )
-          .bind(sub.id, ch.id, sub.nextRenewalDate, daysUntil)
-          .first<{ id: string }>();
-
-        if (existingLog) continue;
-
-        const secrets = await decryptSecretJson(ch.secret_enc, env.ENCRYPTION_KEY);
-        try {
-          await sendChannelMessage(env, user.email, ch, secrets, subject, message, sub);
-          await env.DB.prepare(
-            `INSERT INTO notification_logs (id, user_id, subscription_id, channel_id, renewal_date, days_before, status, sent_at)
-             VALUES (?, ?, ?, ?, ?, ?, 'sent', ?)`,
-          )
-            .bind(crypto.randomUUID(), user.id, sub.id, ch.id, sub.nextRenewalDate, daysUntil, now.toISOString())
-            .run();
-          sentNotifications += 1;
-        } catch (err) {
-          const errText = err instanceof Error ? err.message : "send error";
-          await env.DB.prepare(
-            `INSERT INTO notification_logs (id, user_id, subscription_id, channel_id, renewal_date, days_before, status, error_text, sent_at)
-             VALUES (?, ?, ?, ?, ?, ?, 'failed', ?, ?)`,
-          )
-            .bind(crypto.randomUUID(), user.id, sub.id, ch.id, sub.nextRenewalDate, daysUntil, errText, now.toISOString())
-            .run();
-          failedNotifications += 1;
-        }
-      }
-    }
+    const jobs = [
+      ...(await claimMemberJobs(env, user, coming, now)),
+      ...(await claimChannelJobs(env, user, coming, now)),
+    ];
+    queuedNotifications += await enqueue(env, jobs);
   }
 
-  return { checkedUsers: users.length, advancedSubs, sentNotifications, failedNotifications };
+  return { checkedUsers: users.length, advancedSubs, queuedNotifications };
+}
+
+type Coming = Array<{ sub: Subscription; daysUntil: number }>;
+
+/** Members hear once as soon as a renewal is within its window, and again on the day. */
+async function claimMemberJobs(env: Env, user: UserRow, coming: Coming, now: Date): Promise<ReminderJob[]> {
+  const shares = await loadShares(env, user.id);
+  const upcoming = coming.map((c) => ({ ...c, shares: shares.get(c.sub.id) ?? [] }));
+  await recordDues(env, user, upcoming, now);
+  if (!env.RESEND_API_KEY?.trim()) return [];
+
+  const members = await env.DB.prepare(`SELECT * FROM members WHERE user_id = ? AND email_status = 'confirmed'`)
+    .bind(user.id)
+    .all<MemberRow>();
+
+  const jobs: ReminderJob[] = [];
+  for (const member of members.results ?? []) {
+    for (const { sub, shares: split, daysUntil } of upcoming) {
+      if (!percentFor(split, member.id)) continue;
+      const id = crypto.randomUUID();
+      // Before the day, any earlier email about this renewal is enough.
+      const claimed = await env.DB.prepare(
+        `INSERT OR IGNORE INTO member_notification_logs (id, member_id, subscription_id, renewal_date, days_before, status, sent_at)
+         SELECT ?, ?, ?, ?, ?, 'queued', ?
+         WHERE NOT EXISTS (SELECT 1 FROM member_notification_logs
+           WHERE member_id = ? AND subscription_id = ? AND renewal_date = ? AND (? > 0 OR days_before = 0))`,
+      )
+        .bind(id, member.id, sub.id, sub.nextRenewalDate, daysUntil, now.toISOString(), member.id, sub.id, sub.nextRenewalDate, daysUntil)
+        .run();
+      if (claimed.meta.changes) jobs.push({ kind: "member", logId: id });
+    }
+  }
+  return jobs;
+}
+
+/** Your own channels hear on the chosen day before and on the day itself. */
+async function claimChannelJobs(env: Env, user: UserRow, coming: Coming, now: Date): Promise<ReminderJob[]> {
+  const due = coming.filter((c) => c.daysUntil === 0 || c.daysUntil === c.sub.reminderDaysBefore);
+  if (due.length === 0) return [];
+
+  const channelsRes = await env.DB.prepare(`SELECT * FROM notification_channels WHERE user_id = ? AND enabled = 1`)
+    .bind(user.id)
+    .all<NotificationChannelRow>();
+  // Every built-in email channel mails the same account address, so send through only one.
+  const isBuiltInEmail = (ch: NotificationChannelRow) =>
+    ch.type === "email" && !ch.config_json.includes('"mode":"custom"');
+  const channels = (channelsRes.results ?? []).filter(
+    (ch, i, all) => !isBuiltInEmail(ch) || all.findIndex(isBuiltInEmail) === i,
+  );
+
+  const jobs: ReminderJob[] = [];
+  for (const { sub, daysUntil } of due) {
+    for (const ch of channels) {
+      const id = crypto.randomUUID();
+      const claimed = await env.DB.prepare(
+        `INSERT OR IGNORE INTO notification_logs (id, user_id, subscription_id, channel_id, renewal_date, days_before, status, sent_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'queued', ?)`,
+      )
+        .bind(id, user.id, sub.id, ch.id, sub.nextRenewalDate, daysUntil, now.toISOString())
+        .run();
+      if (claimed.meta.changes) jobs.push({ kind: "channel", logId: id });
+    }
+  }
+  return jobs;
+}
+
+async function enqueue(env: Env, jobs: ReminderJob[]): Promise<number> {
+  for (let i = 0; i < jobs.length; i += 100) {
+    const batch = jobs.slice(i, i + 100);
+    try {
+      await env.REMINDERS.sendBatch(batch.map((body) => ({ body })));
+    } catch (err) {
+      // Give up the claims not yet queued, so the next run picks them up.
+      for (const job of jobs.slice(i)) {
+        const table = job.kind === "member" ? "member_notification_logs" : "notification_logs";
+        await env.DB.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(job.logId).run();
+      }
+      throw err;
+    }
+  }
+  return jobs.length;
 }
