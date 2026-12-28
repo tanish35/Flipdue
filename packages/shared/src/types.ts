@@ -96,6 +96,7 @@ export interface Due {
   memberId: string;
   memberName: string;
   ownerName: string;
+  subscriptionId: string;
   subscriptionName: string;
   renewalDate: string;
   amount: number;

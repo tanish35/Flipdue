@@ -1,11 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Image, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import * as ExpoLinking from "expo-linking";
 import {
   SUPPORTED_CURRENCIES,
   formatMoney,
-  parseClockTime,
   type GoogleCalendarStatus,
   type NotificationChannel,
   type NotificationChannelType,
@@ -13,10 +12,11 @@ import {
 } from "@cadence/shared";
 import { api } from "../lib/api";
 import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
+import { TimePicker } from "./TimePicker";
 import { TestResultPopup, type TestResult } from "./TestResultPopup";
 import { useTheme } from "../lib/themeContext";
 import { type ThemeColors, type ThemeMode } from "../theme";
-import { Choices, ConfirmText, Field, PillButton, PrimaryButton, Row, SectionTitle, Stepper, TextAction, Toggle } from "./ui";
+import { Choices, ConfirmText, Field, PillButton, PrimaryButton, Row, SectionTitle, TextAction, Toggle } from "./ui";
 
 interface SettingsViewProps {
   user: UserProfile;
@@ -37,7 +37,7 @@ const CHANNEL_TYPES: Array<{ value: NotificationChannelType; label: string }> = 
 const TYPE_LABEL = new Map(CHANNEL_TYPES.map((t) => [t.value, t.label]));
 const CURRENCY_OPTIONS = SUPPORTED_CURRENCIES.map((c) => ({ value: c.code, label: c.code }));
 
-type OpenRow = "time" | "currency" | "budget" | "timezone" | "feed" | "channel" | "import" | null;
+type OpenRow = "time" | "currency" | "budget" | "feed" | "channel" | "import" | null;
 
 function clock(minutes: number): string {
   const hour = Math.floor(minutes / 60);
@@ -56,9 +56,6 @@ export function SettingsView({
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [open, setOpen] = useState<OpenRow>(null);
   const [budgetText, setBudgetText] = useState(user.monthlyBudget ? String(user.monthlyBudget) : "");
-  const [timezone, setTimezone] = useState(user.timezone);
-  const [reminderMinutes, setReminderMinutes] = useState(user.reminderHour * 60 + user.reminderMinute);
-  const reminderTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [prefsMsg, setPrefsMsg] = useState<string | null>(null);
 
   const [channels, setChannels] = useState<NotificationChannel[]>([]);
@@ -199,38 +196,10 @@ export function SettingsView({
     if (await save({ monthlyBudget: text === "" ? null : amount })) setOpen(null);
   };
 
-  const saveTimezone = async (value: string) => {
-    if (!value.trim() || value.trim() === user.timezone) return;
-    if (await save({ timezone: value.trim() })) setOpen(null);
-  };
+  const reminderMinutes = user.reminderHour * 60 + user.reminderMinute;
 
-  const [timeText, setTimeText] = useState("");
-
-  const saveCustomTime = async () => {
-    const next = parseClockTime(timeText);
-    if (next === null) {
-      setPrefsMsg("Enter a time like 8:47 PM or 20:47.");
-      return;
-    }
-    if (reminderTimer.current) clearTimeout(reminderTimer.current);
-    if (await save({ reminderHour: Math.floor(next / 60), reminderMinute: next % 60 })) {
-      setReminderMinutes(next);
-      setOpen(null);
-    }
-  };
-
-  const stepReminder = (direction: 1 | -1) => {
-    // From a custom time, step to the neighbouring quarter hour.
-    const quarter = direction > 0 ? Math.floor(reminderMinutes / 15) + 1 : Math.ceil(reminderMinutes / 15) - 1;
-    const next = (quarter * 15 + 1440) % 1440;
-    setReminderMinutes(next);
-    if (reminderTimer.current) clearTimeout(reminderTimer.current);
-    reminderTimer.current = setTimeout(() => {
-      reminderTimer.current = null;
-      void save({ reminderHour: Math.floor(next / 60), reminderMinute: next % 60 }).then((saved) => {
-        if (!saved) setReminderMinutes(user.reminderHour * 60 + user.reminderMinute);
-      });
-    }, 600);
+  const saveReminderTime = async (next: number) => {
+    if (await save({ reminderHour: Math.floor(next / 60), reminderMinute: next % 60 })) setOpen(null);
   };
 
   const addChannel = async () => {
@@ -302,13 +271,6 @@ export function SettingsView({
     } catch (err) {
       setImportMsg(err instanceof Error ? err.message : "Invalid JSON.");
     }
-  };
-
-  const useDeviceTimezone = () => {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (!tz) return;
-    setTimezone(tz);
-    void saveTimezone(tz);
   };
 
   const removeChannel = async (id: string) => {
@@ -420,41 +382,11 @@ export function SettingsView({
 
       <View style={styles.section}>
         <SectionTitle>Reminders</SectionTitle>
-        <Row
-          label="Send at"
-          value={clock(reminderMinutes)}
-          right={<Stepper label="Reminder time" onStep={stepReminder} />}
-        />
-        <Row label="Custom time" open={open === "time"} onPress={() => toggle("time")}>
-          <View style={styles.inline}>
-            <Field
-              value={timeText}
-              onChangeText={setTimeText}
-              onSubmitEditing={saveCustomTime}
-              placeholder={clock(reminderMinutes)}
-              accessibilityLabel="Custom reminder time"
-              style={{ flex: 1 }}
-            />
-            <PrimaryButton label="Set" onPress={saveCustomTime} style={styles.inlineButton} />
-          </View>
+        <Row label="Send at" value={clock(reminderMinutes)} open={open === "time"} onPress={() => toggle("time")}>
+          {/* Mounted only while open, so it starts from the current time. */}
+          {open === "time" ? <TimePicker minutes={reminderMinutes} onSet={saveReminderTime} /> : null}
         </Row>
-        <Row
-          label="Timezone"
-          value={user.timezone.split("/").pop()!.replace(/_/g, " ")}
-          open={open === "timezone"}
-          onPress={() => toggle("timezone")}
-        >
-          <Field
-            value={timezone}
-            onChangeText={setTimezone}
-            onSubmitEditing={() => saveTimezone(timezone)}
-            onBlur={() => saveTimezone(timezone)}
-            placeholder="Asia/Kolkata"
-            autoCapitalize="none"
-            accessibilityLabel="Timezone"
-          />
-          <TextAction label="Use this device's timezone" onPress={useDeviceTimezone} />
-        </Row>
+        <Row label="Timezone" detail="Follows this device" value={user.timezone.split("/").pop()!.replace(/_/g, " ")} />
         {channels.map((ch) => (
           <Row
             key={ch.id}

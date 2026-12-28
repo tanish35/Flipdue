@@ -123,13 +123,13 @@ function FlipdueApp() {
 
   const deviceTz = useMemo(() => {
     try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
     } catch {
-      return "UTC";
+      return null;
     }
   }, []);
 
-  const today = useMemo(() => todayInTimezone(user?.timezone || deviceTz), [user?.timezone, deviceTz]);
+  const today = useMemo(() => todayInTimezone(user?.timezone || deviceTz || "UTC"), [user?.timezone, deviceTz]);
   const initialDate = useMemo(() => parseDate(today), [today]);
 
   const [viewYear, setViewYear] = useState(initialDate.year);
@@ -288,6 +288,13 @@ function FlipdueApp() {
   const loadWorkspace = useCallback(async () => {
     try {
       const [meRes, subRes, memberRes] = await Promise.all([api.me(), api.listSubscriptions(), api.listMembers()]);
+      // Reminders follow the timezone of the device in use.
+      if (deviceTz && deviceTz !== meRes.user.timezone) {
+        meRes.user = await api
+          .updateSettings({ timezone: deviceTz })
+          .then((res) => res.user)
+          .catch(() => meRes.user);
+      }
       setMembers(memberRes.members);
       setEmailAvailable(memberRes.emailAvailable);
       setUser(meRes.user);
@@ -308,7 +315,7 @@ function FlipdueApp() {
     } finally {
       setBooting(false);
     }
-  }, [loadDues]);
+  }, [loadDues, deviceTz]);
 
   useEffect(() => {
     if (Platform.OS === "web" && typeof window !== "undefined") {
@@ -1037,6 +1044,8 @@ function FlipdueApp() {
         onSave={handleSaveSub}
         onDelete={handleDeleteSub}
         onMarkPaid={handleMarkPaid}
+        dues={dues.owed}
+        onDuesChanged={loadDues}
       />
     </SafeAreaView>
     </MembersContext.Provider>

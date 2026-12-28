@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { handleClaimDue, handleListDues, handlePayPage, handlePayQr, handleRespondInvite, handleUpdateDue } from "./dues.ts";
+import { handleClaimDue, handleListDues, handleMarkSharePaid, handlePayPage, handlePayQr, handleRespondInvite, handleUpdateDue } from "./dues.ts";
 import { runScheduledReminders } from "./reminders.ts";
 import { handleUpdateSettings } from "./settings.ts";
 import { addMember, addSub, realFetch, reminderTime, req, setup } from "./testSupport.ts";
@@ -100,6 +100,19 @@ describe("member dues", () => {
     await runScheduledReminders(env, new Date("2027-01-08T09:07:00Z"));
     await runScheduledReminders(env, new Date("2027-01-08T09:08:00Z"));
     assert.equal(sent.length, 1);
+  });
+
+  it("lets the owner mark a share paid before any reminder", async () => {
+    const { env, user, other } = await setup();
+    const { member } = await addMember(env, user, { name: "Ravi", email: "ravi@example.com" });
+    const sub = await addSub(env, user, { shares: [{ memberId: null, percent: 50 }, { memberId: member.id, percent: 50 }] });
+    const body = { subscriptionId: sub.subscription.id, memberId: member.id };
+
+    assert.equal((await handleMarkSharePaid(req(body), env, other)).status, 404);
+    assert.equal((await handleMarkSharePaid(req(body), env, user)).status, 200);
+
+    const due = await env.DB.prepare(`SELECT status, amount FROM member_dues`).all<{ status: string; amount: number }>();
+    assert.deepEqual(due.results.map((d) => [d.status, d.amount]), [["paid", 10]]);
   });
 
   it("rejects a malformed UPI ID", async () => {

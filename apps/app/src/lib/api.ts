@@ -154,6 +154,8 @@ export const api = {
   listDues: () => request<DuesResponse>("/api/dues"),
   updateDue: (id: string, status: "paid" | "unpaid") =>
     request<{ ok: boolean }>(`/api/dues/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  markSharePaid: (subscriptionId: string, memberId: string) =>
+    request<{ ok: boolean }>("/api/dues", { method: "POST", body: JSON.stringify({ subscriptionId, memberId }) }),
   claimDue: (id: string) => request<{ ok: boolean }>(`/api/dues/${id}/claim`, { method: "POST" }),
   respondInvite: (memberId: string, accept: boolean) =>
     request<{ ok: boolean }>(`/api/invites/${memberId}`, { method: "POST", body: JSON.stringify({ accept }) }),

@@ -21,6 +21,7 @@ import {
 import {
   handleClaimDue,
   handleListDues,
+  handleMarkSharePaid,
   handlePayPage,
   handlePayQr,
   handleRespondInvite,
@@ -200,6 +201,9 @@ export default {
 
         if (pathname === "/api/dues" && method === "GET") {
           return handleListDues(request, env, user);
+        }
+        if (pathname === "/api/dues" && method === "POST") {
+          return handleMarkSharePaid(request, env, user);
         }
         const dueMatch = /^\/api\/dues\/([A-Za-z0-9-]+)(\/claim)?$/.exec(pathname);
         if (dueMatch && dueMatch[2] && method === "POST") {

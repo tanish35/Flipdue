@@ -21,6 +21,7 @@ import {
   type BillingCycle,
   type CatalogPlan,
   type CatalogService,
+  type Due,
   type ExchangeRatesPayload,
   type LogoMatch,
   type Subscription,
@@ -41,6 +42,7 @@ import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
 import { DatePicker } from "./DatePicker";
+import { SharingPanel } from "./SharingPanel";
 import { Choices, ConfirmText, Field, NO_OUTLINE, PrimaryButton, Row, Stepper, Toggle } from "./ui";
 
 const CYCLES: Array<{ value: BillingCycle; label: string }> = [
@@ -75,6 +77,9 @@ interface SubscriptionModalProps {
   onSave: (input: SubscriptionInput, editingId?: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
   onMarkPaid: (id: string) => Promise<void>;
+  /** What members owe you, and a way to reload it. */
+  dues: Due[];
+  onDuesChanged: () => Promise<void>;
 }
 
 let cachedCatalogServices: CatalogService[] | null = null;
@@ -89,6 +94,8 @@ export function SubscriptionModal({
   onSave,
   onDelete,
   onMarkPaid,
+  dues,
+  onDuesChanged,
 }: SubscriptionModalProps) {
   const { colors, isDark } = useTheme();
   const styles = React.useMemo(() => createStyles(colors, isDark), [colors, isDark]);
@@ -123,6 +130,20 @@ export function SubscriptionModal({
   const [appliedPlanNote, setAppliedPlanNote] = useState<string | null>(null);
   const { width } = useWindowDimensions();
   const docked = width < 600;
+  // Shared subscriptions show who owes what: beside the window if it fits, else as a tab.
+  const shared = Boolean(editing?.shares.some((s) => s.memberId !== null));
+  const beside = shared && width >= 820;
+  const [tab, setTab] = useState<"details" | "sharing">("details");
+  const sharingTab = shared && !beside && tab === "sharing";
+  const sharing = editing && shared ? (
+    <SharingPanel subscription={editing} dues={dues} today={today} onChanged={onDuesChanged} />
+  ) : null;
+
+  useEffect(() => {
+    if (!visible) return;
+    setTab("details");
+    onDuesChanged().catch(() => undefined);
+  }, [visible, editing, onDuesChanged]);
 
   // Load the D1 subscription catalog once per session for prefilled tiers & regional prices.
   useEffect(() => {
@@ -397,10 +418,28 @@ export function SubscriptionModal({
 
   return (
     <Modal visible={visible} transparent animationType={docked ? "slide" : "fade"} onRequestClose={onClose}>
-      <View style={[styles.backdrop, docked && styles.backdropDocked]}>
+      <View style={[styles.backdrop, docked && styles.backdropDocked, beside && styles.backdropBeside]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
         <View style={[styles.sheet, docked && styles.sheetDocked]}>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {shared && !beside ? (
+            <View style={styles.tabs}>
+              <Choices
+                options={[
+                  { value: "details", label: "Details" },
+                  { value: "sharing", label: "Sharing" },
+                ]}
+                value={tab}
+                onChange={(next) => setTab(next as "details" | "sharing")}
+              />
+            </View>
+          ) : null}
+          {sharingTab ? <ScrollView contentContainerStyle={styles.sharingContent}>{sharing}</ScrollView> : null}
+          <ScrollView
+            style={sharingTab && { display: "none" }}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+          >
             <View style={styles.hero}>
               <Pressable
                 onPress={() => toggle("service")}
@@ -792,6 +831,11 @@ export function SubscriptionModal({
             </View>
           </View>
         </View>
+        {beside ? (
+          <View style={styles.side}>
+            <ScrollView contentContainerStyle={styles.sideContent}>{sharing}</ScrollView>
+          </View>
+        ) : null}
       </View>
     </Modal>
   );
@@ -820,6 +864,19 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
         ? ({ boxShadow: isDark ? "0 28px 70px rgba(0,0,0,0.65)" : "0 24px 60px rgba(20,20,40,0.18)" } as any)
         : null),
     },
+    backdropBeside: { flexDirection: "row", gap: 16 },
+    side: {
+      width: 300,
+      maxHeight: "100%",
+      borderRadius: 28,
+      overflow: "hidden",
+      backgroundColor: COLORS.surface,
+      borderWidth: isDark ? 1 : 0,
+      borderColor: COLORS.border,
+    },
+    sideContent: { padding: 24 },
+    tabs: { paddingTop: 18, paddingLeft: 24, paddingRight: 60 },
+    sharingContent: { padding: 24 },
     sheetDocked: { maxWidth: 600, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
     content: { paddingHorizontal: 24, paddingTop: 34, paddingBottom: 12 },
     hero: { marginBottom: 22, alignItems: "center" },

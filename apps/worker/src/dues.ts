@@ -9,11 +9,13 @@ import {
 } from "@cadence/shared";
 import { decryptSecretJson, randomToken } from "./crypto.ts";
 import { apiError, json, readJsonBody } from "./http.ts";
+import { loadShares } from "./members.ts";
 import { page } from "./page.ts";
 import { qrPng } from "./qr.ts";
 import { getExchangeRates } from "./rates.ts";
 import { sendChannelMessage } from "./settings.ts";
-import type { Env, NotificationChannelRow, UserRow } from "./types.ts";
+import { mapSubscription } from "./subscriptions.ts";
+import type { Env, NotificationChannelRow, SubscriptionRow, UserRow } from "./types.ts";
 
 type DueStatus = Due["status"];
 
@@ -54,6 +56,7 @@ function mapDue(row: DueRow): Due {
     memberId: row.member_id,
     memberName: row.member_name,
     ownerName: row.owner_name,
+    subscriptionId: row.subscription_id,
     subscriptionName: row.subscription_name,
     renewalDate: row.renewal_date,
     amount: row.amount,
@@ -73,11 +76,12 @@ export async function recordDues(
   user: UserRow,
   upcoming: Array<{ sub: Subscription; shares: SubscriptionShare[] }>,
   now: Date,
+  onlyMemberId?: string,
 ): Promise<void> {
   const rates = user.upi_id ? await getExchangeRates(env) : null;
   for (const { sub, shares } of upcoming) {
     for (const share of shares) {
-      if (share.memberId === null) continue;
+      if (share.memberId === null || (onlyMemberId && share.memberId !== onlyMemberId)) continue;
       const own = (sub.price * percentFor(shares, share.memberId)) / 100;
       const currency = user.upi_id ? "INR" : sub.currency;
       const amount = Math.round(convertCurrency(own, sub.currency, currency, rates) * 100) / 100;
@@ -198,6 +202,26 @@ export async function handleUpdateDue(request: Request, env: Env, user: UserRow,
   const due = await env.DB.prepare(`${SELECT_DUES} WHERE d.id = ? AND u.id = ?`).bind(dueId, user.id).first<DueRow>();
   if (!due) return apiError(404, "Payment not found", "not_found", request, env);
   await setStatus(env, dueId, body.status, ["unpaid", "claimed", "paid"]);
+  return json({ ok: true }, {}, request, env);
+}
+
+/** The owner records a share as paid, even before any reminder has asked for it. */
+export async function handleMarkSharePaid(request: Request, env: Env, user: UserRow): Promise<Response> {
+  const body = await readJsonBody<{ subscriptionId?: unknown; memberId?: unknown }>(request);
+  const { subscriptionId, memberId } = body ?? {};
+  if (typeof subscriptionId !== "string" || typeof memberId !== "string") {
+    return apiError(400, "Expected subscriptionId and memberId", "validation", request, env);
+  }
+  const row = await env.DB.prepare(`SELECT * FROM subscriptions WHERE id = ? AND user_id = ?`)
+    .bind(subscriptionId, user.id)
+    .first<SubscriptionRow>();
+  const shares = row ? ((await loadShares(env, user.id)).get(row.id) ?? []) : [];
+  if (!row || !percentFor(shares, memberId)) return apiError(404, "Share not found", "not_found", request, env);
+
+  const sub = mapSubscription(row);
+  await recordDues(env, user, [{ sub, shares }], new Date(), memberId);
+  const due = (await findDueFor(env, memberId, sub.id, sub.nextRenewalDate))!;
+  await setStatus(env, due.id, "paid", ["unpaid", "claimed"]);
   return json({ ok: true }, {}, request, env);
 }
 

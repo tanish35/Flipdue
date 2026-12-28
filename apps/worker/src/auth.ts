@@ -259,8 +259,8 @@ export async function handleAuthCallback(request: Request, env: Env): Promise<Re
       const userId = crypto.randomUUID();
       const icsToken = randomToken(24);
       await env.DB.prepare(
-        `INSERT INTO users (id, google_sub, email, name, avatar_url, base_currency, timezone, ics_token, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 'USD', 'UTC', ?, ?, ?)`,
+        `INSERT INTO users (id, google_sub, email, name, avatar_url, base_currency, timezone, reminder_hour, ics_token, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'USD', 'UTC', 10, ?, ?, ?)`,
       )
         .bind(userId, payload.sub, email, name, avatarUrl, icsToken, nowIso, nowIso)
         .run();
