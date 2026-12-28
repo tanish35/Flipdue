@@ -15,7 +15,8 @@ import {
   type SubscriptionInput,
   type SubscriptionStatus,
 } from "@cadence/shared";
-import { COLORS, TABULAR_NUMS } from "../theme";
+import { useTheme } from "../lib/themeContext";
+import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
 import { DatePicker } from "./DatePicker";
 import { Choices, ConfirmText, Field, NO_OUTLINE, PrimaryButton, Row, Stepper, Toggle } from "./ui";
@@ -63,6 +64,8 @@ export function SubscriptionModal({
   onDelete,
   onMarkPaid,
 }: SubscriptionModalProps) {
+  const { colors, isDark } = useTheme();
+  const styles = React.useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const [name, setName] = useState("");
   const [iconKey, setIconKey] = useState("generic");
   const [iconBg, setIconBg] = useState("#27272A");
@@ -244,12 +247,12 @@ export function SubscriptionModal({
                 style={[styles.name, NO_OUTLINE]}
               />
               <View style={styles.amountRow}>
-                <Text style={[styles.symbol, !price && { color: "#C9C9CC" }]}>{currencySymbol(currency)}</Text>
+                <Text style={[styles.symbol, !price && { color: colors.textFaint }]}>{currencySymbol(currency)}</Text>
                 <TextInput
                   value={price}
                   onChangeText={setPrice}
                   placeholder="0.00"
-                  placeholderTextColor="#C9C9CC"
+                  placeholderTextColor={colors.textFaint}
                   keyboardType="decimal-pad"
                   accessibilityLabel="Price"
                   style={[
@@ -414,7 +417,7 @@ export function SubscriptionModal({
             accessibilityLabel="Close"
             style={({ pressed }) => [styles.close, pressed && { opacity: 0.6 }]}
           >
-            <X size={18} color="#5C5C5E" strokeWidth={2} />
+            <X size={18} color={colors.textSecondary} strokeWidth={2} />
           </Pressable>
 
           <View style={styles.footer}>
@@ -448,73 +451,78 @@ export function SubscriptionModal({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-    backgroundColor: "rgba(0, 0, 0, 0.18)",
-  },
-  backdropDocked: { justifyContent: "flex-end", padding: 0, paddingTop: 36 },
-  sheet: {
-    width: "100%",
-    maxWidth: 440,
-    maxHeight: "100%",
-    borderRadius: 28,
-    overflow: "hidden",
-    backgroundColor: "#FFFFFF",
-    ...(Platform.OS === "web" ? ({ boxShadow: "0 24px 60px rgba(20,20,40,0.18)" } as any) : null),
-  },
-  sheetDocked: { maxWidth: 600, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  content: { paddingHorizontal: 24, paddingTop: 34, paddingBottom: 12 },
-  hero: { marginBottom: 22, alignItems: "center" },
-  name: {
-    width: "100%",
-    marginTop: 14,
-    paddingVertical: 4,
-    textAlign: "center",
-    fontSize: 19,
-    fontWeight: "600",
-    letterSpacing: -0.4,
-    color: COLORS.text,
-  },
-  amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
-  symbol: { fontSize: 42, fontWeight: "600", letterSpacing: -1, color: COLORS.text },
-  amount: { padding: 0, height: 54, fontSize: 42, fontWeight: "600", letterSpacing: -1, color: COLORS.text },
-  servicePickerWrap: { marginBottom: 18, gap: 14 },
-  services: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
-  service: { width: "25%", alignItems: "center", gap: 6, paddingHorizontal: 3 },
-  serviceName: { maxWidth: "100%", fontSize: 12, color: "#6E6E71" },
-  renew: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  renewText: { fontSize: 15, color: COLORS.text },
-  remove: { paddingVertical: 14, alignItems: "center" },
-  close: {
-    position: "absolute",
-    top: 16,
-    right: 16,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: COLORS.pillBg,
-  },
-  footer: {
-    paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: Platform.OS === "ios" ? 34 : 20,
-    borderTopWidth: 1,
-    borderTopColor: "#EFEFF0",
-    backgroundColor: "#FFFFFF",
-  },
-  markPaid: {
-    height: 48,
-    paddingHorizontal: 20,
-    borderRadius: 24,
-    justifyContent: "center",
-    backgroundColor: COLORS.pillBg,
-  },
-  markPaidText: { fontSize: 16, fontWeight: "600", color: COLORS.text, letterSpacing: -0.2 },
-  error: { marginBottom: 10, fontSize: 14, color: COLORS.dangerRed },
-});
+const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
+  StyleSheet.create({
+    backdrop: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 24,
+      backgroundColor: isDark ? "rgba(0, 0, 0, 0.55)" : "rgba(0, 0, 0, 0.18)",
+    },
+    backdropDocked: { justifyContent: "flex-end", padding: 0, paddingTop: 36 },
+    sheet: {
+      width: "100%",
+      maxWidth: 440,
+      maxHeight: "100%",
+      borderRadius: 28,
+      overflow: "hidden",
+      backgroundColor: COLORS.surface,
+      borderWidth: isDark ? 1 : 0,
+      borderColor: COLORS.border,
+      ...(Platform.OS === "web"
+        ? ({ boxShadow: isDark ? "0 28px 70px rgba(0,0,0,0.65)" : "0 24px 60px rgba(20,20,40,0.18)" } as any)
+        : null),
+    },
+    sheetDocked: { maxWidth: 600, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+    content: { paddingHorizontal: 24, paddingTop: 34, paddingBottom: 12 },
+    hero: { marginBottom: 22, alignItems: "center" },
+    name: {
+      width: "100%",
+      marginTop: 14,
+      paddingVertical: 4,
+      textAlign: "center",
+      fontSize: 19,
+      fontWeight: "600",
+      letterSpacing: -0.4,
+      color: COLORS.text,
+    },
+    amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
+    symbol: { fontSize: 42, fontWeight: "600", letterSpacing: -1, color: COLORS.text },
+    amount: { padding: 0, height: 54, fontSize: 42, fontWeight: "600", letterSpacing: -1, color: COLORS.text },
+    servicePickerWrap: { marginBottom: 18, gap: 14 },
+    services: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
+    service: { width: "25%", alignItems: "center", gap: 6, paddingHorizontal: 3 },
+    serviceName: { maxWidth: "100%", fontSize: 12, color: COLORS.textSecondary },
+    renew: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    renewText: { fontSize: 15, color: COLORS.text },
+    remove: { paddingVertical: 14, alignItems: "center" },
+    close: {
+      position: "absolute",
+      top: 16,
+      right: 16,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: COLORS.pillBg,
+    },
+    footer: {
+      paddingHorizontal: 24,
+      paddingTop: 12,
+      paddingBottom: Platform.OS === "ios" ? 34 : 20,
+      borderTopWidth: 1,
+      borderTopColor: COLORS.divider,
+      backgroundColor: COLORS.surface,
+    },
+    markPaid: {
+      height: 48,
+      paddingHorizontal: 20,
+      borderRadius: 24,
+      justifyContent: "center",
+      backgroundColor: COLORS.pillBg,
+    },
+    markPaidText: { fontSize: 16, fontWeight: "600", color: COLORS.text, letterSpacing: -0.2 },
+    error: { marginBottom: 10, fontSize: 14, color: COLORS.dangerRed },
+  });

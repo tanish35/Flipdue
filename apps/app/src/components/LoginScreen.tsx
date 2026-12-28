@@ -25,8 +25,10 @@ import {
   FileDown,
   Laptop,
   Layers,
+  Moon,
   ShieldCheck,
   Smartphone,
+  Sun,
 } from "lucide-react-native";
 import {
   PRESET_BY_KEY,
@@ -39,7 +41,8 @@ import {
 } from "@cadence/shared";
 import { api, getApiBaseUrl } from "../lib/api";
 import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
-import { COLORS, SHADOWS, TABULAR_NUMS } from "../theme";
+import { useTheme } from "../lib/themeContext";
+import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { SpiralCalendar } from "./SpiralCalendar";
 
 interface LoginScreenProps {
@@ -192,6 +195,8 @@ export function LoginScreen({
   const { width } = useWindowDimensions();
   const isWide = width >= 880;
   const isMid = width >= 640;
+  const { colors, shadows, isDark, toggleMode } = useTheme();
+  const styles = useMemo(() => createStyles(colors, shadows, isDark), [colors, shadows, isDark]);
 
   const [view, setView] = useState(() => parseDate(today));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -261,7 +266,7 @@ export function LoginScreen({
       <View style={styles.navWrap}>
         <View style={styles.navLeft}>
           <View style={styles.brandMark}>
-            <CalendarDays size={15} color="#FFFFFF" strokeWidth={2.3} />
+            <CalendarDays size={15} color={colors.todayText} strokeWidth={2.3} />
           </View>
           <Text style={styles.brandName}>Flipdue</Text>
           <View style={styles.versionPill}>
@@ -280,6 +285,18 @@ export function LoginScreen({
               <Text style={styles.navLinkText}>Downloads</Text>
             </Pressable>
           ) : null}
+          <Pressable
+            onPress={toggleMode}
+            hitSlop={8}
+            style={({ pressed }) => [styles.themeBtn, pressed && { opacity: 0.78 }]}
+            accessibilityLabel={isDark ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {isDark ? (
+              <Sun size={15} color={colors.text} strokeWidth={2} />
+            ) : (
+              <Moon size={15} color={colors.text} strokeWidth={2} />
+            )}
+          </Pressable>
           <Pressable
             onPress={handleGoogleSignIn}
             style={({ pressed }) => [styles.navCta, pressed && { opacity: 0.85 }]}
@@ -337,7 +354,7 @@ export function LoginScreen({
               onPress={() => Linking.openURL(RELEASES_URL)}
               style={({ pressed }) => [styles.dlBtn, pressed && { opacity: 0.78 }]}
             >
-              <Download size={16} color={COLORS.text} strokeWidth={2.1} />
+              <Download size={16} color={colors.text} strokeWidth={2.1} />
               <Text style={styles.dlBtnText}>Download apps</Text>
             </Pressable>
           </View>
@@ -353,11 +370,11 @@ export function LoginScreen({
             </Text>
             <View style={styles.brewCopyPill}>
               {copiedBrew ? (
-                <Check size={12} color={COLORS.paidGreen} strokeWidth={2.5} />
+                <Check size={12} color={colors.paidGreen} strokeWidth={2.5} />
               ) : (
-                <Copy size={12} color="#52525B" strokeWidth={2.2} />
+                <Copy size={12} color={colors.textSecondary} strokeWidth={2.2} />
               )}
-              <Text style={[styles.brewCopyText, copiedBrew && { color: COLORS.paidGreen }]}>
+              <Text style={[styles.brewCopyText, copiedBrew && { color: colors.paidGreen }]}>
                 {copiedBrew ? "Copied" : "Copy"}
               </Text>
             </View>
@@ -452,8 +469,8 @@ export function LoginScreen({
         <View style={[styles.featureGrid, isMid && styles.featureGridMid]}>
           {FEATURES.map(({ Icon, bg, color, title, desc }) => (
             <View key={title} style={[styles.featureCard, isMid && styles.featureCardMid]}>
-              <View style={[styles.featureIcon, { backgroundColor: bg }]}>
-                <Icon size={17} color={color} strokeWidth={2.1} />
+              <View style={[styles.featureIcon, { backgroundColor: isDark ? `${color}22` : bg }]}>
+                <Icon size={17} color={isDark ? (color === "#18181B" ? "#F5F5F7" : color) : color} strokeWidth={2.1} />
               </View>
               <Text style={styles.featureTitle}>{title}</Text>
               <Text style={styles.featureDesc}>{desc}</Text>
@@ -472,8 +489,8 @@ export function LoginScreen({
             onPress={() => Linking.openURL(RELEASES_URL)}
             style={({ pressed }) => [styles.dlCard, pressed && { opacity: 0.85 }]}
           >
-            <View style={[styles.featureIcon, { backgroundColor: "#F4F4F5" }]}>
-              <Laptop size={17} color="#18181B" />
+            <View style={[styles.featureIcon, { backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "#F4F4F5" }]}>
+              <Laptop size={17} color={colors.text} />
             </View>
             <Text style={styles.featureTitle}>macOS (.dmg)</Text>
             <Text style={styles.featureDesc}>
@@ -486,8 +503,8 @@ export function LoginScreen({
             onPress={() => Linking.openURL(RELEASES_URL)}
             style={({ pressed }) => [styles.dlCard, pressed && { opacity: 0.85 }]}
           >
-            <View style={[styles.featureIcon, { backgroundColor: "#ECFDF5" }]}>
-              <Smartphone size={17} color="#059669" />
+            <View style={[styles.featureIcon, { backgroundColor: isDark ? "rgba(16,185,129,0.16)" : "#ECFDF5" }]}>
+              <Smartphone size={17} color={isDark ? "#34D399" : "#059669"} />
             </View>
             <Text style={styles.featureTitle}>Android (.apk)</Text>
             <Text style={styles.featureDesc}>
@@ -500,8 +517,8 @@ export function LoginScreen({
             onPress={() => Linking.openURL(REPO_URL)}
             style={({ pressed }) => [styles.dlCard, pressed && { opacity: 0.85 }]}
           >
-            <View style={[styles.featureIcon, { backgroundColor: "#EFF6FF" }]}>
-              <Laptop size={17} color="#2563EB" />
+            <View style={[styles.featureIcon, { backgroundColor: isDark ? "rgba(59,130,246,0.16)" : "#EFF6FF" }]}>
+              <Laptop size={17} color={isDark ? "#60A5FA" : "#2563EB"} />
             </View>
             <Text style={styles.featureTitle}>Windows & iOS</Text>
             <Text style={styles.featureDesc}>
@@ -528,7 +545,7 @@ export function LoginScreen({
                     <Text style={styles.faqQ}>{item.q}</Text>
                     <ChevronDown
                       size={16}
-                      color={COLORS.textMuted}
+                      color={colors.textMuted}
                       style={{ transform: [{ rotate: isOpen ? "180deg" : "0deg" }] }}
                     />
                   </View>
@@ -551,7 +568,8 @@ export function LoginScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemeColors, SHADOWS: ReturnType<typeof import("../theme").getShadows>, isDark: boolean) =>
+  StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.bg,
@@ -614,6 +632,16 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     color: COLORS.textSecondary,
   },
+  themeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: COLORS.pillBg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
   navCta: {
     backgroundColor: COLORS.todayBg,
     paddingHorizontal: 14,
@@ -621,7 +649,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   navCtaText: {
-    color: "#FFFFFF",
+    color: COLORS.todayText,
     fontSize: 13,
     fontWeight: "600",
   },
@@ -668,7 +696,7 @@ const styles = StyleSheet.create({
   eyebrowText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#3F3F46",
+    color: COLORS.textSecondary,
   },
   heroTitle: {
     fontSize: 38,
@@ -686,7 +714,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     fontSize: 16,
     lineHeight: 24,
-    color: "#6E6E71",
+    color: COLORS.textSecondary,
     maxWidth: 460,
   },
   noticeBox: {
@@ -696,12 +724,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: COLORS.warnAmberBg,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: isDark ? "rgba(245, 158, 11, 0.35)" : "#FDE68A",
   },
   noticeText: {
     fontSize: 13,
     lineHeight: 18,
-    color: "#92400E",
+    color: isDark ? "#FCD34D" : "#92400E",
   },
   ctaRow: {
     flexDirection: "row",
@@ -721,7 +749,7 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   googleBtnText: {
-    color: "#FFFFFF",
+    color: COLORS.todayText,
     fontSize: 14.5,
     fontWeight: "600",
     letterSpacing: -0.2,
@@ -730,7 +758,7 @@ const styles = StyleSheet.create({
     height: 48,
     paddingHorizontal: 18,
     borderRadius: 999,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.borderStrong,
     flexDirection: "row",
@@ -748,9 +776,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#F4F4F5",
+    backgroundColor: COLORS.pillBg,
     borderWidth: 1,
-    borderColor: "#E4E4E7",
+    borderColor: COLORS.border,
     borderRadius: 12,
     paddingLeft: 13,
     paddingRight: 6,
@@ -765,7 +793,7 @@ const styles = StyleSheet.create({
   },
   brewText: {
     fontSize: 12.5,
-    color: "#27272A",
+    color: COLORS.text,
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
     flexShrink: 1,
   },
@@ -773,9 +801,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: "#E4E4E7",
+    borderColor: COLORS.borderStrong,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -783,7 +811,7 @@ const styles = StyleSheet.create({
   brewCopyText: {
     fontSize: 11.5,
     fontWeight: "600",
-    color: "#3F3F46",
+    color: COLORS.textSecondary,
   },
   metaStrip: {
     flexDirection: "row",
@@ -799,7 +827,7 @@ const styles = StyleSheet.create({
   },
   metaDot: {
     fontSize: 12,
-    color: "#D4D4D8",
+    color: COLORS.textFaint,
   },
   heroCalendar: {
     width: "100%",
@@ -849,7 +877,7 @@ const styles = StyleSheet.create({
   pillarDivider: {
     width: 1,
     height: 36,
-    backgroundColor: "#E4E4E7",
+    backgroundColor: COLORS.border,
   },
   section: {
     width: "100%",
@@ -888,11 +916,11 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   featureCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: COLORS.surface,
     borderRadius: 22,
     padding: 18,
     borderWidth: 1,
-    borderColor: "#EFEFF2",
+    borderColor: COLORS.border,
     ...(SHADOWS.card as object),
   },
   featureCardMid: {
@@ -928,11 +956,11 @@ const styles = StyleSheet.create({
   },
   dlCard: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: COLORS.surface,
     borderRadius: 22,
     padding: 20,
     borderWidth: 1,
-    borderColor: "#EFEFF2",
+    borderColor: COLORS.border,
     ...(SHADOWS.card as object),
   },
   dlAction: {
@@ -942,10 +970,10 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   faqCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: COLORS.surface,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: "#EFEFF2",
+    borderColor: COLORS.border,
     overflow: "hidden",
     ...(SHADOWS.card as object),
   },

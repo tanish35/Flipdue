@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, StyleSheet, View } from "react-native";
 import { monthGridDays, type GroupedDayRenewals, type Subscription } from "@cadence/shared";
-import { COLORS, SHADOWS } from "../theme";
+import { useTheme } from "../lib/themeContext";
+import { type ThemeColors } from "../theme";
 import {
   CalendarPage,
   GRID_INSET,
@@ -52,6 +53,8 @@ export function SpiralCalendar({
   onTurnEnd,
   onEditSubscription,
 }: SpiralCalendarProps) {
+  const { colors, shadows } = useTheme();
+  const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows]);
   const cardRef = useRef<View>(null);
   const progress = useRef(new Animated.Value(0)).current;
   const turnValue = useRef(new Animated.Value(0)).current;
@@ -261,7 +264,8 @@ export function SpiralCalendar({
 }
 
 // Layers: pages behind the pad (1 to 19), pad (20 to 40), pages in front (100+), rings (900).
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemeColors, SHADOWS: ReturnType<typeof import("../theme").getShadows>) =>
+  StyleSheet.create({
   container: {
     width: "100%",
     zIndex: 5,
@@ -273,8 +277,8 @@ const styles = StyleSheet.create({
     top: 20,
     borderRadius: PAGE_RADIUS,
     borderWidth: 1,
-    borderColor: "#DEDEE0",
-    backgroundColor: "#F1F1F2",
+    borderColor: COLORS.borderStrong,
+    backgroundColor: COLORS.pageEdge1,
   },
   underBack: {
     zIndex: 20,

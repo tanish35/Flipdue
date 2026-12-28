@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import * as ExpoLinking from "expo-linking";
@@ -12,7 +12,8 @@ import {
 } from "@cadence/shared";
 import { api } from "../lib/api";
 import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
-import { COLORS } from "../theme";
+import { useTheme } from "../lib/themeContext";
+import { type ThemeColors, type ThemeMode } from "../theme";
 import { Choices, ConfirmText, Field, PillButton, PrimaryButton, Row, SectionTitle, Stepper, TextAction, Toggle } from "./ui";
 
 interface SettingsViewProps {
@@ -49,6 +50,8 @@ export function SettingsView({
   onDataImported,
   onLogout,
 }: SettingsViewProps) {
+  const { colors, mode, setMode } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [open, setOpen] = useState<OpenRow>(null);
   const [budgetText, setBudgetText] = useState(user.monthlyBudget ? String(user.monthlyBudget) : "");
   const [timezone, setTimezone] = useState(user.timezone);
@@ -331,6 +334,25 @@ export function SettingsView({
       </View>
 
       <View style={styles.section}>
+        <SectionTitle>Appearance</SectionTitle>
+        <Row
+          label="Theme"
+          detail="Dark mode is default; switch anytime"
+          right={
+            <Choices<ThemeMode>
+              options={[
+                { value: "dark", label: "Dark" },
+                { value: "light", label: "Light" },
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+          }
+          last
+        />
+      </View>
+
+      <View style={styles.section}>
         <SectionTitle>Money</SectionTitle>
         <Row
           label="Currency"
@@ -428,7 +450,7 @@ export function SettingsView({
           <PrimaryButton label={`Add ${TYPE_LABEL.get(chType)}`} onPress={addChannel} />
         </Row>
         {chStatus ? <Text style={styles.status}>{chStatus}</Text> : null}
-        {prefsMsg ? <Text style={[styles.status, { color: COLORS.dangerRed }]}>{prefsMsg}</Text> : null}
+        {prefsMsg ? <Text style={[styles.status, { color: colors.dangerRed }]}>{prefsMsg}</Text> : null}
       </View>
 
       <View style={styles.section}>
@@ -485,19 +507,20 @@ export function SettingsView({
   );
 }
 
-const styles = StyleSheet.create({
-  page: { width: "100%" },
-  profile: { alignItems: "center" },
-  avatar: { width: 72, height: 72, borderRadius: 36 },
-  avatarBlank: { alignItems: "center", justifyContent: "center", backgroundColor: COLORS.todayBg },
-  avatarText: { fontSize: 28, fontWeight: "500", color: "#FFFFFF" },
-  name: { marginTop: 12, fontSize: 22, fontWeight: "600", letterSpacing: -0.5, color: COLORS.text },
-  email: { marginTop: 2, fontSize: 14.5, color: "#858587" },
-  section: { marginTop: 40, gap: 4 },
-  inline: { flexDirection: "row", gap: 8 },
-  inlineButton: { height: 44, borderRadius: 12 },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: 20 },
-  status: { fontSize: 13.5, lineHeight: 19, color: "#6E6E71" },
-  code: { fontSize: 13, color: "#5C5C5E" },
-  signOut: { marginTop: 36, alignItems: "center" },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    page: { width: "100%" },
+    profile: { alignItems: "center" },
+    avatar: { width: 72, height: 72, borderRadius: 36 },
+    avatarBlank: { alignItems: "center", justifyContent: "center", backgroundColor: COLORS.todayBg },
+    avatarText: { fontSize: 28, fontWeight: "500", color: COLORS.todayText },
+    name: { marginTop: 12, fontSize: 22, fontWeight: "600", letterSpacing: -0.5, color: COLORS.text },
+    email: { marginTop: 2, fontSize: 14.5, color: COLORS.textSecondary },
+    section: { marginTop: 40, gap: 4 },
+    inline: { flexDirection: "row", gap: 8 },
+    inlineButton: { height: 44, borderRadius: 12 },
+    actions: { flexDirection: "row", flexWrap: "wrap", gap: 20 },
+    status: { fontSize: 13.5, lineHeight: 19, color: COLORS.textSecondary },
+    code: { fontSize: 13, color: COLORS.textSecondary },
+    signOut: { marginTop: 36, alignItems: "center" },
+  });

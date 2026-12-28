@@ -2,7 +2,8 @@ import React from "react";
 import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { formatMonthYear, monthGridDays, type GroupedDayRenewals } from "@cadence/shared";
-import { COLORS, SHADOWS } from "../theme";
+import { useTheme } from "../lib/themeContext";
+import { type ThemeColors } from "../theme";
 import { DayIcons } from "./DayIcons";
 
 // Page layout in points, measured from the reference video.
@@ -51,6 +52,8 @@ export function CalendarPage({
   onPrevMonth,
   onNextMonth,
 }: CalendarPageProps) {
+  const { colors, shadows } = useTheme();
+  const styles = React.useMemo(() => createStyles(colors, shadows), [colors, shadows]);
   const [pressedDate, setPressedDate] = React.useState<string | null>(null);
   const { monthName, yearText } = formatMonthYear(page.year, page.month);
   const cells = monthGridDays(page.year, page.month);
@@ -75,7 +78,7 @@ export function CalendarPage({
               accessibilityRole="button"
               accessibilityLabel="Previous month"
             >
-              <ChevronLeft size={25} color="#707072" strokeWidth={1.4} />
+              <ChevronLeft size={25} color={colors.iconMuted} strokeWidth={1.4} />
             </Pressable>
             <Pressable
               onPress={onNextMonth}
@@ -84,7 +87,7 @@ export function CalendarPage({
               accessibilityRole="button"
               accessibilityLabel="Next month"
             >
-              <ChevronRight size={25} color="#707072" strokeWidth={1.4} />
+              <ChevronRight size={25} color={colors.iconMuted} strokeWidth={1.4} />
             </Pressable>
           </View>
         </View>
@@ -148,7 +151,7 @@ export function CalendarPage({
                     <View style={[styles.badgeAnchor, count > 1 && styles.badgeAnchorStack]}>
                       <View style={[styles.badge, isToday && styles.badgeToday]}>
                         {group.allPaid ? (
-                          <Check size={10} color={isToday ? "#FFFFFF" : COLORS.checkGreen} strokeWidth={2.6} />
+                          <Check size={10} color={isToday ? colors.todayText : colors.checkGreen} strokeWidth={2.6} />
                         ) : null}
                         <Text style={[styles.badgeText, isToday && styles.badgeTextToday]}>{cell.day}</Text>
                       </View>
@@ -164,7 +167,8 @@ export function CalendarPage({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemeColors, SHADOWS: ReturnType<typeof import("../theme").getShadows>) =>
+  StyleSheet.create({
   header: {
     position: "absolute",
     top: HEADER_TOP,
@@ -185,7 +189,7 @@ const styles = StyleSheet.create({
   },
   year: {
     fontWeight: "400",
-    color: "#9A9A9C",
+    color: COLORS.textMuted,
   },
   nav: {
     flexDirection: "row",
@@ -214,7 +218,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     textAlign: "center",
     fontSize: 12,
-    color: "#A0A0A2",
+    color: COLORS.textMuted,
   },
   week: {
     position: "absolute",
@@ -235,7 +239,7 @@ const styles = StyleSheet.create({
   },
   dayTextFaint: {
     fontWeight: "400",
-    color: "#C9C9CB",
+    color: COLORS.textFaint,
   },
   today: {
     position: "absolute",
@@ -261,7 +265,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#E4E4E6",
+    backgroundColor: COLORS.pillBg,
   },
   // Right edge sits just outside the icon, so a paid tick extends to the left.
   badgeAnchor: {
@@ -285,7 +289,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: COLORS.surfaceRaised,
     ...(SHADOWS.badge as object),
   },
   badgeToday: {

@@ -8,7 +8,8 @@ import {
   parseDate,
   type Subscription,
 } from "@cadence/shared";
-import { COLORS } from "../theme";
+import { useTheme } from "../lib/themeContext";
+import { type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
 import { Field, Money, PrimaryButton, SectionTitle } from "./ui";
 
@@ -21,6 +22,8 @@ interface SubscriptionsListViewProps {
 
 /** Everything you pay for, in the order it renews, with stopped ones at the end. */
 export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }: SubscriptionsListViewProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [query, setQuery] = useState("");
 
   const sections = useMemo(() => {
@@ -70,7 +73,7 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
           style={styles.search}
         />
         <View style={styles.searchIcon} pointerEvents="none">
-          <Search size={17} color="#9A9A9C" strokeWidth={2} />
+          <Search size={17} color={colors.textMuted} strokeWidth={2} />
         </View>
       </View>
 
@@ -88,7 +91,7 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
                   onPress={() => onEdit(sub)}
                   accessibilityRole="button"
                   accessibilityLabel={`Edit ${sub.name}`}
-                  style={({ pressed }) => [styles.row, pressed && { backgroundColor: COLORS.pillBg }]}
+                  style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.pillBg }]}
                 >
                   <View style={stopped && { opacity: 0.4 }}>
                     <BrandIcon
@@ -100,7 +103,7 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
                     />
                   </View>
                   <View style={styles.text}>
-                    <Text style={[styles.name, stopped && { color: "#858587" }]} numberOfLines={1}>
+                    <Text style={[styles.name, stopped && { color: colors.textMuted }]} numberOfLines={1}>
                       {sub.name}
                     </Text>
                     <Text style={styles.detail} numberOfLines={1}>
@@ -110,7 +113,7 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
                     </Text>
                   </View>
                   <View style={styles.price}>
-                    <Money amount={sub.price} currency={sub.currency} style={[styles.amount, stopped && { color: "#858587" }]} />
+                    <Money amount={sub.price} currency={sub.currency} style={[styles.amount, stopped && { color: colors.textMuted }]} />
                     {sub.billingCycle !== "monthly" ? (
                       <Text style={styles.detail}>{cycleShortLabel(sub.billingCycle, sub.intervalDays).replace("/", "every ")}</Text>
                     ) : null}
@@ -125,27 +128,28 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
   );
 }
 
-const styles = StyleSheet.create({
-  page: { width: "100%" },
-  search: { paddingLeft: 39, borderRadius: 22 },
-  searchIcon: { position: "absolute", left: 14, top: 0, bottom: 0, justifyContent: "center" },
-  none: { marginTop: 40, textAlign: "center", fontSize: 14.5, color: "#858587" },
-  section: { marginTop: 30 },
-  row: {
-    height: 61,
-    marginHorizontal: -8,
-    paddingHorizontal: 8,
-    borderRadius: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 13,
-  },
-  text: { flex: 1, minWidth: 0 },
-  name: { fontSize: 16.5, fontWeight: "600", color: COLORS.text, letterSpacing: -0.2 },
-  detail: { marginTop: 2, fontSize: 13.5, color: "#858587" },
-  price: { alignItems: "flex-end" },
-  amount: { fontSize: 16.5, fontWeight: "600" },
-  empty: { paddingTop: 90, alignItems: "center" },
-  emptyTitle: { fontSize: 18.5, fontWeight: "600", color: COLORS.text, letterSpacing: -0.3 },
-  emptyText: { marginTop: 6, maxWidth: 260, textAlign: "center", fontSize: 14.5, lineHeight: 21, color: "#858587" },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    page: { width: "100%" },
+    search: { paddingLeft: 39, borderRadius: 22 },
+    searchIcon: { position: "absolute", left: 14, top: 0, bottom: 0, justifyContent: "center" },
+    none: { marginTop: 40, textAlign: "center", fontSize: 14.5, color: COLORS.textSecondary },
+    section: { marginTop: 30 },
+    row: {
+      height: 61,
+      marginHorizontal: -8,
+      paddingHorizontal: 8,
+      borderRadius: 16,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 13,
+    },
+    text: { flex: 1, minWidth: 0 },
+    name: { fontSize: 16.5, fontWeight: "600", color: COLORS.text, letterSpacing: -0.2 },
+    detail: { marginTop: 2, fontSize: 13.5, color: COLORS.textSecondary },
+    price: { alignItems: "flex-end" },
+    amount: { fontSize: 16.5, fontWeight: "600" },
+    empty: { paddingTop: 90, alignItems: "center" },
+    emptyTitle: { fontSize: 18.5, fontWeight: "600", color: COLORS.text, letterSpacing: -0.3 },
+    emptyText: { marginTop: 6, maxWidth: 260, textAlign: "center", fontSize: 14.5, lineHeight: 21, color: COLORS.textSecondary },
+  });

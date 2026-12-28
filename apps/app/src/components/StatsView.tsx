@@ -14,7 +14,8 @@ import {
   type StatsSummary,
   type Subscription,
 } from "@cadence/shared";
-import { COLORS, TABULAR_NUMS } from "../theme";
+import { useTheme } from "../lib/themeContext";
+import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { MonthRuler } from "./MonthRuler";
 import { RECEIPT_FONT, Receipt } from "./Receipt";
 import { Money, PillButton, SectionTitle, TextAction } from "./ui";
@@ -43,6 +44,8 @@ export function StatsView({
   onEditSubscription,
   onOpenSettings,
 }: StatsViewProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { width } = useWindowDimensions();
   const isWide = width >= 920;
   const currency = stats.baseCurrency;
@@ -136,12 +139,12 @@ export function StatsView({
                   style={[
                     styles.budgetFill,
                     { width: `${Math.min(100, (stats.monthlyNormalized / budget) * 100)}%` },
-                    spare < 0 && { backgroundColor: COLORS.dangerRed },
+                    spare < 0 && { backgroundColor: colors.dangerRed },
                   ]}
                 />
               </View>
               <View style={styles.budgetText}>
-                <Text style={[styles.caption, TABULAR_NUMS, spare < 0 && { color: COLORS.dangerRed }]}>
+                <Text style={[styles.caption, TABULAR_NUMS, spare < 0 && { color: colors.dangerRed }]}>
                   {formatMoney(Math.abs(spare), currency)} {spare < 0 ? "over" : "to spare"}
                 </Text>
                 <Text style={[styles.caption, TABULAR_NUMS]}>
@@ -277,9 +280,9 @@ export function StatsView({
           </View>
           {stats.pausedMonthlySavings > 0 ? (
             <View style={styles.line}>
-              <Text style={[styles.mono, { color: COLORS.savedGreen }]}>Saved by pausing</Text>
+              <Text style={[styles.mono, { color: colors.savedGreen }]}>Saved by pausing</Text>
               <View style={styles.leader} />
-              <Text style={[styles.mono, { color: COLORS.savedGreen }]}>
+              <Text style={[styles.mono, { color: colors.savedGreen }]}>
                 {formatMoney(stats.pausedMonthlySavings, currency)}
               </Text>
             </View>
@@ -290,55 +293,56 @@ export function StatsView({
   );
 }
 
-const styles = StyleSheet.create({
-  page: { width: "100%" },
-  pageWide: { flexDirection: "row", alignItems: "flex-start", gap: 72 },
-  column: { width: "100%" },
-  section: { marginTop: 46 },
-  hero: { alignItems: "center" },
-  heroAmount: { fontSize: 46, lineHeight: 56, fontWeight: "600", letterSpacing: -1 },
-  heroLine: { marginTop: 4, flexDirection: "row", alignItems: "center", gap: 8 },
-  heroText: { fontSize: 14.5, color: "#858587" },
-  budget: { marginTop: 26 },
-  budgetTrack: { height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: "#EBEBED" },
-  budgetFill: { height: 6, borderRadius: 3, backgroundColor: COLORS.text },
-  budgetText: { marginTop: 8, flexDirection: "row", justifyContent: "space-between" },
-  caption: { fontSize: 13.5, lineHeight: 19, color: "#858587" },
-  bars: { marginTop: 20, height: BAR_AREA + 24, flexDirection: "row", alignItems: "flex-end" },
-  barColumn: { flex: 1, height: "100%", alignItems: "center", justifyContent: "flex-end" },
-  bar: { width: "62%", maxWidth: 22, borderRadius: 5, backgroundColor: "#E4E4E7" },
-  barOn: { backgroundColor: COLORS.text },
-  barLabel: { marginTop: 7, height: 17, fontSize: 12, color: "#A0A0A2" },
-  barLabelOn: { fontWeight: "600", color: COLORS.text },
-  barFoot: {
-    marginTop: 10,
-    paddingTop: 13,
-    borderTopWidth: 1,
-    borderTopColor: "#EFEFF0",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  barMonth: { flex: 1, fontSize: 16, fontWeight: "600", color: COLORS.text, letterSpacing: -0.2 },
-  barYear: { fontWeight: "400", color: "#9A9A9C" },
-  barTotal: { fontSize: 16.5, fontWeight: "600" },
-  group: { marginBottom: 16 },
-  line: { minHeight: 26, flexDirection: "row", alignItems: "center", gap: 8 },
-  leader: {
-    flex: 1,
-    minWidth: 12,
-    height: 1,
-    marginTop: 6,
-    borderBottomWidth: 1,
-    borderStyle: "dotted",
-    borderColor: "#C9C9CC",
-  },
-  mono: { flexShrink: 1, fontFamily: RECEIPT_FONT, fontSize: 13, color: "#55555A" },
-  monoStrong: { fontWeight: "600", color: COLORS.text },
-  monoFaint: { color: "#A0A0A3" },
-  monoTotal: { fontFamily: RECEIPT_FONT, fontSize: 16, fontWeight: "600", color: COLORS.text, marginVertical: 5 },
-  tear: { marginBottom: 12, borderBottomWidth: 1, borderStyle: "dashed", borderColor: "#BDBDC1" },
-  empty: { paddingTop: 90, alignItems: "center" },
-  emptyTitle: { fontSize: 18.5, fontWeight: "600", color: COLORS.text, letterSpacing: -0.3 },
-  emptyText: { marginTop: 6, maxWidth: 260, textAlign: "center", fontSize: 14.5, lineHeight: 21, color: "#858587" },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    page: { width: "100%" },
+    pageWide: { flexDirection: "row", alignItems: "flex-start", gap: 72 },
+    column: { width: "100%" },
+    section: { marginTop: 46 },
+    hero: { alignItems: "center" },
+    heroAmount: { fontSize: 46, lineHeight: 56, fontWeight: "600", letterSpacing: -1 },
+    heroLine: { marginTop: 4, flexDirection: "row", alignItems: "center", gap: 8 },
+    heroText: { fontSize: 14.5, color: COLORS.textSecondary },
+    budget: { marginTop: 26 },
+    budgetTrack: { height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: COLORS.pillBg },
+    budgetFill: { height: 6, borderRadius: 3, backgroundColor: COLORS.text },
+    budgetText: { marginTop: 8, flexDirection: "row", justifyContent: "space-between" },
+    caption: { fontSize: 13.5, lineHeight: 19, color: COLORS.textSecondary },
+    bars: { marginTop: 20, height: BAR_AREA + 24, flexDirection: "row", alignItems: "flex-end" },
+    barColumn: { flex: 1, height: "100%", alignItems: "center", justifyContent: "flex-end" },
+    bar: { width: "62%", maxWidth: 22, borderRadius: 5, backgroundColor: COLORS.borderStrong },
+    barOn: { backgroundColor: COLORS.text },
+    barLabel: { marginTop: 7, height: 17, fontSize: 12, color: COLORS.textMuted },
+    barLabelOn: { fontWeight: "600", color: COLORS.text },
+    barFoot: {
+      marginTop: 10,
+      paddingTop: 13,
+      borderTopWidth: 1,
+      borderTopColor: COLORS.divider,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    barMonth: { flex: 1, fontSize: 16, fontWeight: "600", color: COLORS.text, letterSpacing: -0.2 },
+    barYear: { fontWeight: "400", color: COLORS.textMuted },
+    barTotal: { fontSize: 16.5, fontWeight: "600" },
+    group: { marginBottom: 16 },
+    line: { minHeight: 26, flexDirection: "row", alignItems: "center", gap: 8 },
+    leader: {
+      flex: 1,
+      minWidth: 12,
+      height: 1,
+      marginTop: 6,
+      borderBottomWidth: 1,
+      borderStyle: "dotted",
+      borderColor: COLORS.borderStrong,
+    },
+    mono: { flexShrink: 1, fontFamily: RECEIPT_FONT, fontSize: 13, color: COLORS.textSecondary },
+    monoStrong: { fontWeight: "600", color: COLORS.text },
+    monoFaint: { color: COLORS.textMuted },
+    monoTotal: { fontFamily: RECEIPT_FONT, fontSize: 16, fontWeight: "600", color: COLORS.text, marginVertical: 5 },
+    tear: { marginBottom: 12, borderBottomWidth: 1, borderStyle: "dashed", borderColor: COLORS.borderStrong },
+    empty: { paddingTop: 90, alignItems: "center" },
+    emptyTitle: { fontSize: 18.5, fontWeight: "600", color: COLORS.text, letterSpacing: -0.3 },
+    emptyText: { marginTop: 6, maxWidth: 260, textAlign: "center", fontSize: 14.5, lineHeight: 21, color: COLORS.textSecondary },
+  });

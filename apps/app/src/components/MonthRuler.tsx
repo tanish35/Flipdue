@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { daysInMonth, formatLongDay, parseDate, type CalendarOccurrence, type Subscription } from "@cadence/shared";
-import { COLORS } from "../theme";
+import { useTheme } from "../lib/themeContext";
+import { type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
 
 const ICON = 26;
@@ -18,6 +19,8 @@ interface MonthRulerProps {
 
 /** The month as a ruler: one tick per day, with each renewal standing on its date. */
 export function MonthRuler({ year, month, today, occurrences, onSelect }: MonthRulerProps) {
+  const { colors } = useTheme();
+  const styles = React.useMemo(() => createStyles(colors), [colors]);
   const [width, setWidth] = useState(342);
   const days = daysInMonth(year, month);
   const now = parseDate(today);
@@ -102,13 +105,14 @@ export function MonthRuler({ year, month, today, occurrences, onSelect }: MonthR
   );
 }
 
-const styles = StyleSheet.create({
-  icon: { position: "absolute" },
-  paid: { opacity: 0.32 },
-  stem: { position: "absolute", width: 1, backgroundColor: "#D9D9DC" },
-  tick: { position: "absolute", width: 1, backgroundColor: "#CFCFD2" },
-  tickMajor: { backgroundColor: "#A6A6A9" },
-  tickToday: { width: 2, borderRadius: 1, backgroundColor: COLORS.text },
-  label: { position: "absolute", width: 50, textAlign: "center", fontSize: 12, color: "#9A9A9C" },
-  labelToday: { fontWeight: "600", color: COLORS.text },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    icon: { position: "absolute" },
+    paid: { opacity: 0.32 },
+    stem: { position: "absolute", width: 1, backgroundColor: COLORS.borderStrong },
+    tick: { position: "absolute", width: 1, backgroundColor: COLORS.borderStrong },
+    tickMajor: { backgroundColor: COLORS.textMuted },
+    tickToday: { width: 2, borderRadius: 1, backgroundColor: COLORS.text },
+    label: { position: "absolute", width: 50, textAlign: "center", fontSize: 12, color: COLORS.textMuted },
+    labelToday: { fontWeight: "600", color: COLORS.text },
+  });

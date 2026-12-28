@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { formatLongDay, formatMoney, type GroupedDayRenewals, type Subscription } from "@cadence/shared";
-import { COLORS, SHADOWS, TABULAR_NUMS } from "../theme";
+import { useTheme } from "../lib/themeContext";
+import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
 import {
   DAY_CIRCLE,
@@ -39,6 +40,8 @@ interface DayPopoverProps {
 const blur = (px: number) => (Platform.OS === "web" && px > 0.05 ? ({ filter: `blur(${px.toFixed(2)}px)` } as any) : null);
 
 export function DayPopover({ anchor, progress, baseCurrency, onClose, onSelectSubscription }: DayPopoverProps) {
+  const { colors, shadows, isDark } = useTheme();
+  const styles = React.useMemo(() => createStyles(colors), [colors]);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [t, setT] = useState(0);
 
@@ -73,15 +76,15 @@ export function DayPopover({ anchor, progress, baseCurrency, onClose, onSelectSu
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
       <Pressable
-        style={[styles.scrim, { backgroundColor: `rgba(0, 0, 0, ${(0.15 * t).toFixed(3)})` }]}
+        style={[styles.scrim, { backgroundColor: `rgba(0, 0, 0, ${((isDark ? 0.45 : 0.15) * t).toFixed(3)})` }]}
         onPress={onClose}
         accessibilityRole="button"
         accessibilityLabel="Close renewal details"
       />
 
-      <View style={[StyleSheet.absoluteFill, SHADOWS.popover]} pointerEvents="none">
+      <View style={[StyleSheet.absoluteFill, shadows.popover]} pointerEvents="none">
         <Svg width={windowWidth} height={windowHeight} style={{ opacity: clamp01(t / 0.2) }}>
-          <Path d={sheetPath(frame, dayX, dayY, above)} fill="#FFFFFF" />
+          <Path d={sheetPath(frame, dayX, dayY, above)} fill={colors.surfaceRaised} stroke={isDark ? colors.borderStrong : "none"} strokeWidth={isDark ? 1 : 0} />
         </Svg>
       </View>
 
@@ -152,79 +155,80 @@ export function DayPopover({ anchor, progress, baseCurrency, onClose, onSelectSu
   );
 }
 
-const styles = StyleSheet.create({
-  scrim: {
-    ...StyleSheet.absoluteFillObject,
-    ...(Platform.OS === "web" ? ({ outlineStyle: "none", cursor: "default" } as any) : null),
-  },
-  dayCircle: {
-    position: "absolute",
-    backgroundColor: COLORS.todayBg,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dayCircleText: {
-    color: "#FFFFFF",
-    fontWeight: "600",
-  },
-  content: {
-    position: "absolute",
-  },
-  header: {
-    height: HEADER_HEIGHT,
-    marginHorizontal: 17.5,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: "#EDEDEE",
-  },
-  headerDate: {
-    fontSize: 17,
-    fontWeight: "500",
-    color: COLORS.text,
-    letterSpacing: -0.3,
-  },
-  headerTotal: {
-    fontSize: 18.5,
-    fontWeight: "600",
-    color: COLORS.text,
-    letterSpacing: -0.3,
-  },
-  list: {
-    flex: 1,
-  },
-  listContent: {
-    paddingTop: 7.3,
-    paddingBottom: 7.7,
-  },
-  row: {
-    height: ROW_HEIGHT,
-    marginHorizontal: 9.5,
-    paddingHorizontal: 8,
-    borderRadius: 12,
-    justifyContent: "center",
-  },
-  rowPressed: {
-    backgroundColor: COLORS.pillBg,
-  },
-  rowInner: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  rowName: {
-    flex: 1,
-    marginLeft: 12.5,
-    marginRight: 10,
-    fontSize: 16,
-    fontWeight: "400",
-    color: COLORS.text,
-    letterSpacing: -0.2,
-  },
-  rowPrice: {
-    fontSize: 16,
-    fontWeight: "400",
-    color: "#5C5C5E",
-    letterSpacing: -0.2,
-  },
-});
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
+    scrim: {
+      ...StyleSheet.absoluteFillObject,
+      ...(Platform.OS === "web" ? ({ outlineStyle: "none", cursor: "default" } as any) : null),
+    },
+    dayCircle: {
+      position: "absolute",
+      backgroundColor: COLORS.todayBg,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    dayCircleText: {
+      color: COLORS.todayText,
+      fontWeight: "600",
+    },
+    content: {
+      position: "absolute",
+    },
+    header: {
+      height: HEADER_HEIGHT,
+      marginHorizontal: 17.5,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      borderBottomWidth: 1,
+      borderBottomColor: COLORS.divider,
+    },
+    headerDate: {
+      fontSize: 17,
+      fontWeight: "500",
+      color: COLORS.text,
+      letterSpacing: -0.3,
+    },
+    headerTotal: {
+      fontSize: 18.5,
+      fontWeight: "600",
+      color: COLORS.text,
+      letterSpacing: -0.3,
+    },
+    list: {
+      flex: 1,
+    },
+    listContent: {
+      paddingTop: 7.3,
+      paddingBottom: 7.7,
+    },
+    row: {
+      height: ROW_HEIGHT,
+      marginHorizontal: 9.5,
+      paddingHorizontal: 8,
+      borderRadius: 12,
+      justifyContent: "center",
+    },
+    rowPressed: {
+      backgroundColor: COLORS.pillBg,
+    },
+    rowInner: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    rowName: {
+      flex: 1,
+      marginLeft: 12.5,
+      marginRight: 10,
+      fontSize: 16,
+      fontWeight: "400",
+      color: COLORS.text,
+      letterSpacing: -0.2,
+    },
+    rowPrice: {
+      fontSize: 16,
+      fontWeight: "400",
+      color: COLORS.textSecondary,
+      letterSpacing: -0.2,
+    },
+  });

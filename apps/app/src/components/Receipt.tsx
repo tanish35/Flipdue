@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { useTheme } from "../lib/themeContext";
 
 const TOOTH = 9;
 const DEPTH = 5;
@@ -25,6 +26,7 @@ function tornPath(width: number, height: number): string {
 
 /** A strip of till paper, torn at both ends. */
 export function Receipt({ children }: { children: React.ReactNode }) {
+  const { colors, isDark } = useTheme();
   const [size, setSize] = useState({ width: 0, height: 0 });
   return (
     <View
@@ -34,7 +36,7 @@ export function Receipt({ children }: { children: React.ReactNode }) {
       {size.width > 0 ? (
         <View style={[StyleSheet.absoluteFill, styles.shadow]} pointerEvents="none">
           <Svg width={size.width} height={size.height}>
-            <Path d={tornPath(size.width, size.height)} fill="#FFFFFF" />
+            <Path d={tornPath(size.width, size.height)} fill={colors.surface} stroke={isDark ? colors.border : "none"} strokeWidth={isDark ? 1 : 0} />
           </Svg>
         </View>
       ) : null}

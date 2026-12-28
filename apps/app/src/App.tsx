@@ -20,8 +20,10 @@ import {
   ChevronLeft,
   Info,
   List,
+  Moon,
   Plus,
   Settings as SettingsIcon,
+  Sun,
 } from "lucide-react-native";
 import {
   computeStats,
@@ -40,7 +42,8 @@ import {
   type UserProfile,
 } from "@cadence/shared";
 import { api, ApiError } from "./lib/api";
-import { COLORS, SHADOWS, TABULAR_NUMS } from "./theme";
+import { ThemeProvider, useTheme } from "./lib/themeContext";
+import { TABULAR_NUMS, type ThemeColors } from "./theme";
 import { LoginScreen } from "./components/LoginScreen";
 import { SpiralCalendar } from "./components/SpiralCalendar";
 import { UpcomingList } from "./components/UpcomingList";
@@ -70,8 +73,18 @@ const TAB_TITLES: Record<TabId, string> = {
 };
 
 export default function App() {
+  return (
+    <ThemeProvider>
+      <FlipdueApp />
+    </ThemeProvider>
+  );
+}
+
+function FlipdueApp() {
   const { width } = useWindowDimensions();
   const isWide = width >= 920;
+  const { colors, shadows, isDark, toggleMode } = useTheme();
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
   const [booting, setBooting] = useState(true);
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -418,7 +431,8 @@ export default function App() {
   if (booting) {
     return (
       <View style={styles.loadingScreen}>
-        <ActivityIndicator size="small" color={COLORS.text} />
+        <StatusBar style={isDark ? "light" : "dark"} />
+        <ActivityIndicator size="small" color={colors.text} />
       </View>
     );
   }
@@ -426,7 +440,7 @@ export default function App() {
   if (!user) {
     return (
       <>
-        <StatusBar style="dark" />
+        <StatusBar style={isDark ? "light" : "dark"} />
         <LoginScreen
           authError={authError}
           oauthConfigured={oauthConfigured}
@@ -440,7 +454,7 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" />
+      <StatusBar style={isDark ? "light" : "dark"} />
 
       <ScrollView
         ref={scrollRef}
@@ -470,19 +484,33 @@ export default function App() {
             style={[styles.topIconBtn, { marginLeft: -12 }]}
             accessibilityLabel={activeTab !== "calendar" ? "Back to calendar" : "Jump to current month"}
           >
-            <ChevronLeft size={30} color="#707072" strokeWidth={1.4} />
+            <ChevronLeft size={30} color={colors.iconMuted} strokeWidth={1.4} />
           </Pressable>
 
           <Animated.Text style={[styles.topTitle, { opacity: titleOpacity }]}>{TAB_TITLES[activeTab]}</Animated.Text>
 
-          <Pressable
-            onPress={() => switchTab(activeTab === "stats" ? "calendar" : "stats")}
-            hitSlop={12}
-            style={[styles.topIconBtn, { marginRight: -10 }]}
-            accessibilityLabel="Spending insights"
-          >
-            <Info size={22} color="#707072" strokeWidth={1.7} />
-          </Pressable>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 2, marginRight: -10 }}>
+            <Pressable
+              onPress={toggleMode}
+              hitSlop={10}
+              style={styles.topIconBtn}
+              accessibilityLabel={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {isDark ? (
+                <Sun size={19} color={colors.iconMuted} strokeWidth={1.8} />
+              ) : (
+                <Moon size={19} color={colors.iconMuted} strokeWidth={1.8} />
+              )}
+            </Pressable>
+            <Pressable
+              onPress={() => switchTab(activeTab === "stats" ? "calendar" : "stats")}
+              hitSlop={12}
+              style={styles.topIconBtn}
+              accessibilityLabel="Spending insights"
+            >
+              <Info size={22} color={colors.iconMuted} strokeWidth={1.7} />
+            </Pressable>
+          </View>
         </View>
 
         <Animated.View
@@ -584,8 +612,8 @@ export default function App() {
 
       {/* Subtle floating bottom pill navigation dock + smoothly sliding black marker */}
       <View style={styles.dockContainer} pointerEvents="box-none">
-        <View style={[styles.dock, SHADOWS.dock]}>
-          {/* Sliding black selection indicator */}
+        <View style={[styles.dock, shadows.dock]}>
+          {/* Sliding selection indicator */}
           <Animated.View
             pointerEvents="none"
             style={[
@@ -605,17 +633,21 @@ export default function App() {
                 accessibilityLabel={label}
                 accessibilityState={{ selected: active }}
               >
-                <Icon size={19} color={active ? "#FFFFFF" : "#71717A"} strokeWidth={active ? 2.2 : 1.9} />
+                <Icon
+                  size={19}
+                  color={active ? colors.todayText : colors.textSecondary}
+                  strokeWidth={active ? 2.2 : 1.9}
+                />
               </Pressable>
             );
           })}
         </View>
         <Pressable
           onPress={openNewModal}
-          style={({ pressed }) => [styles.fab, SHADOWS.dock, pressed && { transform: [{ scale: 0.94 }] }]}
+          style={({ pressed }) => [styles.fab, shadows.dock, pressed && { transform: [{ scale: 0.94 }] }]}
           accessibilityLabel="Add subscription"
         >
-          <Plus size={22} color="#FFFFFF" strokeWidth={2.4} />
+          <Plus size={22} color={colors.todayText} strokeWidth={2.4} />
         </Pressable>
       </View>
 
@@ -633,7 +665,8 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
+  StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.bg,
@@ -725,7 +758,7 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     lineHeight: 20,
     fontWeight: "400",
-    color: "#858587",
+    color: COLORS.textSecondary,
     marginTop: 4,
   },
   innerPage: {
@@ -747,12 +780,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     position: "relative",
-    backgroundColor: "rgba(255, 255, 255, 0.96)",
+    backgroundColor: isDark ? "rgba(24, 24, 30, 0.94)" : "rgba(255, 255, 255, 0.96)",
     borderRadius: 999,
     padding: 5,
     gap: DOCK_GAP,
     borderWidth: 1,
-    borderColor: "#EFEFF2",
+    borderColor: COLORS.border,
   },
   dockIndicator: {
     position: "absolute",

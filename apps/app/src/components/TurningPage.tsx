@@ -1,7 +1,9 @@
 import React, { memo } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { CalendarPage, PAGE_RADIUS, pageHeight, type MonthPage } from "./CalendarPage";
-import { STRIP_COUNT, pageStrips } from "./pageFlip";
+import { pageStrips, STRIP_COUNT } from "./pageFlip";
+import { useTheme } from "../lib/themeContext";
+import { type ThemeColors } from "../theme";
 
 interface TurningPageProps {
   page: MonthPage;
@@ -27,6 +29,8 @@ const StripContent = memo(function StripContent({
 
 /** A month page mid-turn. Strips layer themselves above or behind the pad. */
 export function TurningPage({ page, today, width, t }: TurningPageProps) {
+  const { colors, isDark } = useTheme();
+  const styles = React.useMemo(() => createStyles(colors, isDark), [colors, isDark]);
   const height = pageHeight(page);
   const strip = height / STRIP_COUNT;
 
@@ -57,7 +61,7 @@ export function TurningPage({ page, today, width, t }: TurningPageProps) {
               <View style={[StyleSheet.absoluteFill, !pose.front && styles.hidden]}>
                 <StripContent page={page} today={today} top={top} height={strip} />
               </View>
-              <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(24, 24, 32, ${(pose.shade * 0.2).toFixed(3)})` }]} />
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(${isDark ? "0, 0, 0" : "24, 24, 32"}, ${(pose.shade * (isDark ? 0.42 : 0.2)).toFixed(3)})` }]} />
             </View>
           </View>
         );
@@ -66,27 +70,28 @@ export function TurningPage({ page, today, width, t }: TurningPageProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  strip: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    overflow: "hidden",
-    transformOrigin: "0% 0%",
-  },
-  sheet: {
-    position: "absolute",
-    left: 0,
-    borderRadius: PAGE_RADIUS,
-    borderWidth: 0.75,
-    borderColor: "#E3E3E5",
-    backgroundColor: "#FFFFFF",
-    overflow: "hidden",
-  },
-  sheetBack: {
-    backgroundColor: "#F7F7F8",
-  },
-  hidden: {
-    opacity: 0,
-  },
-});
+const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
+  StyleSheet.create({
+    strip: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      overflow: "hidden",
+      transformOrigin: "0% 0%",
+    },
+    sheet: {
+      position: "absolute",
+      left: 0,
+      borderRadius: PAGE_RADIUS,
+      borderWidth: 0.75,
+      borderColor: COLORS.borderStrong,
+      backgroundColor: COLORS.surface,
+      overflow: "hidden",
+    },
+    sheetBack: {
+      backgroundColor: isDark ? "#101015" : "#F7F7F8",
+    },
+    hidden: {
+      opacity: 0,
+    },
+  });

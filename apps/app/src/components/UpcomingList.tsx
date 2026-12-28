@@ -9,7 +9,8 @@ import {
   type Subscription,
   type UpcomingSortMode,
 } from "@cadence/shared";
-import { COLORS, TABULAR_NUMS } from "../theme";
+import { useTheme } from "../lib/themeContext";
+import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
 import { IconStack } from "./IconStack";
 
@@ -42,6 +43,8 @@ export function UpcomingList({
   onEditSubscription,
   onAddNew,
 }: UpcomingListProps) {
+  const { colors } = useTheme();
+  const styles = React.useMemo(() => createStyles(colors), [colors]);
   const sorted = sortUpcomingGroups(groups, sortMode);
 
   const cycleSort = () => {
@@ -60,7 +63,7 @@ export function UpcomingList({
           accessibilityLabel={`Sort upcoming renewals, currently ${SORT_LABELS[sortMode]}`}
         >
           <Text style={styles.sortPillText}>{SORT_LABELS[sortMode]}</Text>
-          <ChevronDown size={15} color="#5C5C5E" strokeWidth={2} />
+          <ChevronDown size={15} color={colors.textSecondary} strokeWidth={2} />
         </Pressable>
       </View>
 
@@ -121,7 +124,8 @@ export function UpcomingList({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (COLORS: ThemeColors) =>
+  StyleSheet.create({
   container: {
     width: "100%",
     marginTop: 42,
@@ -155,7 +159,7 @@ const styles = StyleSheet.create({
   sortPillText: {
     fontSize: 13,
     fontWeight: "500",
-    color: "#5C5C5E",
+    color: COLORS.textSecondary,
   },
   row: {
     flexDirection: "row",
@@ -192,7 +196,7 @@ const styles = StyleSheet.create({
   rowSubtitle: {
     fontSize: 13.5,
     fontWeight: "400",
-    color: "#858587",
+    color: COLORS.textSecondary,
     marginTop: 2,
   },
   rowPrice: {
@@ -229,7 +233,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   emptyBtnText: {
-    color: "#FFFFFF",
+    color: COLORS.todayText,
     fontSize: 13,
     fontWeight: "600",
   },
