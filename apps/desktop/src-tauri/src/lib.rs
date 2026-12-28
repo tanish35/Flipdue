@@ -1,10 +1,115 @@
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::time::{Duration, Instant};
 use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
+use tauri_plugin_shell::ShellExt;
+
+fn extract_query_param(request_line: &str, key: &str) -> Option<String> {
+    let path = request_line.split_whitespace().nth(1)?;
+    let query = path.split_once('?')?.1;
+    for pair in query.split('&') {
+        let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
+        if k == key && !v.is_empty() {
+            return Some(v.to_string());
+        }
+    }
+    None
+}
+
+fn success_html(ok: bool, message: &str) -> String {
+    let accent = if ok { "#34D399" } else { "#F87171" };
+    format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n\
+        <!doctype html><html><head><meta charset='utf-8'><title>Flipdue Sign-In</title></head>\
+        <body style='margin:0;height:100vh;display:flex;align-items:center;justify-content:center;\
+        background:#09090B;color:#F5F5F7;font-family:-apple-system,BlinkMacSystemFont,sans-serif;'>\
+        <div style='text-align:center;padding:36px 44px;border-radius:22px;background:#16161B;\
+        border:1px solid #25252F;max-width:380px;'>\
+        <div style='width:12px;height:12px;border-radius:6px;background:{accent};margin:0 auto 16px;'></div>\
+        <h1 style='margin:0 0 8px;font-size:22px;letter-spacing:-0.4px;'>Flipdue</h1>\
+        <p style='margin:0;font-size:14.5px;line-height:1.5;color:#A1A1AA;'>{message}</p>\
+        </div><script>setTimeout(()=>window.close(),1800)</script></body></html>"
+    )
+}
+
+#[tauri::command]
+async fn start_desktop_oauth(app: tauri::AppHandle, base_url: String) -> Result<String, String> {
+    let listener = TcpListener::bind("127.0.0.1:0")
+        .map_err(|e| format!("Could not start local sign-in listener: {e}"))?;
+    let port = listener
+        .local_addr()
+        .map_err(|e| format!("Could not read local port: {e}"))?
+        .port();
+
+    listener
+        .set_nonblocking(true)
+        .map_err(|e| format!("Could not configure listener: {e}"))?;
+
+    let base = base_url.trim_end_matches('/');
+    let encoded_redirect = format!("http%3A%2F%2F127.0.0.1%3A{port}%2Fauth");
+    let auth_url = format!("{base}/api/auth/google?mode=native&redirect_uri={encoded_redirect}");
+
+    app.shell()
+        .open(&auth_url, None)
+        .map_err(|e| format!("Could not open system browser: {e}"))?;
+
+    let app_for_focus = app.clone();
+    let code = tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        let deadline = Instant::now() + Duration::from_secs(180);
+        loop {
+            match listener.accept() {
+                Ok((mut stream, _)) => {
+                    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+                    let mut buf = [0u8; 4096];
+                    let n = stream.read(&mut buf).unwrap_or(0);
+                    let req = String::from_utf8_lossy(&buf[..n]);
+                    let first_line = req.lines().next().unwrap_or("");
+
+                    // Ignore browser favicon/preflight requests
+                    if !first_line.contains(" /auth") {
+                        let _ = stream.write_all(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n");
+                        continue;
+                    }
+
+                    if let Some(code) = extract_query_param(first_line, "code") {
+                        let body = success_html(true, "You're signed in. Returning to Flipdue — you can close this tab.");
+                        let _ = stream.write_all(body.as_bytes());
+                        let _ = stream.flush();
+                        if let Some(win) = app_for_focus.get_webview_window("main") {
+                            let _ = win.show();
+                            let _ = win.unminimize();
+                            let _ = win.set_focus();
+                        }
+                        return Ok(code);
+                    }
+
+                    let body = success_html(false, "Sign-in was cancelled or failed. Return to Flipdue and try again.");
+                    let _ = stream.write_all(body.as_bytes());
+                    let _ = stream.flush();
+                    return Err("Google sign-in was cancelled or did not return a code.".into());
+                }
+                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    if Instant::now() >= deadline {
+                        return Err("Sign-in timed out after 3 minutes. Please try again.".into());
+                    }
+                    std::thread::sleep(Duration::from_millis(120));
+                }
+                Err(e) => return Err(format!("Sign-in listener error: {e}")),
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("Sign-in task failed: {e}"))??;
+
+    Ok(code)
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
+        .invoke_handler(tauri::generate_handler![start_desktop_oauth])
         .setup(|app| {
             let new_sub = MenuItemBuilder::with_id("new-sub", "New Subscription")
                 .accelerator("CmdOrCtrl+N")

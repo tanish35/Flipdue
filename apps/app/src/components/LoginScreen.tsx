@@ -204,6 +204,8 @@ export function LoginScreen({
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [copiedBrew, setCopiedBrew] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [desktopSigningIn, setDesktopSigningIn] = useState(false);
+  const [desktopAuthErr, setDesktopAuthErr] = useState<string | null>(null);
 
   const samples = useMemo(() => sampleSubscriptions(today), [today]);
   const groups = useMemo(() => {
@@ -232,8 +234,23 @@ export function LoginScreen({
     }
 
     if (isTauriEnvironment()) {
-      const target = `${base}/api/auth/google?mode=native&redirect_uri=${encodeURIComponent("cadence://auth")}`;
-      await Linking.openURL(target);
+      setDesktopAuthErr(null);
+      setDesktopSigningIn(true);
+      try {
+        const invoke = (window as any).__TAURI__?.core?.invoke ?? (window as any).__TAURI_INTERNALS__?.invoke;
+        if (typeof invoke !== "function") {
+          throw new Error("Desktop sign-in bridge is unavailable. Please reinstall Flipdue.");
+        }
+        const code = await invoke("start_desktop_oauth", { baseUrl: base });
+        if (typeof code === "string" && code) {
+          await api.exchangeNativeCode(code);
+          onNativeLoginSuccess();
+        }
+      } catch (err) {
+        setDesktopAuthErr(err instanceof Error ? err.message : String(err));
+      } finally {
+        setDesktopSigningIn(false);
+      }
       return;
     }
 
@@ -301,15 +318,22 @@ export function LoginScreen({
               Sign in with Google to sync your desk calendar, alerts, and 12-month insights across devices.
             </Text>
 
-            {authError ? (
+            {desktopAuthErr || authError ? (
               <View style={styles.noticeBox}>
-                <Text style={styles.noticeText}>{ERROR_TEXT[authError] ?? "Sign-in failed. Please try again."}</Text>
+                <Text style={styles.noticeText}>
+                  {desktopAuthErr ?? ERROR_TEXT[authError ?? ""] ?? "Sign-in failed. Please try again."}
+                </Text>
               </View>
             ) : null}
 
             <Pressable
               onPress={handleGoogleSignIn}
-              style={({ pressed }) => [styles.googleBtn, { alignSelf: "flex-start" }, pressed && { opacity: 0.88 }]}
+              disabled={desktopSigningIn}
+              style={({ pressed }) => [
+                styles.googleBtn,
+                { alignSelf: "flex-start" },
+                (pressed || desktopSigningIn) && { opacity: 0.78 },
+              ]}
               accessibilityLabel="Continue with Google"
             >
               <Svg width={17} height={17} viewBox="0 0 24 24">
@@ -318,7 +342,9 @@ export function LoginScreen({
                 <Path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1z" />
                 <Path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9z" />
               </Svg>
-              <Text style={styles.googleBtnText}>Continue with Google</Text>
+              <Text style={styles.googleBtnText}>
+                {desktopSigningIn ? "Finish sign-in in browser..." : "Continue with Google"}
+              </Text>
             </Pressable>
             <Text style={[styles.metaItem, { marginTop: 14 }]}>⌘N New · ⌘1–4 Views · ⇧⌘D Theme</Text>
           </View>

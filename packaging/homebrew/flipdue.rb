@@ -1,6 +1,6 @@
 cask "flipdue" do
   version "1.0.0"
-  sha256 "35fea82e80f045170a192c5758c89aa69942668bd1aebd382904dc0233bd50eb"
+  sha256 "01c1a0d179c6a80488b29a56a6e8f19a79afca797ec8ca747cf4665e1040899f"
 
   url "https://github.com/tanish35/Flipdue/releases/download/v#{version}/Flipdue_#{version}_aarch64.dmg"
   name "Flipdue"
@@ -18,9 +18,9 @@ cask "flipdue" do
   EOS
 
   zap trash: [
-    "~/Library/Application Support/site.flipdue.app",
-    "~/Library/Caches/site.flipdue.app",
-    "~/Library/Preferences/site.flipdue.app.plist",
-    "~/Library/WebKit/site.flipdue.app",
+    "~/Library/Application Support/site.flipdue.desktop",
+    "~/Library/Caches/site.flipdue.desktop",
+    "~/Library/Preferences/site.flipdue.desktop.plist",
+    "~/Library/WebKit/site.flipdue.desktop",
   ]
 end
