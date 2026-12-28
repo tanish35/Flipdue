@@ -38,6 +38,7 @@
   "vars": {
     "APP_ORIGIN": "https://flipdue.xyz",
     "APP_NAME": "Flipdue",
+    "EMAIL_FROM": "Flipdue <reminders@mail.flipdue.xyz>",
     "NATIVE_REDIRECT_SCHEMES": "flipdue://,cadence://,exp://"
   }
 }

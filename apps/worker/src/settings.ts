@@ -1,6 +1,7 @@
 import { formatMoney, type NotificationChannelType, type Subscription } from "@cadence/shared";
 import { decryptSecretJson, encryptSecretJson, randomToken } from "./crypto.ts";
 import { mapUser } from "./auth.ts";
+import { resolveEmail } from "./email.ts";
 import { apiError, isValidHttpUrl, json, readJsonBody } from "./http.ts";
 import type { Env, NotificationChannelRow, UserRow } from "./types.ts";
 
@@ -28,6 +29,8 @@ function safeChannel(row: NotificationChannelRow) {
 }
 
 export async function sendChannelMessage(
+  env: Env,
+  accountEmail: string,
   channel: NotificationChannelRow,
   secrets: Record<string, string>,
   subject: string,
@@ -108,19 +111,20 @@ export async function sendChannelMessage(
   }
 
   if (channel.type === "email") {
-    const apiKey = secrets.apiKey?.trim();
-    const toEmail = config.toEmail?.trim();
-    const fromEmail = config.fromEmail?.trim() || "onboarding@resend.dev";
-    if (!apiKey || !toEmail) throw new Error("Email API key (Resend) and recipient address are required");
+    const email = resolveEmail({
+      accountEmail,
+      serverKey: env.RESEND_API_KEY,
+      serverFrom: env.EMAIL_FROM,
+    });
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${email.apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: fromEmail,
-        to: [toEmail],
+        from: email.from,
+        to: [email.to],
         subject,
         text,
       }),
@@ -211,8 +215,9 @@ export async function handleCreateChannel(request: Request, env: Env, user: User
 
   const type = body.type as NotificationChannelType;
   const label = typeof body.label === "string" && body.label.trim() ? body.label.trim().slice(0, 80) : type.toUpperCase();
-  const config = body.config && typeof body.config === "object" ? body.config : {};
-  const secrets = body.secrets && typeof body.secrets === "object" ? body.secrets : {};
+  // Email takes no settings: it always goes to the account address.
+  const config = type !== "email" && body.config && typeof body.config === "object" ? body.config : {};
+  const secrets = type !== "email" && body.secrets && typeof body.secrets === "object" ? body.secrets : {};
 
   const secretEnc = await encryptSecretJson(secrets, env.ENCRYPTION_KEY);
   const id = crypto.randomUUID();
@@ -276,9 +281,11 @@ export async function handleTestChannel(
   const nowIso = new Date().toISOString();
   try {
     await sendChannelMessage(
+      env,
+      user.email,
       row,
       secrets,
-      "Cadence Test Reminder",
+      "Flipdue test reminder",
       `Notifications are working for ${user.email} (${user.timezone}).`,
     );
     await env.DB.prepare(

@@ -28,7 +28,6 @@ interface SettingsViewProps {
 const CHANNEL_TYPES: Array<{ value: NotificationChannelType; label: string }> = [
   { value: "telegram", label: "Telegram" },
   { value: "discord", label: "Discord" },
-  { value: "email", label: "Email" },
   { value: "webhook", label: "Webhook" },
 ];
 
@@ -65,6 +64,7 @@ export function SettingsView({
   const [chField1, setChField1] = useState("");
   const [chSecret1, setChSecret1] = useState("");
   const [chStatus, setChStatus] = useState<string | null>(null);
+  const [emailBusy, setEmailBusy] = useState(false);
 
   const [importJson, setImportJson] = useState("");
   const [importMsg, setImportMsg] = useState<string | null>(null);
@@ -219,9 +219,6 @@ export function SettingsView({
       if (chType === "telegram") {
         config.chatId = chField1.trim();
         secrets.botToken = chSecret1.trim();
-      } else if (chType === "email") {
-        config.toEmail = chField1.trim();
-        secrets.apiKey = chSecret1.trim();
       } else {
         secrets.webhookUrl = chSecret1.trim();
       }
@@ -312,6 +309,28 @@ export function SettingsView({
     } catch (err) {
       apply(!enabled);
       setChStatus(err instanceof Error ? err.message : "Could not update the channel.");
+    }
+  };
+
+  const emailChannels = channels.filter((ch) => ch.type === "email");
+  const emailOn = emailChannels.some((ch) => ch.enabled);
+
+  // Email needs no setup: the switch creates the channel the first time it is turned on.
+  const switchEmail = async (enabled: boolean) => {
+    if (emailBusy) return;
+    setEmailBusy(true);
+    setChStatus(null);
+    try {
+      if (emailChannels.length === 0) {
+        const res = await api.createChannel({ type: "email", label: "Email", config: {}, secrets: {} });
+        setChannels((prev) => [res.channel, ...prev]);
+      } else {
+        await Promise.all(emailChannels.map((ch) => switchChannel(ch, enabled)));
+      }
+    } catch (err) {
+      setChStatus(err instanceof Error ? err.message : "Could not update email reminders.");
+    } finally {
+      setEmailBusy(false);
     }
   };
 
@@ -408,7 +427,22 @@ export function SettingsView({
           />
           <TextAction label="Use this device's timezone" onPress={useDeviceTimezone} />
         </Row>
-        {channels.map((ch) => (
+        <Row
+          label="Email reminders"
+          detail={
+            emailChannels.some((ch) => ch.enabled && ch.lastError)
+              ? "Last message failed."
+              : `Sent to ${user.email}`
+          }
+          right={<Toggle label="Email reminders" value={emailOn} onChange={switchEmail} />}
+        >
+          {emailOn ? (
+            <View style={styles.actions}>
+              <TextAction label="Send a test" onPress={() => testChannel(emailChannels.find((ch) => ch.enabled)!)} />
+            </View>
+          ) : null}
+        </Row>
+        {channels.filter((ch) => ch.type !== "email").map((ch) => (
           <Row
             key={ch.id}
             label={ch.label}
@@ -422,28 +456,26 @@ export function SettingsView({
           </Row>
         ))}
         <Row
-          label={channels.length ? "Add another channel" : "Add a channel"}
-          detail={channels.length ? undefined : "Get reminders on Telegram, Discord, email or a webhook"}
+          label={channels.length > emailChannels.length ? "Add another channel" : "Add a channel"}
+          detail={channels.length > emailChannels.length ? undefined : "Get reminders on Telegram, Discord or a webhook"}
           open={open === "channel"}
           onPress={() => toggle("channel")}
           last
         >
           <Choices options={CHANNEL_TYPES} value={chType} onChange={setChType} />
-          {chType === "telegram" || chType === "email" ? (
+          {chType === "telegram" ? (
             <Field
               value={chField1}
               onChangeText={setChField1}
-              placeholder={chType === "telegram" ? "Chat ID" : "Send to (email address)"}
+              placeholder="Chat ID"
               autoCapitalize="none"
             />
           ) : null}
           <Field
             value={chSecret1}
             onChangeText={setChSecret1}
-            placeholder={
-              chType === "telegram" ? "Bot token" : chType === "email" ? "Resend API key" : "Webhook URL"
-            }
-            secureTextEntry={chType === "telegram" || chType === "email"}
+            placeholder={chType === "telegram" ? "Bot token" : "Webhook URL"}
+            secureTextEntry={chType === "telegram"}
             autoCapitalize="none"
           />
           <Field value={chLabel} onChangeText={setChLabel} placeholder="Name (optional)" />

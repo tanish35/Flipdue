@@ -73,7 +73,10 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
     )
       .bind(user.id)
       .all<NotificationChannelRow>();
-    const channels = channelsRes.results ?? [];
+    // Every email channel mails the same account address, so send through only one.
+    const channels = (channelsRes.results ?? []).filter(
+      (ch, i, all) => ch.type !== "email" || all.findIndex((other) => other.type === "email") === i,
+    );
     if (channels.length === 0) continue;
 
     for (const sub of subs) {
@@ -97,7 +100,7 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
 
         const secrets = await decryptSecretJson(ch.secret_enc, env.ENCRYPTION_KEY);
         try {
-          await sendChannelMessage(ch, secrets, subject, message, sub);
+          await sendChannelMessage(env, user.email, ch, secrets, subject, message, sub);
           await env.DB.prepare(
             `INSERT INTO notification_logs (id, user_id, subscription_id, channel_id, renewal_date, days_before, status, sent_at)
              VALUES (?, ?, ?, ?, ?, ?, 'sent', ?)`,

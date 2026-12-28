@@ -176,7 +176,7 @@ cd promo-video && npm run render
 ## Security Notes
 
 - Session tokens are SHA-256 hashed before storage in D1 (`HttpOnly; Secure; SameSite=Lax` `__Host-` cookies on web; short-lived one-time code exchange to Bearer tokens on native/desktop).
-- Google Calendar refresh tokens and notification channel secrets (Telegram bot token, Discord/Webhook URLs, Resend API keys) are encrypted with **AES-GCM** using `ENCRYPTION_KEY`.
+- Google Calendar refresh tokens and notification channel secrets (Telegram bot token, Discord/Webhook URLs) are encrypted with **AES-GCM** using `ENCRYPTION_KEY`.
 - Never commit `.dev.vars`, `.env`, or signing keystores.
 
 ---
