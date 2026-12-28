@@ -21,7 +21,7 @@ A tactile desk-calendar subscription & renewal tracker with a physical flipbook 
 ## Features
 
 - **Tactile Flipbook Calendar** — Spiral-bound desk calendar with 12 metallic SVG rings, stacked paper edges, paid checkmark badges, fanned icon stacks for multi-renewal days, and a spring-animated notched popover that flips automatically on top rows.
-- **Calendar Sync (`.ics` Feed)** — Copy your private `.ics` link into Google Calendar, Apple Calendar, or Outlook (**live now**). Direct Google Calendar auto-sync (`calendar.app.created`) is built in the repo but **not live yet** — use the `.ics` link for now.
+- **Google Calendar Sync**: Press **Connect** in Settings to sync renewals into a dedicated `Flipdue Renewals` calendar (`calendar.app.created` scope, so your other calendars are never touched). Or copy your private `.ics` link into Google Calendar, Apple Calendar, or Outlook.
 - **12-Month Cashflow & Budget Insights** — Monthly/yearly burn switcher, daily cost chip, paid-vs-remaining progress bar, circular budget pacing gauge, paused savings, interactive category donut ring, 12-month spike forecast bar chart, and payment method breakdown.
 - **Timezone-Aware Reminders** — Cloudflare Cron Trigger runs every 15 minutes (supporting half-hour offsets like IST `UTC+5:30`) with idempotent delivery logs across **Telegram**, **Discord**, **Email (Resend)**, and custom **Webhooks**.
 - **50+ Crisp Brand Logos** — Built-in searchable vector icons (Spotify, Netflix, Claude, Cursor, Figma, Notion, AWS, Cloudflare, Linear, Disney+, and more).
@@ -117,7 +117,7 @@ pnpm db:migrate:remote
 ### 4. Configure Google OAuth & Google Calendar API
 
 1. Create a **Google Cloud project** and configure **Google Auth Platform** (OAuth consent screen).
-2. *(Optional / not live yet)* Enable the **Google Calendar API** under **APIs & Services → Library** if you want to test direct auto-sync — for production use, copying the **`.ics` feed link** in Settings is recommended.
+2. Enable the **Google Calendar API** under **APIs & Services → Library** (needed for Google Calendar auto-sync).
 3. Under **Data Access**, add scope:
    ```text
    https://www.googleapis.com/auth/calendar.app.created
