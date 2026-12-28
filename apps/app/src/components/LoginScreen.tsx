@@ -75,8 +75,8 @@ const FEATURES = [
     Icon: CalendarCheck2,
     bg: "#EFF6FF",
     color: "#2563EB",
-    title: "Google Calendar sync",
-    desc: "Creates a dedicated Cadence Renewals calendar with recurring all-day events and reminders — never touches your primary calendar.",
+    title: "Calendar feed (.ics)",
+    desc: "Copy your private .ics link into Google Calendar, Apple Calendar, or Outlook. Direct Google Calendar auto-sync is coming soon.",
   },
   {
     Icon: Bell,
@@ -132,8 +132,8 @@ const FAQS = [
     a: "Apple notarization costs $99/year, so free releases are ad-hoc signed. On first launch on macOS, right-click Cadence → Open (or run xattr -cr /Applications/Cadence.app).",
   },
   {
-    q: "Does Google Calendar sync read my personal events?",
-    a: "No. Cadence requests only Google's calendar.app.created scope, so it can only manage the dedicated Cadence Renewals secondary calendar it creates.",
+    q: "How do I sync renewals to Google Calendar?",
+    a: "Open Settings → Calendar link and copy your private .ics URL into Google Calendar (or click Open in Google). Direct Google Calendar auto-sync is not live yet.",
   },
   {
     q: "Which platforms are supported?",
