@@ -31,7 +31,6 @@ interface SpiralCalendarProps {
   onSelectDate: (date: string | null) => void;
   onPrevMonth: () => void;
   onNextMonth: () => void;
-  onTurnEnd?: (year: number, month: number) => void;
   onEditSubscription: (sub: Subscription) => void;
 }
 
@@ -50,7 +49,6 @@ export function SpiralCalendar({
   onSelectDate,
   onPrevMonth,
   onNextMonth,
-  onTurnEnd,
   onEditSubscription,
 }: SpiralCalendarProps) {
   const { colors, shadows } = useTheme();
@@ -67,9 +65,6 @@ export function SpiralCalendar({
   const page = useMemo<MonthPage>(() => ({ year, month, groups: groupsByDate }), [year, month, groupsByDate]);
 
   // A change of month from anywhere turns the page.
-  const onTurnEndRef = useRef(onTurnEnd);
-  onTurnEndRef.current = onTurnEnd;
-  const pendingTurnEnd = useRef<{ year: number; month: number } | null>(null);
 
   const [shown, setShown] = useState(page);
   const [turn, setTurn] = useState<Turn | null>(null);
@@ -81,18 +76,8 @@ export function SpiralCalendar({
     if (delta !== 0 && !reduceMotion.current) {
       setTurn({ from: shown, forward: delta > 0 });
       setTurnT(0);
-    } else if (delta !== 0) {
-      pendingTurnEnd.current = { year: page.year, month: page.month };
     }
   }
-
-  useEffect(() => {
-    if (pendingTurnEnd.current) {
-      const target = pendingTurnEnd.current;
-      pendingTurnEnd.current = null;
-      onTurnEndRef.current?.(target.year, target.month);
-    }
-  }, [page]);
 
   useEffect(() => {
     if (!turn) return;
@@ -100,16 +85,13 @@ export function SpiralCalendar({
     const id = turnValue.addListener(({ value }) => setTurnT(value));
     const animation = Animated.timing(turnValue, { ...TURN, toValue: 1, useNativeDriver: false });
     animation.start(({ finished }) => {
-      if (finished) {
-        setTurn(null);
-        onTurnEndRef.current?.(page.year, page.month);
-      }
+      if (finished) setTurn(null);
     });
     return () => {
       turnValue.removeListener(id);
       animation.stop();
     };
-  }, [turn, turnValue, page.year, page.month]);
+  }, [turn, turnValue]);
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled()

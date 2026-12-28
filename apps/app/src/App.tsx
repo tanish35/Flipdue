@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AccessibilityInfo,
   Animated,
   BackHandler,
   Easing,
@@ -30,7 +31,6 @@ import {
   computeStats,
   daysInMonth,
   formatDateParts,
-  formatMoney,
   groupOccurrencesByDate,
   occurrencesInRange,
   parseDate,
@@ -51,6 +51,7 @@ import { FlipdueLogo } from "./components/FlipdueLogo";
 import { LoginScreen } from "./components/LoginScreen";
 import { SpiralCalendar } from "./components/SpiralCalendar";
 import { UpcomingList } from "./components/UpcomingList";
+import { RollingAmount } from "./components/RollingAmount";
 import { SubscriptionsListView } from "./components/SubscriptionsListView";
 import { StatsView } from "./components/StatsView";
 import { SettingsView } from "./components/SettingsView";
@@ -123,11 +124,21 @@ function FlipdueApp() {
   const [viewYear, setViewYear] = useState(initialDate.year);
   const [viewMonth, setViewMonth] = useState(initialDate.month);
 
-  // Keeps the hero spend + right-side Upcoming list locked to the outgoing month
-  // until the calendar's flipbook page turn finishes, then crossfades cleanly.
+  // The month shown by the hero spend and Upcoming list, which trails the calendar.
   const [summaryYear, setSummaryYear] = useState(initialDate.year);
   const [summaryMonth, setSummaryMonth] = useState(initialDate.month);
   const summaryFade = useRef(new Animated.Value(1)).current;
+  const summaryShift = useRef(new Animated.Value(0)).current;
+  const summaryRef = useRef(initialDate.year * 12 + initialDate.month);
+  const reduceMotion = useRef(false);
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        reduceMotion.current = enabled;
+      })
+      .catch(() => undefined);
+  }, []);
 
   // Smooth sliding black indicator in the bottom dock + aesthetic screen transitions
   const prevTabIdx = useRef(0);
@@ -165,7 +176,9 @@ function FlipdueApp() {
       if (next === "calendar") {
         setSummaryYear(viewYear);
         setSummaryMonth(viewMonth);
+        summaryRef.current = viewYear * 12 + viewMonth;
         summaryFade.setValue(1);
+        summaryShift.setValue(0);
       }
 
       setActiveTab(next);
@@ -200,7 +213,7 @@ function FlipdueApp() {
         ]).start();
       });
     },
-    [activeTab, dockPillX, screenOpacity, screenScale, screenSlideX, titleOpacity, viewYear, viewMonth, summaryFade],
+    [activeTab, dockPillX, screenOpacity, screenScale, screenSlideX, titleOpacity, viewYear, viewMonth, summaryFade, summaryShift],
   );
 
   // Sync dock pill position if activeTab is set programmatically (e.g. OAuth return URL)
@@ -216,28 +229,45 @@ function FlipdueApp() {
     }).start();
   }, [activeTab, dockPillX]);
 
-  const handleTurnEnd = useCallback(
-    (newYear: number, newMonth: number) => {
-      if (newYear === summaryYear && newMonth === summaryMonth) return;
-      Animated.timing(summaryFade, {
-        toValue: 0,
-        duration: 120,
-        easing: Easing.in(Easing.quad),
-        useNativeDriver: true,
-      }).start(({ finished }) => {
+  // The hero figure and Upcoming list change over while the page is in the air:
+  // the old month drifts out as the page lifts, the new one settles as it lands.
+  useEffect(() => {
+    const direction = viewYear * 12 + viewMonth >= summaryRef.current ? 1 : -1;
+    const swap = () => {
+      summaryRef.current = viewYear * 12 + viewMonth;
+      setSummaryYear(viewYear);
+      setSummaryMonth(viewMonth);
+    };
+
+    if (reduceMotion.current) {
+      swap();
+      return;
+    }
+
+    const move = (opacity: number, y: number, duration: number, easing: (t: number) => number) =>
+      Animated.parallel([
+        Animated.timing(summaryFade, { toValue: opacity, duration, easing, useNativeDriver: true }),
+        Animated.timing(summaryShift, { toValue: y, duration, easing, useNativeDriver: true }),
+      ]);
+    const enter = () => move(1, 0, 560, Easing.out(Easing.cubic));
+
+    let animation: Animated.CompositeAnimation;
+    if (viewYear * 12 + viewMonth === summaryRef.current) {
+      // Turned back before the swap: just return what is already showing.
+      animation = enter();
+      animation.start();
+    } else {
+      animation = move(0, -12 * direction, 380, Easing.inOut(Easing.quad));
+      animation.start(({ finished }) => {
         if (!finished) return;
-        setSummaryYear(newYear);
-        setSummaryMonth(newMonth);
-        Animated.timing(summaryFade, {
-          toValue: 1,
-          duration: 240,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }).start();
+        swap();
+        summaryShift.setValue(16 * direction);
+        animation = enter();
+        animation.start();
       });
-    },
-    [summaryYear, summaryMonth, summaryFade],
-  );
+    }
+    return () => animation.stop();
+  }, [viewYear, viewMonth, summaryFade, summaryShift]);
 
   const loadWorkspace = useCallback(async () => {
     try {
@@ -735,12 +765,14 @@ function FlipdueApp() {
           <View style={[styles.calendarPage, isWide && styles.calendarPageWide]}>
             <View style={isWide ? styles.wideLeftCol : styles.singleCol}>
               {/* Hero Remaining Metric */}
-              <Animated.View style={[styles.heroBlock, { opacity: summaryFade }]}>
-                <Text style={[styles.heroAmount, TABULAR_NUMS]}>
-                  {formatMoney(stats.remainingThisMonth, baseCurrency)}
-                </Text>
+              <View style={styles.heroBlock}>
+                <RollingAmount
+                  value={stats.remainingThisMonth}
+                  currency={baseCurrency}
+                  style={[styles.heroAmount, TABULAR_NUMS]}
+                />
                 <Text style={styles.heroSubtitle}>Remaining this month</Text>
-              </Animated.View>
+              </View>
 
               {/* Signature Tactile Spiral-Bound Desk Calendar */}
               <SpiralCalendar
@@ -753,12 +785,16 @@ function FlipdueApp() {
                 onSelectDate={setSelectedDate}
                 onPrevMonth={handlePrevMonth}
                 onNextMonth={handleNextMonth}
-                onTurnEnd={handleTurnEnd}
                 onEditSubscription={openEditModal}
               />
             </View>
 
-            <Animated.View style={[isWide ? styles.wideRightCol : styles.singleCol, { opacity: summaryFade }]}>
+            <Animated.View
+              style={[
+                isWide ? styles.wideRightCol : styles.singleCol,
+                { opacity: summaryFade, transform: [{ translateY: summaryShift }] },
+              ]}
+            >
               <UpcomingList
                 groups={upcomingGroups}
                 today={today}
