@@ -49,6 +49,7 @@ export interface Subscription {
   tags: string[];
   url: string | null;
   lastPaidDate: string | null; // YYYY-MM-DD
+  shares: SubscriptionShare[]; // empty = you pay it all
   createdAt: string;
   updatedAt: string;
 }
@@ -71,6 +72,22 @@ export interface SubscriptionInput {
   notes?: string;
   tags?: string[];
   url?: string | null;
+  shares?: SubscriptionShare[];
+}
+
+export interface SubscriptionShare {
+  memberId: string | null; // null = you
+  percent: number;
+}
+
+export type MemberEmailStatus = "none" | "pending" | "confirmed" | "unsubscribed";
+
+export interface Member {
+  id: string;
+  name: string;
+  color: string;
+  email: string | null;
+  emailStatus: MemberEmailStatus;
 }
 
 export interface NotificationChannel {
@@ -142,7 +159,13 @@ export interface ExportBundle {
   version: 1;
   exportedAt: string;
   currency: string;
-  subscriptions: Array<Omit<Subscription, "id" | "userId" | "createdAt" | "updatedAt">>;
+  members?: Array<{ name: string; color: string; email: string | null }>;
+  subscriptions: Array<
+    Omit<Subscription, "id" | "userId" | "createdAt" | "updatedAt" | "shares"> & {
+      /** Keyed by member name; "You" is the account owner. */
+      shares?: Array<{ name: string; percent: number }>;
+    }
+  >;
 }
 
 export interface GoogleCalendarStatus {

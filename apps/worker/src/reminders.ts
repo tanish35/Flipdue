@@ -6,6 +6,8 @@ import {
   parseDate,
 } from "@cadence/shared";
 import { decryptSecretJson } from "./crypto.ts";
+import { sendMemberReminders } from "./memberEmails.ts";
+import { loadShares } from "./members.ts";
 import { sendChannelMessage } from "./settings.ts";
 import { mapSubscription } from "./subscriptions.ts";
 import type { Env, NotificationChannelRow, SubscriptionRow, UserRow } from "./types.ts";
@@ -79,12 +81,25 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
     const channels = (channelsRes.results ?? []).filter(
       (ch, i, all) => !isBuiltInEmail(ch) || all.findIndex(isBuiltInEmail) === i,
     );
-    if (channels.length === 0) continue;
+    // Reminders go out on the chosen day before and on the day itself.
+    const due = subs
+      .map((sub) => ({ sub, daysUntil: diffDays(local.date, sub.nextRenewalDate) }))
+      .filter((d) => d.daysUntil === 0 || (d.daysUntil > 0 && d.daysUntil === d.sub.reminderDaysBefore));
 
-    for (const sub of subs) {
-      const daysUntil = diffDays(local.date, sub.nextRenewalDate);
-      if (daysUntil < 0 || daysUntil > sub.reminderDaysBefore) continue;
-      if (daysUntil !== sub.reminderDaysBefore && daysUntil !== 0) continue;
+    // Members have their own email, whether or not you have any channels.
+    if (due.length > 0) {
+      const shares = await loadShares(env, user.id);
+      const memberResult = await sendMemberReminders(
+        env,
+        user,
+        due.map((d) => ({ ...d, shares: shares.get(d.sub.id) ?? [] })),
+        now,
+      );
+      sentNotifications += memberResult.sent;
+      failedNotifications += memberResult.failed;
+    }
+
+    for (const { sub, daysUntil } of due) {
 
       const whenLabel = daysUntil === 0 ? "today" : daysUntil === 1 ? "tomorrow" : `in ${daysUntil} days`;
       const subject = `Renewal Reminder: ${sub.name} (${whenLabel})`;

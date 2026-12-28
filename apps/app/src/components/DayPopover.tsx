@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { formatLongDay, formatMoney, type GroupedDayRenewals, type Subscription } from "@cadence/shared";
+import { WhoBadges } from "./household";
 import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
@@ -144,6 +145,7 @@ export function DayPopover({ anchor, progress, baseCurrency, onClose, onSelectSu
                   <Text style={styles.rowName} numberOfLines={1}>
                     {occ.subscription.name}
                   </Text>
+                  <WhoBadges shares={occ.subscription.shares} />
                   <Text style={[styles.rowPrice, TABULAR_NUMS]}>{formatMoney(occ.convertedPrice, baseCurrency)}</Text>
                 </View>
               </Pressable>

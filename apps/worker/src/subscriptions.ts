@@ -4,12 +4,24 @@ import {
   stepRenewalDate,
   todayInTimezone,
   type BillingCycle,
+  MAX_MEMBERS,
+  normalizeShares,
   type ExportBundle,
   type Subscription,
   type SubscriptionInput,
+  type SubscriptionShare,
   type SubscriptionStatus,
 } from "@cadence/shared";
 import { apiError, json, readJsonBody } from "./http.ts";
+import {
+  cleanEmail,
+  cleanMemberName,
+  insertMember,
+  listMemberRows,
+  loadShares,
+  memberNameError,
+  shareStatements,
+} from "./members.ts";
 import type { Env, SubscriptionRow, UserRow } from "./types.ts";
 
 const VALID_CYCLES = new Set<BillingCycle>([
@@ -55,6 +67,7 @@ export function mapSubscription(row: SubscriptionRow): Subscription {
     tags,
     url: row.url,
     lastPaidDate: row.last_paid_date,
+    shares: [],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -118,7 +131,21 @@ export async function listSubscriptions(env: Env, userId: string): Promise<Subsc
   )
     .bind(userId)
     .all<SubscriptionRow>();
-  return (result.results ?? []).map(mapSubscription);
+  const shares = await loadShares(env, userId);
+  return (result.results ?? []).map((row) => ({ ...mapSubscription(row), shares: shares.get(row.id) ?? [] }));
+}
+
+async function memberIdsOf(env: Env, userId: string): Promise<Set<string>> {
+  return new Set((await listMemberRows(env, userId)).map((m) => m.id));
+}
+
+/** One subscription with its split, as the API returns it. */
+async function findSubscription(env: Env, userId: string, subId: string): Promise<Subscription | null> {
+  const row = await env.DB.prepare(`SELECT * FROM subscriptions WHERE id = ? AND user_id = ?`)
+    .bind(subId, userId)
+    .first<SubscriptionRow>();
+  if (!row) return null;
+  return { ...mapSubscription(row), shares: (await loadShares(env, userId)).get(subId) ?? [] };
 }
 
 export async function handleListSubscriptions(request: Request, env: Env, user: UserRow): Promise<Response> {
@@ -133,6 +160,8 @@ export async function handleCreateSubscription(request: Request, env: Env, user:
   const parsed = sanitizeInput(body);
   if (parsed.error || !parsed.data) return apiError(400, parsed.error ?? "Invalid input", "validation", request, env);
   const d = parsed.data;
+  const split = normalizeShares(body.shares ?? [], await memberIdsOf(env, user.id));
+  if ("error" in split) return apiError(400, split.error, "validation", request, env);
   const id = crypto.randomUUID();
   const anchorDay = parseDate(d.nextRenewalDate).day;
   const nowIso = new Date().toISOString();
@@ -170,12 +199,9 @@ export async function handleCreateSubscription(request: Request, env: Env, user:
       nowIso,
     )
     .run();
+  if (split.shares.length) await env.DB.batch(shareStatements(env, id, split.shares));
 
-  const row = await env.DB.prepare(`SELECT * FROM subscriptions WHERE id = ? AND user_id = ?`)
-    .bind(id, user.id)
-    .first<SubscriptionRow>();
-
-  return json({ subscription: row ? mapSubscription(row) : null }, { status: 201 }, request, env);
+  return json({ subscription: await findSubscription(env, user.id, id) }, { status: 201 }, request, env);
 }
 
 export async function handleUpdateSubscription(
@@ -199,6 +225,13 @@ export async function handleUpdateSubscription(
   const parsed = sanitizeInput(merged);
   if (parsed.error || !parsed.data) return apiError(400, parsed.error ?? "Invalid input", "validation", request, env);
   const d = parsed.data;
+  // Leaving shares out keeps the current split.
+  let shares: SubscriptionShare[] | null = null;
+  if (body.shares !== undefined) {
+    const split = normalizeShares(body.shares, await memberIdsOf(env, user.id));
+    if ("error" in split) return apiError(400, split.error, "validation", request, env);
+    shares = split.shares;
+  }
   const dateChanged = d.nextRenewalDate !== existing.next_renewal_date;
   const anchorDay = dateChanged ? parseDate(d.nextRenewalDate).day : existing.anchor_day ?? parseDate(d.nextRenewalDate).day;
   const nowIso = new Date().toISOString();
@@ -235,12 +268,9 @@ export async function handleUpdateSubscription(
       user.id,
     )
     .run();
+  if (shares) await env.DB.batch(shareStatements(env, subId, shares));
 
-  const updated = await env.DB.prepare(`SELECT * FROM subscriptions WHERE id = ? AND user_id = ?`)
-    .bind(subId, user.id)
-    .first<SubscriptionRow>();
-
-  return json({ subscription: updated ? mapSubscription(updated) : null }, {}, request, env);
+  return json({ subscription: await findSubscription(env, user.id, subId) }, {}, request, env);
 }
 
 export async function handleMarkPaid(
@@ -276,11 +306,7 @@ export async function handleMarkPaid(
     .bind(paidDate > (sub.lastPaidDate ?? "") ? paidDate : sub.lastPaidDate, nextDate, nowIso, subId, user.id)
     .run();
 
-  const updated = await env.DB.prepare(`SELECT * FROM subscriptions WHERE id = ? AND user_id = ?`)
-    .bind(subId, user.id)
-    .first<SubscriptionRow>();
-
-  return json({ subscription: updated ? mapSubscription(updated) : null }, {}, request, env);
+  return json({ subscription: await findSubscription(env, user.id, subId) }, {}, request, env);
 }
 
 export async function handleDeleteSubscription(
@@ -302,6 +328,8 @@ export async function handleExportSubscriptions(request: Request, env: Env, user
   const url = new URL(request.url);
   const format = url.searchParams.get("format") === "csv" ? "csv" : "json";
   const subs = await listSubscriptions(env, user.id);
+  const members = await listMemberRows(env, user.id);
+  const nameOf = (id: string | null) => (id === null ? "You" : members.find((m) => m.id === id)?.name ?? "You");
 
   if (format === "csv") {
     const header = [
@@ -321,6 +349,7 @@ export async function handleExportSubscriptions(request: Request, env: Env, user
       "url",
       "iconKey",
       "iconBg",
+      "whoPays",
     ].join(",");
     const esc = (v: unknown) => {
       const s = String(v ?? "");
@@ -344,6 +373,7 @@ export async function handleExportSubscriptions(request: Request, env: Env, user
         s.url ?? "",
         s.iconKey,
         s.iconBg,
+        s.shares.map((sh) => `${nameOf(sh.memberId)}:${sh.percent}`).join("|"),
       ]
         .map(esc)
         .join(","),
@@ -361,7 +391,11 @@ export async function handleExportSubscriptions(request: Request, env: Env, user
     version: 1,
     exportedAt: new Date().toISOString(),
     currency: user.base_currency,
-    subscriptions: subs.map(({ id: _i, userId: _u, createdAt: _c, updatedAt: _up, ...rest }) => rest),
+    members: members.map((m) => ({ name: m.name, color: m.color, email: m.email })),
+    subscriptions: subs.map(({ id: _i, userId: _u, createdAt: _c, updatedAt: _up, shares, ...rest }) => ({
+      ...rest,
+      shares: shares.map((sh) => ({ name: nameOf(sh.memberId), percent: sh.percent })),
+    })),
   };
   return new Response(JSON.stringify(bundle, null, 2), {
     headers: {
@@ -373,7 +407,10 @@ export async function handleExportSubscriptions(request: Request, env: Env, user
 }
 
 export async function handleImportSubscriptions(request: Request, env: Env, user: UserRow): Promise<Response> {
-  const body = await readJsonBody<{ subscriptions?: Array<Partial<SubscriptionInput>> }>(request);
+  const body = await readJsonBody<{
+    members?: Array<{ name?: unknown; color?: unknown; email?: unknown }>;
+    subscriptions?: Array<Omit<Partial<SubscriptionInput>, "shares"> & { shares?: unknown }>;
+  }>(request);
   if (!body || !Array.isArray(body.subscriptions)) {
     return apiError(400, "Expected { subscriptions: [...] }", "bad_request", request, env);
   }
@@ -382,13 +419,34 @@ export async function handleImportSubscriptions(request: Request, env: Env, user
   let imported = 0;
   const skipped: Array<{ index: number; reason: string }> = [];
 
+  // Match members by name and create the missing ones. Imported emails wait for confirmation.
+  const members = await listMemberRows(env, user.id);
+  for (const item of Array.isArray(body.members) ? body.members : []) {
+    const name = cleanMemberName(item?.name);
+    if (members.length >= MAX_MEMBERS || memberNameError(name, members)) continue;
+    const email = cleanEmail(item.email) ?? null;
+    members.push(await insertMember(env, user.id, { name, color: item.color, email }, members.length));
+  }
+  const idByName = new Map<string, string | null>(members.map((m) => [m.name.toLowerCase(), m.id]));
+  idByName.set("you", null);
+  const memberIds = new Set(members.map((m) => m.id));
+
   for (let i = 0; i < items.length; i += 1) {
-    const parsed = sanitizeInput(items[i] ?? {});
+    const { shares: named, ...item } = items[i] ?? {};
+    const parsed = sanitizeInput(item);
     if (parsed.error || !parsed.data) {
       skipped.push({ index: i, reason: parsed.error ?? "Invalid" });
       continue;
     }
     const d = parsed.data;
+    // A split naming someone we couldn't create is dropped, leaving the cost with you.
+    const split = normalizeShares(
+      Array.isArray(named)
+        ? named.map((sh) => ({ memberId: idByName.get(String(sh?.name).toLowerCase()), percent: sh?.percent }))
+        : [],
+      memberIds,
+    );
+    const id = crypto.randomUUID();
     await env.DB.prepare(
       `INSERT INTO subscriptions (
         id, user_id, name, icon_key, icon_bg, icon_url, price, currency,
@@ -398,7 +456,7 @@ export async function handleImportSubscriptions(request: Request, env: Env, user
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
     )
       .bind(
-        crypto.randomUUID(),
+        id,
         user.id,
         d.name,
         d.iconKey,
@@ -422,6 +480,7 @@ export async function handleImportSubscriptions(request: Request, env: Env, user
         nowIso,
       )
       .run();
+    if ("shares" in split && split.shares.length) await env.DB.batch(shareStatements(env, id, split.shares));
     imported += 1;
   }
 

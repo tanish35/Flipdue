@@ -18,11 +18,19 @@ export function renderEmail(input: {
   subject: string;
   message: string;
   renewal?: { name: string; price: string; date: string; paymentMethod: string };
+  heading?: string;
+  cta?: { label: string; url: string };
+  /** Set for household members, who have no account to change settings in. */
+  unsubscribeUrl?: string;
 }): string {
   const { renewal } = input;
   // The plain-text message carries an ISO date; spell it out in the designed version.
   const message = renewal ? input.message.replace(renewal.date, longDate(renewal.date)) : input.message;
-  const heading = renewal ? `${renewal.name} is about to renew` : input.subject;
+  const heading = input.heading ?? (renewal ? `${renewal.name} is about to renew` : input.subject);
+  const cta = input.cta ?? { label: "Open Flipdue", url: "https://flipdue.xyz" };
+  const footer = input.unsubscribeUrl
+    ? `<a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#A1A1AA;">Unsubscribe</a>`
+    : "Turn these emails off in Flipdue under Settings, Reminders.";
 
   const card = renewal
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;border:1px solid #ECECEE;border-radius:18px;background:#F7F7F6;">
@@ -48,8 +56,8 @@ ${renewal.paymentMethod ? `<div style="margin-top:12px;font-size:13px;color:#6B7
 <div style="font-size:24px;line-height:30px;font-weight:800;letter-spacing:-0.5px;color:#0E0E10;">${escapeHtml(heading)}</div>
 <div style="margin-top:10px;font-size:15px;line-height:23px;color:#6B7280;">${escapeHtml(message)}</div>
 ${card}
-<div style="margin-top:26px;"><a href="https://flipdue.xyz" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#111113;color:#FFFFFF;font-size:14px;font-weight:700;text-decoration:none;">Open Flipdue</a></div>
+<div style="margin-top:26px;"><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#111113;color:#FFFFFF;font-size:14px;font-weight:700;text-decoration:none;">${escapeHtml(cta.label)}</a></div>
 </td></tr>
-<tr><td style="padding:18px 4px 0;font-size:12px;line-height:18px;color:#A1A1AA;">Every renewal, before it hits.<br>Turn these emails off in Flipdue under Settings, Reminders.</td></tr>
+<tr><td style="padding:18px 4px 0;font-size:12px;line-height:18px;color:#A1A1AA;">Every renewal, before it hits.<br>${footer}</td></tr>
 </table></td></tr></table></body></html>`;
 }

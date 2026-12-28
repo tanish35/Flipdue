@@ -9,6 +9,7 @@ import {
   type Subscription,
   type UpcomingSortMode,
 } from "@cadence/shared";
+import { WhoBadges } from "./household";
 import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
@@ -112,6 +113,11 @@ export function UpcomingList({
                     <Text style={styles.rowSubtitle}>{subtitle}</Text>
                   </View>
                 </View>
+                {isMulti ? null : (
+                  <View style={{ marginRight: 8 }}>
+                    <WhoBadges shares={subs[0]!.shares} />
+                  </View>
+                )}
                 <Text style={[styles.rowPrice, TABULAR_NUMS]}>
                   {formatMoney(group.total, baseCurrency)}
                 </Text>

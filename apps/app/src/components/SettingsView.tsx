@@ -14,6 +14,7 @@ import { api } from "../lib/api";
 import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
 import { TestResultPopup, type TestResult } from "./TestResultPopup";
 import { useTheme } from "../lib/themeContext";
+import { HouseholdSettings } from "./household";
 import { type ThemeColors, type ThemeMode } from "../theme";
 import { Choices, ConfirmText, Field, PillButton, PrimaryButton, Row, SectionTitle, Stepper, TextAction, Toggle } from "./ui";
 
@@ -21,6 +22,7 @@ interface SettingsViewProps {
   user: UserProfile;
   subscriptionCount: number;
   gcalBanner?: string | null;
+  emailAvailable: boolean;
   onUserUpdated: (user: UserProfile) => void;
   onDataImported: () => Promise<void>;
   onLogout: () => Promise<void>;
@@ -47,6 +49,7 @@ export function SettingsView({
   user,
   subscriptionCount,
   gcalBanner,
+  emailAvailable,
   onUserUpdated,
   onDataImported,
   onLogout,
@@ -277,7 +280,7 @@ export function SettingsView({
         setImportMsg("Expected a JSON array or { subscriptions: [...] }.");
         return;
       }
-      const res = await api.importSubscriptions(list);
+      const res = await api.importSubscriptions(list, parsed?.members);
       setImportMsg(`Imported ${res.imported}${res.skipped.length ? `, skipped ${res.skipped.length}` : ""}.`);
       setImportJson("");
       await onDataImported();
@@ -399,6 +402,8 @@ export function SettingsView({
           </View>
         </Row>
       </View>
+
+      <HouseholdSettings emailAvailable={emailAvailable} onChanged={onDataImported} />
 
       <View style={styles.section}>
         <SectionTitle>Reminders</SectionTitle>

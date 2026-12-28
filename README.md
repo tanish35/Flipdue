@@ -27,6 +27,7 @@ A tactile desk-calendar subscription & renewal tracker with a physical flipbook 
 - **50+ Crisp Brand Logos** — Built-in searchable vector icons (Spotify, Netflix, Claude, Cursor, Figma, Notion, AWS, Cloudflare, Linear, Disney+, and more).
 - **Multi-Currency Live FX** — Automatic daily exchange-rate caching in D1 (`open.er-api.com`) with safe static fallbacks.
 - **`.ics` Calendar Feed & Portable Backups** — Read-only tokenized `.ics` feed for Apple Calendar / Outlook / Google Calendar, plus JSON & CSV export and JSON import.
+- **Household Members** — Assign each subscription to a person or split it by percentage, filter the calendar by person, see each member's monthly total, and send opt-in reminder emails with their share.
 - **Multi-User Isolation** — Google OAuth 2.0 (PKCE + nonce + JWKS verification) with strict per-user D1 scoping and AES-GCM encrypted refresh tokens / notification secrets.
 
 ---

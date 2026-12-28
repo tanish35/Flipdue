@@ -28,6 +28,15 @@ import {
   type SubscriptionStatus,
 } from "@cadence/shared";
 import { api } from "../lib/api";
+import {
+  MembersContext,
+  SplitEditor,
+  draftFromShares,
+  draftSummary,
+  sharesFromDraft,
+  splitTotal,
+  type SplitDraft,
+} from "./household";
 import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
@@ -51,7 +60,7 @@ const STATUSES: Array<{ value: SubscriptionStatus; label: string }> = [
   { value: "canceled", label: "Canceled" },
 ];
 
-type OpenRow = "service" | "cycle" | "date" | "status" | "category" | "payment" | "more" | null;
+type OpenRow = "service" | "cycle" | "date" | "status" | "category" | "payment" | "who" | "more" | null;
 
 const options = (values: readonly string[], current: string) =>
   (values.includes(current) || !current ? values : [current, ...values]).map((value) => ({ value, label: value }));
@@ -99,6 +108,8 @@ export function SubscriptionModal({
   const [tagsText, setTagsText] = useState("");
   const [url, setUrl] = useState("");
   const [notes, setNotes] = useState("");
+  const members = React.useContext(MembersContext);
+  const [split, setSplit] = useState<SplitDraft>(() => draftFromShares([]));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<OpenRow>(null);
@@ -140,6 +151,7 @@ export function SubscriptionModal({
     setAppliedPlanNote(null);
     setPricingRegion(currencyToDefaultRegion(defaultCurrency));
     setIconUrl(editing?.iconUrl ?? null);
+    setSplit(draftFromShares(editing?.shares ?? []));
     setOpen(editing ? null : "service");
     if (editing) {
       setName(editing.name);
@@ -298,6 +310,12 @@ export function SubscriptionModal({
       return;
     }
 
+    if (split.custom && splitTotal(split) !== 100) {
+      setOpen("who");
+      setError("The split must add up to 100%.");
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
@@ -315,6 +333,7 @@ export function SubscriptionModal({
           status,
           category,
           paymentMethod,
+          shares: sharesFromDraft(split),
           reminderDaysBefore: Math.max(0, Number(reminderDaysBefore) || 0),
           autoRenew,
           tags: tagsText
@@ -664,6 +683,16 @@ export function SubscriptionModal({
                 }}
               />
             </Row>
+            {members.length > 0 ? (
+              <Row
+                label="Who pays"
+                value={draftSummary(split, members)}
+                open={open === "who"}
+                onPress={() => toggle("who")}
+              >
+                <SplitEditor draft={split} onChange={setSplit} />
+              </Row>
+            ) : null}
             <Row label="Paid with" value={paymentMethod} open={open === "payment"} onPress={() => toggle("payment")}>
               <Choices
                 options={options(DEFAULT_PAYMENT_METHODS, paymentMethod)}
@@ -757,7 +786,7 @@ export function SubscriptionModal({
               <PrimaryButton
                 label={saving ? "Saving..." : editing ? "Save" : "Add to calendar"}
                 onPress={handleSubmit}
-                disabled={saving}
+                disabled={saving || (split.custom && splitTotal(split) !== 100)}
                 style={{ flex: 1 }}
               />
             </View>

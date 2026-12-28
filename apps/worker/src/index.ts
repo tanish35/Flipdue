@@ -18,6 +18,14 @@ import {
   scheduleAutoSyncIfConnected,
 } from "./google-calendar.ts";
 import { handleIcsFeed } from "./ics.ts";
+import { handleConfirmPage, handleUnsubscribePage } from "./memberEmails.ts";
+import {
+  handleCreateMember,
+  handleDeleteMember,
+  handleListMembers,
+  handleResendConfirmation,
+  handleUpdateMember,
+} from "./members.ts";
 import { getExchangeRates } from "./rates.ts";
 import { runScheduledReminders } from "./reminders.ts";
 import {
@@ -89,6 +97,14 @@ export default {
           return handleLogout(request, env);
         }
 
+        // Household member email links (public, keyed by token)
+        if (pathname === "/api/members/confirm" && (method === "GET" || method === "POST")) {
+          return handleConfirmPage(request, env);
+        }
+        if (pathname === "/api/members/unsubscribe" && (method === "GET" || method === "POST")) {
+          return handleUnsubscribePage(request, env);
+        }
+
         // Authenticated Routes
         const user = await getSessionUser(request, env);
         if (!user) {
@@ -146,6 +162,22 @@ export default {
           const res = await handleMarkPaid(request, env, user, paidMatch[1]!);
           if (res.ok) scheduleAutoSyncIfConnected(env, user, ctx);
           return res;
+        }
+
+        if (pathname === "/api/members" && method === "GET") {
+          return handleListMembers(request, env, user);
+        }
+        if (pathname === "/api/members" && method === "POST") {
+          return handleCreateMember(request, env, user);
+        }
+        const memberMatch = /^\/api\/members\/([A-Za-z0-9-]+)$/.exec(pathname);
+        if (memberMatch) {
+          if (method === "PATCH") return handleUpdateMember(request, env, user, memberMatch[1]!);
+          if (method === "DELETE") return handleDeleteMember(request, env, user, memberMatch[1]!);
+        }
+        const resendMatch = /^\/api\/members\/([A-Za-z0-9-]+)\/resend-confirmation$/.exec(pathname);
+        if (resendMatch && method === "POST") {
+          return handleResendConfirmation(request, env, user, resendMatch[1]!);
         }
 
         // Google Calendar direct sync integration

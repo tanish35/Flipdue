@@ -8,6 +8,7 @@ import {
   parseDate,
   type Subscription,
 } from "@cadence/shared";
+import { WhoBadges } from "./household";
 import { useTheme } from "../lib/themeContext";
 import { type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
@@ -112,6 +113,7 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
                         : `${formatRelativeDay(sub.nextRenewalDate, today)}${sub.status === "trial" ? ", trial ends" : ""}`}
                     </Text>
                   </View>
+                  <WhoBadges shares={sub.shares} />
                   <View style={styles.price}>
                     <Money amount={sub.price} currency={sub.currency} style={[styles.amount, stopped && { color: colors.textMuted }]} />
                     {sub.billingCycle !== "monthly" ? (

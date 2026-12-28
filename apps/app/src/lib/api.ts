@@ -5,6 +5,8 @@ import type {
   ExchangeRatesPayload,
   GoogleCalendarStatus,
   GoogleCalendarSyncResult,
+  ExportBundle,
+  Member,
   NotificationChannel,
   Subscription,
   SubscriptionInput,
@@ -119,11 +121,25 @@ export const api = {
     }),
   deleteSubscription: (id: string) =>
     request<{ ok: boolean }>(`/api/subscriptions/${id}`, { method: "DELETE" }),
-  importSubscriptions: (subscriptions: Array<Partial<SubscriptionInput>>) =>
+  importSubscriptions: (subscriptions: unknown[], members?: ExportBundle["members"]) =>
     request<{ imported: number; skipped: Array<{ index: number; reason: string }> }>("/api/subscriptions/import", {
       method: "POST",
-      body: JSON.stringify({ subscriptions }),
+      body: JSON.stringify({ subscriptions, members }),
     }),
+  listMembers: () => request<{ members: Member[]; emailAvailable: boolean }>("/api/members"),
+  createMember: (input: { name: string; email?: string | null }) =>
+    request<{ member: Member; emailError: string | null }>("/api/members", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  updateMember: (id: string, patch: { name?: string; email?: string | null }) =>
+    request<{ member: Member; emailError: string | null }>(`/api/members/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
+  resendConfirmation: (id: string) =>
+    request<{ member: Member; emailError: string | null }>(`/api/members/${id}/resend-confirmation`, { method: "POST" }),
+  deleteMember: (id: string) => request<{ ok: boolean }>(`/api/members/${id}`, { method: "DELETE" }),
   exportUrl: (format: "json" | "csv") => `${getApiBaseUrl()}/api/subscriptions/export?format=${format}`,
   icsUrl: (token: string, subId?: string) =>
     subId ? `${getApiBaseUrl()}/calendar/${token}/${subId}.ics` : `${getApiBaseUrl()}/calendar/${token}.ics`,

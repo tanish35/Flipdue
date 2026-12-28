@@ -172,6 +172,7 @@ function sampleSubscriptions(today: string): Subscription[] {
       tags: [],
       url: null,
       lastPaidDate: null,
+      shares: [],
       createdAt: "",
       updatedAt: "",
     };

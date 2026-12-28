@@ -53,6 +53,20 @@ export interface SubscriptionRow {
   updated_at: string;
 }
 
+export interface MemberRow {
+  id: string;
+  user_id: string;
+  name: string;
+  color: string;
+  email: string | null;
+  email_status: string;
+  confirm_token_hash: string | null;
+  confirm_expires_at: number | null;
+  unsubscribe_token: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface NotificationChannelRow {
   id: string;
   user_id: string;

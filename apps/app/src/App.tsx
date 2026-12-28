@@ -37,6 +37,7 @@ import {
   todayInTimezone,
   type ExchangeRatesPayload,
   type GroupedDayRenewals,
+  type Member,
   type Subscription,
   type SubscriptionInput,
   type UpcomingSortMode,
@@ -56,6 +57,7 @@ import { SubscriptionsListView } from "./components/SubscriptionsListView";
 import { StatsView } from "./components/StatsView";
 import { SettingsView } from "./components/SettingsView";
 import { SubscriptionModal } from "./components/SubscriptionModal";
+import { MembersContext, PersonPicker, subscriptionsFor, type PersonFilter } from "./components/household";
 
 type TabId = "calendar" | "list" | "stats" | "settings";
 
@@ -97,6 +99,9 @@ function FlipdueApp() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [rates, setRates] = useState<ExchangeRatesPayload | null>(null);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [emailAvailable, setEmailAvailable] = useState(false);
+  const [personFilter, setPersonFilter] = useState<PersonFilter>("all");
   const [oauthConfigured, setOauthConfigured] = useState<boolean | null>(null);
   const [callbackUrl, setCallbackUrl] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -271,7 +276,9 @@ function FlipdueApp() {
 
   const loadWorkspace = useCallback(async () => {
     try {
-      const [meRes, subRes] = await Promise.all([api.me(), api.listSubscriptions()]);
+      const [meRes, subRes, memberRes] = await Promise.all([api.me(), api.listSubscriptions(), api.listMembers()]);
+      setMembers(memberRes.members);
+      setEmailAvailable(memberRes.emailAvailable);
       setUser(meRes.user);
       setRates(meRes.rates);
       setSubscriptions(subRes.subscriptions);
@@ -367,9 +374,13 @@ function FlipdueApp() {
   const monthStart = formatDateParts(viewYear, viewMonth, 1);
   const monthEnd = formatDateParts(viewYear, viewMonth, daysInMonth(viewYear, viewMonth));
 
+  // A removed member can't stay selected.
+  const activeFilter = personFilter === "you" || members.some((m) => m.id === personFilter) ? personFilter : "all";
+  const shown = useMemo(() => subscriptionsFor(subscriptions, activeFilter), [subscriptions, activeFilter]);
+
   const monthOccurrences = useMemo(
-    () => occurrencesInRange(subscriptions, monthStart, monthEnd, today, baseCurrency, rates),
-    [subscriptions, monthStart, monthEnd, today, baseCurrency, rates],
+    () => occurrencesInRange(shown, monthStart, monthEnd, today, baseCurrency, rates),
+    [shown, monthStart, monthEnd, today, baseCurrency, rates],
   );
 
   const groupsByDate = useMemo(() => {
@@ -384,8 +395,8 @@ function FlipdueApp() {
   const summaryStart = formatDateParts(summaryYear, summaryMonth, 1);
   const summaryEnd = formatDateParts(summaryYear, summaryMonth, daysInMonth(summaryYear, summaryMonth));
   const summaryOccurrences = useMemo(
-    () => occurrencesInRange(subscriptions, summaryStart, summaryEnd, today, baseCurrency, rates),
-    [subscriptions, summaryStart, summaryEnd, today, baseCurrency, rates],
+    () => occurrencesInRange(shown, summaryStart, summaryEnd, today, baseCurrency, rates),
+    [shown, summaryStart, summaryEnd, today, baseCurrency, rates],
   );
   const upcomingGroups = useMemo(() => {
     return groupOccurrencesByDate(summaryOccurrences).filter((g) => g.date >= today && g.hasUnpaid);
@@ -403,6 +414,11 @@ function FlipdueApp() {
         rates,
       ),
     [subscriptions, summaryYear, summaryMonth, today, baseCurrency, user?.monthlyBudget, rates],
+  );
+
+  const shownRemaining = useMemo(
+    () => computeStats(shown, summaryYear, summaryMonth, today, baseCurrency, null, rates).remainingThisMonth,
+    [shown, summaryYear, summaryMonth, today, baseCurrency, rates],
   );
 
   const handlePrevMonth = () => {
@@ -550,7 +566,8 @@ function FlipdueApp() {
   }, [isDesktop, user, openNewModal, switchTab, toggleMode]);
 
   const openEditModal = (sub: Subscription) => {
-    setEditingSub(sub);
+    // A filtered view carries one person's share as the price, so edit the original.
+    setEditingSub(subscriptions.find((s) => s.id === sub.id) ?? sub);
     setModalVisible(true);
   };
 
@@ -558,6 +575,8 @@ function FlipdueApp() {
     await api.logout();
     setUser(null);
     setSubscriptions([]);
+    setMembers([]);
+    setPersonFilter("all");
     setActiveTab("calendar");
     const status = await api.authStatus().catch(() => null);
     if (status) {
@@ -591,6 +610,7 @@ function FlipdueApp() {
   }
 
   return (
+    <MembersContext.Provider value={members}>
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style={isDark ? "light" : "dark"} />
 
@@ -767,11 +787,20 @@ function FlipdueApp() {
               {/* Hero Remaining Metric */}
               <View style={styles.heroBlock}>
                 <RollingAmount
-                  value={stats.remainingThisMonth}
+                  value={shownRemaining}
                   currency={baseCurrency}
                   style={[styles.heroAmount, TABULAR_NUMS]}
                 />
-                <Text style={styles.heroSubtitle}>Remaining this month</Text>
+                <Text style={styles.heroSubtitle}>
+                  {activeFilter === "all"
+                    ? "Remaining this month"
+                    : activeFilter === "you"
+                      ? "Your share left this month"
+                      : `${members.find((m) => m.id === activeFilter)?.name}'s share left this month`}
+                </Text>
+                <View style={{ marginTop: members.length ? 14 : 0 }}>
+                  <PersonPicker value={activeFilter} onChange={setPersonFilter} />
+                </View>
               </View>
 
               {/* Signature Tactile Spiral-Bound Desk Calendar */}
@@ -815,8 +844,11 @@ function FlipdueApp() {
 
         {activeTab === "list" ? (
           <View style={styles.innerPage}>
+            <View style={{ marginBottom: members.length ? 16 : 0 }}>
+              <PersonPicker value={activeFilter} onChange={setPersonFilter} />
+            </View>
             <SubscriptionsListView
-              subscriptions={subscriptions}
+              subscriptions={shown}
               today={today}
               onEdit={openEditModal}
               onAddNew={openNewModal}
@@ -846,6 +878,7 @@ function FlipdueApp() {
               subscriptionCount={subscriptions.length}
               gcalBanner={gcalBanner}
               onUserUpdated={(updated) => setUser(updated)}
+              emailAvailable={emailAvailable}
               onDataImported={loadWorkspace}
               onLogout={handleLogout}
             />
@@ -965,6 +998,7 @@ function FlipdueApp() {
         onMarkPaid={handleMarkPaid}
       />
     </SafeAreaView>
+    </MembersContext.Provider>
   );
 }
 
