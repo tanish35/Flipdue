@@ -136,7 +136,7 @@ export const Scene07Cta: React.FC<{
         </div>
       </AbsoluteFill>
 
-      <CaptionBar text={caption.replace("at flipdue dot site.", "at flipdue.site.")} dark />
+      <CaptionBar text={caption.replace("at flipdue dot site.", "at flipdue.xyz.").replace("at flipdue dot x y z.", "at flipdue.xyz.")} dark />
     </AbsoluteFill>
   );
 };

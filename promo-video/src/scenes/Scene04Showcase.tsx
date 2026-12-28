@@ -95,7 +95,7 @@ export const Scene04Showcase: React.FC<{ readonly caption: string }> = ({ captio
                 color: COLORS.textSecondary,
               }}
             >
-              flipdue.site
+              flipdue.xyz
             </div>
             <div style={{ width: 52 }} />
           </div>

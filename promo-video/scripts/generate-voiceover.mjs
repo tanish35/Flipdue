@@ -79,7 +79,7 @@ const SCENES = [
     id: "scene-07-cta",
     label: "Cross-Platform CTA",
     padAfterSec: 1.5,
-    text: "Available on Web, Mac, Windows, Android, and iOS. Open source, and free forever. Try Flipdue today at flipdue dot site.",
+    text: "Available on Web, Mac, Windows, Android, and iOS. Open source, and free forever. Try Flipdue today at flipdue dot x y z.",
   },
 ];
 

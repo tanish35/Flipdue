@@ -10,7 +10,7 @@ import type {
 } from "@cadence/shared";
 import { getStoredToken, isTauriEnvironment, setStoredToken, usesBearerAuth } from "./storage";
 
-export const DEFAULT_PRODUCTION_ORIGIN = "https://cadence-renewals.tbhx.workers.dev";
+export const DEFAULT_PRODUCTION_ORIGIN = "https://flipdue.xyz";
 
 export function getApiBaseUrl(): string {
   if (Platform.OS === "web" && typeof window !== "undefined") {

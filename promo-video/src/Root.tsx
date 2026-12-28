@@ -15,7 +15,7 @@ export const RemotionRoot: React.FC = () => {
         height={1080}
         defaultProps={{
           brandName: "Flipdue",
-          websiteUrl: "flipdue.site",
+          websiteUrl: "flipdue.xyz",
           brewCommand: "brew install --cask tanish35/tap/flipdue",
         }}
       />

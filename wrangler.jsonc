@@ -6,6 +6,10 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": false,
+  "routes": [
+    { "pattern": "flipdue.xyz", "custom_domain": true },
+    { "pattern": "www.flipdue.xyz", "custom_domain": true }
+  ],
   "observability": {
     "enabled": true,
     "redact_query_string": true,
@@ -32,7 +36,7 @@
     }
   ],
   "vars": {
-    "APP_ORIGIN": "https://cadence-renewals.tbhx.workers.dev",
+    "APP_ORIGIN": "https://flipdue.xyz",
     "APP_NAME": "Flipdue",
     "NATIVE_REDIRECT_SCHEMES": "flipdue://,cadence://,exp://"
   }

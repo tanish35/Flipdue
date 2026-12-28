@@ -735,7 +735,7 @@ export function LoginScreen({
 
       {/* Minimal Footer */}
       <View style={styles.footer}>
-        <Text style={styles.footerText}>Flipdue 1.0 · Free & self-hostable on Cloudflare Workers + D1 · flipdue.site</Text>
+        <Text style={styles.footerText}>Flipdue 1.0 · Free & self-hostable on Cloudflare Workers + D1 · flipdue.xyz</Text>
         <Pressable onPress={() => Linking.openURL(REPO_URL)}>
           <Text style={styles.footerLink}>GitHub Releases</Text>
         </Pressable>
