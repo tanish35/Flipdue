@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "scheme": "cadence",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
@@ -16,16 +16,17 @@
       "package": "com.cadence.renewals",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#18181B"
+        "backgroundColor": "#09090B"
       }
     },
     "web": {
       "bundler": "metro",
       "output": "single",
-      "name": "Flipdue — Subscription & Renewal Tracker",
+      "favicon": "./assets/icon.png",
+      "name": "Flipdue — Every renewal, before it hits.",
       "shortName": "Flipdue",
-      "backgroundColor": "#FFFFFF",
-      "themeColor": "#18181B"
+      "backgroundColor": "#09090B",
+      "themeColor": "#09090B"
     },
     "experiments": {
       "typedRoutes": false

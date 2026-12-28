@@ -47,6 +47,7 @@ import { hapticLight, hapticSelection, hapticSuccess } from "./lib/haptics";
 import { isTauriEnvironment } from "./lib/storage";
 import { ThemeProvider, useTheme } from "./lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "./theme";
+import { FlipdueLogo } from "./components/FlipdueLogo";
 import { LoginScreen } from "./components/LoginScreen";
 import { SpiralCalendar } from "./components/SpiralCalendar";
 import { UpcomingList } from "./components/UpcomingList";
@@ -573,9 +574,7 @@ function FlipdueApp() {
               dataSet={{ tauriDragRegion: "true" }}
             />
             <View style={styles.sidebarBrand}>
-              <View style={styles.sidebarBrandMark}>
-                <CalendarIcon size={14} color={colors.todayText} strokeWidth={2.4} />
-              </View>
+              <FlipdueLogo size={26} />
               <Text style={styles.sidebarBrandText}>Flipdue</Text>
             </View>
 

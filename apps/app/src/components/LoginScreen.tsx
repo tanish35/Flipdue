@@ -43,6 +43,7 @@ import { api, getApiBaseUrl } from "../lib/api";
 import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
 import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
+import { FlipdueLogo } from "./FlipdueLogo";
 import { SpiralCalendar } from "./SpiralCalendar";
 
 interface LoginScreenProps {
@@ -308,9 +309,7 @@ export function LoginScreen({
         <View style={styles.desktopAuthBody}>
           <View style={styles.desktopAuthLeft}>
             <View style={styles.desktopBrandRow}>
-              <View style={[styles.brandMark, { width: 42, height: 42, borderRadius: 13 }]}>
-                <CalendarDays size={22} color={colors.todayText} strokeWidth={2.2} />
-              </View>
+              <FlipdueLogo size={42} />
               <Text style={styles.desktopBrandTitle}>Flipdue</Text>
             </View>
             <Text style={styles.desktopHeadline}>Every renewal,{"\n"}before it hits.</Text>
@@ -374,9 +373,7 @@ export function LoginScreen({
       <View style={styles.mobileAuthRoot}>
         <View style={styles.mobileAuthTop}>
           <View style={styles.navLeft}>
-            <View style={styles.brandMark}>
-              <CalendarDays size={15} color={colors.todayText} strokeWidth={2.3} />
-            </View>
+            <FlipdueLogo size={28} />
             <Text style={styles.brandName}>Flipdue</Text>
           </View>
           <Pressable
@@ -441,9 +438,7 @@ export function LoginScreen({
       {/* Top Navbar (Veylit-style clean editorial header) */}
       <View style={styles.navWrap}>
         <View style={styles.navLeft}>
-          <View style={styles.brandMark}>
-            <CalendarDays size={15} color={colors.todayText} strokeWidth={2.3} />
-          </View>
+          <FlipdueLogo size={28} />
           <Text style={styles.brandName}>Flipdue</Text>
           <View style={styles.versionPill}>
             <Text style={styles.versionText}>v1.0</Text>
