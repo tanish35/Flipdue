@@ -1,5 +1,7 @@
 import { Platform } from "react-native";
 import type {
+  CatalogResponse,
+  CatalogService,
   ExchangeRatesPayload,
   GoogleCalendarStatus,
   GoogleCalendarSyncResult,
@@ -159,4 +161,20 @@ export const api = {
     request<{ ok: boolean }>(`/api/integrations/google-calendar?deleteCalendar=${deleteCalendar ? "true" : "false"}`, {
       method: "DELETE",
     }),
+  getCatalog: (params?: { q?: string; category?: string; region?: string; currency?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.q) qs.set("q", params.q);
+    if (params?.category) qs.set("category", params.category);
+    if (params?.region) qs.set("region", params.region);
+    if (params?.currency) qs.set("currency", params.currency);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<CatalogResponse>(`/api/catalog${suffix}`);
+  },
+  getCatalogService: (slug: string, params?: { region?: string; currency?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.region) qs.set("region", params.region);
+    if (params?.currency) qs.set("currency", params.currency);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<{ service: CatalogService }>(`/api/catalog/${encodeURIComponent(slug)}${suffix}`);
+  },
 };

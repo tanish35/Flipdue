@@ -1,4 +1,83 @@
-import type { ServicePreset } from "./types.ts";
+import type { BillingCycle, CatalogPlanPrice, ResolvedPlanPrice, ServicePreset } from "./types.ts";
+
+export const PRICING_REGIONS: Array<{ code: string; label: string; currency: string }> = [
+  { code: "US", label: "United States", currency: "USD" },
+  { code: "IN", label: "India", currency: "INR" },
+  { code: "GB", label: "United Kingdom", currency: "GBP" },
+  { code: "EU", label: "Europe (EUR)", currency: "EUR" },
+  { code: "CA", label: "Canada", currency: "CAD" },
+  { code: "AU", label: "Australia", currency: "AUD" },
+];
+
+export function currencyToDefaultRegion(currency?: string | null): string {
+  const code = (currency ?? "USD").toUpperCase();
+  const match = PRICING_REGIONS.find((r) => r.currency === code);
+  return match?.code ?? "US";
+}
+
+export function resolvePlanPrice(
+  prices: CatalogPlanPrice[],
+  preferredRegion?: string | null,
+  preferredCurrency?: string | null,
+): ResolvedPlanPrice | null {
+  if (!prices.length) return null;
+  const region = preferredRegion?.toUpperCase();
+  const currency = preferredCurrency?.toUpperCase();
+
+  if (region) {
+    const exactRegion = prices.find((p) => p.regionCode.toUpperCase() === region);
+    if (exactRegion) {
+      return {
+        regionCode: exactRegion.regionCode,
+        currency: exactRegion.currency,
+        amount: exactRegion.amount,
+        priceNote: exactRegion.priceNote,
+        isRegionalMatch: true,
+      };
+    }
+  }
+
+  if (currency) {
+    const exactCurrency = prices.find((p) => p.currency.toUpperCase() === currency);
+    if (exactCurrency) {
+      return {
+        regionCode: exactCurrency.regionCode,
+        currency: exactCurrency.currency,
+        amount: exactCurrency.amount,
+        priceNote: exactCurrency.priceNote,
+        isRegionalMatch: true,
+      };
+    }
+  }
+
+  const fallback = prices.find((p) => p.regionCode === "US") ?? prices.find((p) => p.currency === "USD") ?? prices[0]!;
+  return {
+    regionCode: fallback.regionCode,
+    currency: fallback.currency,
+    amount: fallback.amount,
+    priceNote: fallback.priceNote,
+    isRegionalMatch: false,
+  };
+}
+
+export function formatCyclePriceSuffix(cycle: BillingCycle, intervalDays?: number | null): string {
+  switch (cycle) {
+    case "weekly":
+      return "/wk";
+    case "biweekly":
+      return "/2wk";
+    case "monthly":
+      return "/mo";
+    case "quarterly":
+      return "/qtr";
+    case "semiannual":
+      return "/6mo";
+    case "yearly":
+      return "/yr";
+    case "custom":
+      return `/${intervalDays ?? 30}d`;
+  }
+}
 
 export const SUPPORTED_CURRENCIES: Array<{ code: string; symbol: string; name: string }> = [
   { code: "USD", symbol: "$", name: "US Dollar" },

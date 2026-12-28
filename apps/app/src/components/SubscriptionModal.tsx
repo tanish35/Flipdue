@@ -1,23 +1,33 @@
 import React, { useEffect, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
-import { X } from "lucide-react-native";
+import { ArrowLeft, ChevronRight, X } from "lucide-react-native";
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_PAYMENT_METHODS,
+  PRICING_REGIONS,
   SERVICE_PRESETS,
   SUPPORTED_CURRENCIES,
   addDays,
+  convertCurrency,
   currencySymbol,
+  currencyToDefaultRegion,
   faviconUrl,
+  formatCyclePriceSuffix,
+  formatMoney,
   formatRelativeDay,
   isValidDateString,
   logoMatches,
+  resolvePlanPrice,
   type BillingCycle,
+  type CatalogPlan,
+  type CatalogService,
+  type ExchangeRatesPayload,
   type LogoMatch,
   type Subscription,
   type SubscriptionInput,
   type SubscriptionStatus,
 } from "@cadence/shared";
+import { api } from "../lib/api";
 import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
@@ -50,6 +60,7 @@ interface SubscriptionModalProps {
   visible: boolean;
   editing: Subscription | null;
   defaultCurrency: string;
+  rates?: ExchangeRatesPayload | null;
   today: string;
   onClose: () => void;
   onSave: (input: SubscriptionInput, editingId?: string) => Promise<void>;
@@ -57,10 +68,13 @@ interface SubscriptionModalProps {
   onMarkPaid: (id: string) => Promise<void>;
 }
 
+let cachedCatalogServices: CatalogService[] | null = null;
+
 export function SubscriptionModal({
   visible,
   editing,
   defaultCurrency,
+  rates = null,
   today,
   onClose,
   onSave,
@@ -92,14 +106,39 @@ export function SubscriptionModal({
   const [browsing, setBrowsing] = useState(false);
   const [webMatches, setWebMatches] = useState<LogoMatch[]>([]);
   const [iconUrl, setIconUrl] = useState<string | null>(null);
+  const [catalog, setCatalog] = useState<CatalogService[]>(cachedCatalogServices ?? []);
+  const [selectedService, setSelectedService] = useState<CatalogService | null>(null);
+  const [pricingRegion, setPricingRegion] = useState<string>(() => currencyToDefaultRegion(defaultCurrency));
+  const [appliedPlanNote, setAppliedPlanNote] = useState<string | null>(null);
   const { width } = useWindowDimensions();
   const docked = width < 600;
+
+  // Load the D1 subscription catalog once per session for prefilled tiers & regional prices.
+  useEffect(() => {
+    if (!visible || cachedCatalogServices) return;
+    let cancelled = false;
+    api
+      .getCatalog({ currency: defaultCurrency })
+      .then((res) => {
+        cachedCatalogServices = res.services;
+        if (!cancelled) setCatalog(res.services);
+      })
+      .catch(() => {
+        // Offline fallback: built-in presets remain available.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, defaultCurrency]);
 
   useEffect(() => {
     if (!visible) return;
     setError(null);
     setServiceQuery("");
     setBrowsing(false);
+    setSelectedService(null);
+    setAppliedPlanNote(null);
+    setPricingRegion(currencyToDefaultRegion(defaultCurrency));
     setIconUrl(editing?.iconUrl ?? null);
     setOpen(editing ? null : "service");
     if (editing) {
@@ -167,7 +206,62 @@ export function SubscriptionModal({
     setIconKey("custom");
     setIconBg("#FFFFFF");
     setIconUrl(faviconUrl(match.domain));
+    setSelectedService(null);
+    setAppliedPlanNote(null);
     if (!editing || !name.trim()) setName(match.name);
+    setOpen(null);
+  };
+
+  const selectCatalogService = (service: CatalogService) => {
+    setIconKey(service.iconKey);
+    setIconBg(service.iconBg);
+    setIconUrl(service.iconKey === "custom" ? service.logoUrl : null);
+    if (!editing || !name.trim()) {
+      setName(service.name);
+      setCategory(service.category);
+      setUrl(service.websiteUrl);
+    }
+    if (service.plans.length > 0) {
+      setSelectedService(service);
+    } else {
+      setSelectedService(null);
+      setOpen(null);
+    }
+  };
+
+  const applyCatalogPlan = (service: CatalogService, plan: CatalogPlan) => {
+    const regionObj = PRICING_REGIONS.find((r) => r.code === pricingRegion);
+    const targetCurrency = regionObj?.currency ?? defaultCurrency;
+    const resolved = resolvePlanPrice(plan.prices, pricingRegion, targetCurrency);
+
+    setIconKey(service.iconKey);
+    setIconBg(service.iconBg);
+    setIconUrl(service.iconKey === "custom" ? service.logoUrl : null);
+    setName(`${service.name} ${plan.name}`.trim());
+    setCategory(service.category);
+    setBillingCycle(plan.billingCycle);
+    if (plan.billingCycle === "custom" && plan.intervalDays) {
+      setIntervalDays(String(plan.intervalDays));
+    }
+    setUrl(service.websiteUrl);
+
+    if (resolved) {
+      if (resolved.isRegionalMatch) {
+        setCurrency(resolved.currency);
+        setPrice(resolved.amount.toFixed(resolved.currency === "JPY" || resolved.currency === "KRW" ? 0 : 2));
+        setAppliedPlanNote(
+          `${resolved.regionCode} price${resolved.priceNote ? ` · ${resolved.priceNote}` : ""}`,
+        );
+      } else {
+        const converted = convertCurrency(resolved.amount, resolved.currency, defaultCurrency, rates);
+        setCurrency(defaultCurrency);
+        setPrice(converted.toFixed(defaultCurrency === "JPY" || defaultCurrency === "KRW" ? 0 : 2));
+        setAppliedPlanNote(
+          `Converted from ${formatMoney(resolved.amount, resolved.currency)}${resolved.priceNote ? ` · ${resolved.priceNote}` : ""}`,
+        );
+      }
+    }
+    setSelectedService(null);
     setOpen(null);
   };
 
@@ -177,6 +271,8 @@ export function SubscriptionModal({
     setIconKey(p.key);
     setIconBg(p.bg);
     setIconUrl(null);
+    setSelectedService(null);
+    setAppliedPlanNote(null);
     if (!editing || !name.trim()) {
       setName(p.key === "generic" ? "" : p.name);
       setCategory(p.category);
@@ -252,9 +348,26 @@ export function SubscriptionModal({
   };
 
   const q = serviceQuery.trim().toLowerCase();
-  const matching = SERVICE_PRESETS.filter((p) => [p.name, p.key, p.category].some((v) => v.toLowerCase().includes(q)));
+  const matchingCatalog = catalog.filter(
+    (s) =>
+      !q ||
+      [s.name, s.slug, s.category, s.description, ...s.aliases].some((v) =>
+        v.toLowerCase().includes(q),
+      ),
+  );
+  const catalogIconKeys = new Set(matchingCatalog.map((s) => s.iconKey).filter((k) => k !== "custom"));
+  const catalogNames = new Set(matchingCatalog.map((s) => s.name.toLowerCase()));
+  const matching = SERVICE_PRESETS.filter(
+    (p) =>
+      (p.key === "generic" || (!catalogIconKeys.has(p.key) && !catalogNames.has(p.name.toLowerCase()))) &&
+      [p.name, p.key, p.category].some((v) => v.toLowerCase().includes(q)),
+  );
   // Nothing built in matches: keep "Other" on offer alongside the web results.
-  const shownPresets = matching.length ? matching : SERVICE_PRESETS.filter((p) => p.key === "generic");
+  const shownPresets =
+    matchingCatalog.length === 0 && matching.length === 0
+      ? SERVICE_PRESETS.filter((p) => p.key === "generic")
+      : matching;
+  const shownCatalog = q ? matchingCatalog : matchingCatalog.slice(0, browsing ? 24 : 12);
 
   const toggle = (row: OpenRow) => setOpen((prev) => (prev === row ? null : row));
   const remind = Math.max(0, Number(reminderDaysBefore) || 0);
@@ -310,49 +423,197 @@ export function SubscriptionModal({
                   ]}
                 />
               </View>
+              {appliedPlanNote ? (
+                <Text style={styles.planNote} numberOfLines={1}>
+                  {appliedPlanNote}
+                </Text>
+              ) : null}
             </View>
 
             {open === "service" ? (
               <View style={styles.servicePickerWrap}>
-                <Field
-                  value={serviceQuery}
-                  onChangeText={setServiceQuery}
-                  onFocus={() => setBrowsing(true)}
-                  placeholder="Search any service (Netflix, TorBox...)"
-                  accessibilityLabel="Search services"
-                  autoCapitalize="none"
-                />
-                {browsing || serviceQuery ? (
-                  <View style={styles.services}>
-                    {shownPresets.map((p) => (
+                {selectedService ? (
+                  <View style={styles.tierPicker}>
+                    <View style={styles.tierHeader}>
                       <Pressable
-                        key={p.key}
-                        onPress={() => applyPreset(p.key)}
+                        onPress={() => setSelectedService(null)}
+                        hitSlop={8}
                         accessibilityRole="button"
-                        style={({ pressed }) => [styles.service, pressed && { opacity: 0.5 }]}
+                        accessibilityLabel="Back to services"
+                        style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
                       >
-                        <BrandIcon iconKey={p.key} name={p.name} bg={p.bg} size={42} />
-                        <Text style={styles.serviceName} numberOfLines={1}>
-                          {p.key === "generic" ? "Other" : p.name}
-                        </Text>
+                        <ArrowLeft size={16} color={colors.text} strokeWidth={2.2} />
                       </Pressable>
-                    ))}
-                    {webMatches.map((m) => (
-                      <Pressable
-                        key={m.domain}
-                        onPress={() => applyWebMatch(m)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${m.name}, ${m.domain}`}
-                        style={({ pressed }) => [styles.service, pressed && { opacity: 0.5 }]}
-                      >
-                        <BrandIcon iconKey="custom" name={m.name} bg="#FFFFFF" iconUrl={faviconUrl(m.domain)} size={42} />
-                        <Text style={styles.serviceName} numberOfLines={1}>
-                          {m.name}
+                      <BrandIcon
+                        iconKey={selectedService.iconKey}
+                        name={selectedService.name}
+                        bg={selectedService.iconBg}
+                        iconUrl={selectedService.iconKey === "custom" ? selectedService.logoUrl : null}
+                        size={30}
+                      />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.tierTitle} numberOfLines={1}>
+                          {selectedService.name}
                         </Text>
-                      </Pressable>
-                    ))}
+                        <Text style={styles.tierSubtitle} numberOfLines={1}>
+                          Pick a plan to prefill price
+                        </Text>
+                      </View>
+                    </View>
+
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.regionRow}
+                    >
+                      {PRICING_REGIONS.map((reg) => {
+                        const active = pricingRegion === reg.code;
+                        return (
+                          <Pressable
+                            key={reg.code}
+                            onPress={() => setPricingRegion(reg.code)}
+                            style={[styles.regionPill, active && styles.regionPillActive]}
+                          >
+                            <Text style={[styles.regionPillText, active && styles.regionPillTextActive]}>
+                              {reg.code} · {reg.currency}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+
+                    <View style={styles.tierList}>
+                      {selectedService.plans.map((plan) => {
+                        const targetCurrency =
+                          PRICING_REGIONS.find((r) => r.code === pricingRegion)?.currency ?? defaultCurrency;
+                        const resolved = resolvePlanPrice(plan.prices, pricingRegion, targetCurrency);
+                        const suffix = formatCyclePriceSuffix(plan.billingCycle, plan.intervalDays);
+                        const displayPrice = resolved
+                          ? resolved.isRegionalMatch
+                            ? `${formatMoney(resolved.amount, resolved.currency)}${suffix}`
+                            : `≈ ${formatMoney(
+                                convertCurrency(resolved.amount, resolved.currency, defaultCurrency, rates),
+                                defaultCurrency,
+                              )}${suffix}`
+                          : "Custom";
+                        const subPriceHint = resolved
+                          ? resolved.isRegionalMatch
+                            ? resolved.priceNote || `${resolved.regionCode} official`
+                            : `from ${formatMoney(resolved.amount, resolved.currency)}`
+                          : "";
+                        return (
+                          <Pressable
+                            key={plan.id}
+                            onPress={() => applyCatalogPlan(selectedService, plan)}
+                            accessibilityRole="button"
+                            style={({ pressed }) => [styles.tierRow, pressed && { opacity: 0.7 }]}
+                          >
+                            <View style={{ flex: 1, gap: 2 }}>
+                              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                                <Text style={styles.tierName}>{plan.name}</Text>
+                                {plan.isPopular ? (
+                                  <View style={styles.popularBadge}>
+                                    <Text style={styles.popularBadgeText}>Popular</Text>
+                                  </View>
+                                ) : null}
+                              </View>
+                              {plan.featuresShort ? (
+                                <Text style={styles.tierFeatures} numberOfLines={1}>
+                                  {plan.featuresShort}
+                                </Text>
+                              ) : null}
+                            </View>
+                            <View style={{ alignItems: "flex-end", gap: 2 }}>
+                              <Text style={[styles.tierPrice, TABULAR_NUMS]}>{displayPrice}</Text>
+                              {subPriceHint ? (
+                                <Text style={styles.tierHint} numberOfLines={1}>
+                                  {subPriceHint}
+                                </Text>
+                              ) : null}
+                            </View>
+                            <ChevronRight size={15} color={colors.textFaint} />
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+
+                    <Pressable
+                      onPress={() => {
+                        setSelectedService(null);
+                        setAppliedPlanNote(null);
+                        setOpen(null);
+                      }}
+                      style={({ pressed }) => [styles.skipTierBtn, pressed && { opacity: 0.6 }]}
+                    >
+                      <Text style={styles.skipTierText}>Skip — enter a custom price</Text>
+                    </Pressable>
                   </View>
-                ) : null}
+                ) : (
+                  <>
+                    <Field
+                      value={serviceQuery}
+                      onChangeText={setServiceQuery}
+                      onFocus={() => setBrowsing(true)}
+                      placeholder="Search any service (Netflix, ChatGPT, Spotify...)"
+                      accessibilityLabel="Search services"
+                      autoCapitalize="none"
+                    />
+                    {browsing || serviceQuery ? (
+                      <View style={styles.services}>
+                        {shownCatalog.map((svc) => (
+                          <Pressable
+                            key={svc.slug}
+                            onPress={() => selectCatalogService(svc)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${svc.name}, ${svc.plans.length} plans`}
+                            style={({ pressed }) => [styles.service, pressed && { opacity: 0.5 }]}
+                          >
+                            <BrandIcon
+                              iconKey={svc.iconKey}
+                              name={svc.name}
+                              bg={svc.iconBg}
+                              iconUrl={svc.iconKey === "custom" ? svc.logoUrl : null}
+                              size={42}
+                            />
+                            <Text style={styles.serviceName} numberOfLines={1}>
+                              {svc.name}
+                            </Text>
+                            <Text style={styles.serviceMeta} numberOfLines={1}>
+                              {svc.plans.length} {svc.plans.length === 1 ? "plan" : "plans"}
+                            </Text>
+                          </Pressable>
+                        ))}
+                        {shownPresets.map((p) => (
+                          <Pressable
+                            key={p.key}
+                            onPress={() => applyPreset(p.key)}
+                            accessibilityRole="button"
+                            style={({ pressed }) => [styles.service, pressed && { opacity: 0.5 }]}
+                          >
+                            <BrandIcon iconKey={p.key} name={p.name} bg={p.bg} size={42} />
+                            <Text style={styles.serviceName} numberOfLines={1}>
+                              {p.key === "generic" ? "Other" : p.name}
+                            </Text>
+                          </Pressable>
+                        ))}
+                        {webMatches.map((m) => (
+                          <Pressable
+                            key={m.domain}
+                            onPress={() => applyWebMatch(m)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${m.name}, ${m.domain}`}
+                            style={({ pressed }) => [styles.service, pressed && { opacity: 0.5 }]}
+                          >
+                            <BrandIcon iconKey="custom" name={m.name} bg="#FFFFFF" iconUrl={faviconUrl(m.domain)} size={42} />
+                            <Text style={styles.serviceName} numberOfLines={1}>
+                              {m.name}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    ) : null}
+                  </>
+                )}
               </View>
             ) : null}
 
@@ -547,9 +808,70 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
     symbol: { fontSize: 42, fontWeight: "600", letterSpacing: -1, color: COLORS.text },
     amount: { padding: 0, height: 54, fontSize: 42, fontWeight: "600", letterSpacing: -1, color: COLORS.text },
     servicePickerWrap: { marginBottom: 18, gap: 14 },
+    planNote: { marginTop: 4, fontSize: 12, color: COLORS.textSecondary, textAlign: "center" },
     services: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
-    service: { width: "25%", alignItems: "center", gap: 6, paddingHorizontal: 3 },
+    service: { width: "25%", alignItems: "center", gap: 4, paddingHorizontal: 3 },
     serviceName: { maxWidth: "100%", fontSize: 12, color: COLORS.textSecondary },
+    serviceMeta: { maxWidth: "100%", fontSize: 10, color: COLORS.textFaint },
+    tierPicker: {
+      borderRadius: 18,
+      padding: 14,
+      gap: 12,
+      backgroundColor: COLORS.pillBg,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    tierHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
+    backBtn: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: COLORS.surface,
+    },
+    tierTitle: { fontSize: 15, fontWeight: "600", color: COLORS.text },
+    tierSubtitle: { fontSize: 12, color: COLORS.textSecondary },
+    regionRow: { flexDirection: "row", gap: 6, paddingVertical: 2 },
+    regionPill: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 14,
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    regionPillActive: {
+      backgroundColor: COLORS.text,
+      borderColor: COLORS.text,
+    },
+    regionPillText: { fontSize: 11, fontWeight: "600", color: COLORS.textSecondary },
+    regionPillTextActive: { color: COLORS.surface },
+    tierList: { gap: 8 },
+    tierRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: 14,
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    tierName: { fontSize: 14, fontWeight: "600", color: COLORS.text },
+    popularBadge: {
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 6,
+      backgroundColor: isDark ? "rgba(52, 211, 153, 0.16)" : "rgba(16, 185, 129, 0.12)",
+    },
+    popularBadgeText: { fontSize: 10, fontWeight: "600", color: isDark ? "#34D399" : "#059669" },
+    tierFeatures: { fontSize: 11, color: COLORS.textSecondary },
+    tierPrice: { fontSize: 14, fontWeight: "700", color: COLORS.text },
+    tierHint: { fontSize: 10, color: COLORS.textFaint },
+    skipTierBtn: { alignItems: "center", paddingVertical: 4 },
+    skipTierText: { fontSize: 12, fontWeight: "500", color: COLORS.textSecondary },
     renew: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     renewText: { fontSize: 15, color: COLORS.text },
     remove: { paddingVertical: 14, alignItems: "center" },

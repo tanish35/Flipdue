@@ -1,0 +1,3064 @@
+{
+  "verifiedAt": "2026-12-28",
+  "services": [
+    {
+      "slug": "netflix",
+      "name": "Netflix",
+      "iconKey": "netflix",
+      "iconBg": "#141414",
+      "domain": "netflix.com",
+      "websiteUrl": "https://www.netflix.com",
+      "category": "Entertainment",
+      "description": "Movies, series, documentaries, and live events.",
+      "defaultCurrency": "USD",
+      "popularity": 100,
+      "aliases": ["movies", "tv", "streaming"],
+      "plans": [
+        {
+          "id": "mobile-in",
+          "name": "Mobile (India)",
+          "cycle": "monthly",
+          "features": "480p SD · 1 phone/tablet",
+          "prices": [
+            { "region": "IN", "currency": "INR", "amount": 149, "note": "India-only mobile tier" }
+          ]
+        },
+        {
+          "id": "basic-in",
+          "name": "Basic (India)",
+          "cycle": "monthly",
+          "features": "720p HD · 1 screen · all devices",
+          "prices": [
+            { "region": "IN", "currency": "INR", "amount": 199, "note": "India-only tier" }
+          ]
+        },
+        {
+          "id": "standard-ads",
+          "name": "Standard with Ads",
+          "cycle": "monthly",
+          "features": "1080p Full HD · 2 screens · ads",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 8.99 },
+            { "region": "GB", "currency": "GBP", "amount": 5.99 },
+            { "region": "EU", "currency": "EUR", "amount": 5.99, "note": "varies slightly by country" },
+            { "region": "CA", "currency": "CAD", "amount": 7.99, "note": "approx." },
+            { "region": "AU", "currency": "AUD", "amount": 9.99, "note": "approx." }
+          ]
+        },
+        {
+          "id": "standard",
+          "name": "Standard",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "1080p Full HD · 2 screens · ad-free",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 19.99 },
+            { "region": "IN", "currency": "INR", "amount": 499 },
+            { "region": "GB", "currency": "GBP", "amount": 12.99 },
+            { "region": "EU", "currency": "EUR", "amount": 13.99, "note": "varies slightly by country" },
+            { "region": "CA", "currency": "CAD", "amount": 16.49, "note": "approx." },
+            { "region": "AU", "currency": "AUD", "amount": 18.99 }
+          ]
+        },
+        {
+          "id": "premium",
+          "name": "Premium 4K",
+          "cycle": "monthly",
+          "features": "4K HDR · Spatial Audio · 4 screens",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 26.99 },
+            { "region": "IN", "currency": "INR", "amount": 649 },
+            { "region": "GB", "currency": "GBP", "amount": 18.99 },
+            { "region": "EU", "currency": "EUR", "amount": 19.99, "note": "varies slightly by country" },
+            { "region": "AU", "currency": "AUD", "amount": 28.99 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "spotify",
+      "name": "Spotify",
+      "iconKey": "spotify",
+      "iconBg": "#0F0F0F",
+      "domain": "spotify.com",
+      "websiteUrl": "https://www.spotify.com",
+      "category": "Entertainment",
+      "description": "Music, podcasts, and audiobooks streaming.",
+      "defaultCurrency": "USD",
+      "popularity": 99,
+      "aliases": ["music", "podcasts", "audio"],
+      "plans": [
+        {
+          "id": "individual",
+          "name": "Individual",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "1 account · ad-free · offline",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 12.99 },
+            { "region": "IN", "currency": "INR", "amount": 139, "note": "Standard tier" },
+            { "region": "GB", "currency": "GBP", "amount": 12.99 },
+            { "region": "EU", "currency": "EUR", "amount": 12.99 },
+            { "region": "CA", "currency": "CAD", "amount": 13.99 },
+            { "region": "AU", "currency": "AUD", "amount": 15.99 }
+          ]
+        },
+        {
+          "id": "duo",
+          "name": "Duo",
+          "cycle": "monthly",
+          "features": "2 accounts · same address",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 18.99 },
+            { "region": "GB", "currency": "GBP", "amount": 17.99 },
+            { "region": "EU", "currency": "EUR", "amount": 17.99 }
+          ]
+        },
+        {
+          "id": "family",
+          "name": "Family",
+          "cycle": "monthly",
+          "features": "Up to 6 accounts · parental controls",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 21.99 },
+            { "region": "GB", "currency": "GBP", "amount": 21.99 },
+            { "region": "EU", "currency": "EUR", "amount": 21.99 },
+            { "region": "CA", "currency": "CAD", "amount": 23.99 },
+            { "region": "AU", "currency": "AUD", "amount": 27.99 }
+          ]
+        },
+        {
+          "id": "student",
+          "name": "Student",
+          "cycle": "monthly",
+          "features": "1 verified student account",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 6.99 },
+            { "region": "IN", "currency": "INR", "amount": 72, "note": "approx." },
+            { "region": "GB", "currency": "GBP", "amount": 5.99 },
+            { "region": "EU", "currency": "EUR", "amount": 6.99 },
+            { "region": "CA", "currency": "CAD", "amount": 6.39 },
+            { "region": "AU", "currency": "AUD", "amount": 7.99 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "youtube-premium",
+      "name": "YouTube Premium",
+      "iconKey": "youtube",
+      "iconBg": "#FF0000",
+      "domain": "youtube.com",
+      "websiteUrl": "https://www.youtube.com/premium",
+      "category": "Entertainment",
+      "description": "Ad-free YouTube videos, background play, downloads & YouTube Music.",
+      "defaultCurrency": "USD",
+      "popularity": 98,
+      "aliases": ["youtube", "yt", "yt music", "video"],
+      "plans": [
+        {
+          "id": "lite-in",
+          "name": "Premium Lite (India)",
+          "cycle": "monthly",
+          "features": "Ad-free video · no YouTube Music",
+          "prices": [
+            { "region": "IN", "currency": "INR", "amount": 89 }
+          ]
+        },
+        {
+          "id": "individual",
+          "name": "Individual",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Ad-free · offline · YouTube Music",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 15.99, "note": "web direct price" },
+            { "region": "IN", "currency": "INR", "amount": 149 },
+            { "region": "GB", "currency": "GBP", "amount": 12.99, "note": "approx." },
+            { "region": "EU", "currency": "EUR", "amount": 15.99 }
+          ]
+        },
+        {
+          "id": "individual-yearly",
+          "name": "Individual (Annual)",
+          "cycle": "yearly",
+          "features": "12 months prepaid · ad-free + Music",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 159.99, "note": "annual prepaid" },
+            { "region": "IN", "currency": "INR", "amount": 1490, "note": "annual prepaid" }
+          ]
+        },
+        {
+          "id": "two-person-in",
+          "name": "Two-Person (India)",
+          "cycle": "monthly",
+          "features": "2 accounts · same household",
+          "prices": [
+            { "region": "IN", "currency": "INR", "amount": 219 }
+          ]
+        },
+        {
+          "id": "family",
+          "name": "Family",
+          "cycle": "monthly",
+          "features": "Up to 6 household accounts",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 26.99, "note": "web direct price" },
+            { "region": "IN", "currency": "INR", "amount": 299 },
+            { "region": "GB", "currency": "GBP", "amount": 19.99, "note": "approx." },
+            { "region": "EU", "currency": "EUR", "amount": 29.99 }
+          ]
+        },
+        {
+          "id": "student",
+          "name": "Student",
+          "cycle": "monthly",
+          "features": "SheerID verified student",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 8.99 },
+            { "region": "IN", "currency": "INR", "amount": 89 },
+            { "region": "GB", "currency": "GBP", "amount": 6.99, "note": "approx." },
+            { "region": "EU", "currency": "EUR", "amount": 8.99 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "chatgpt",
+      "name": "ChatGPT",
+      "iconKey": "chatgpt",
+      "iconBg": "#10A37F",
+      "domain": "openai.com",
+      "websiteUrl": "https://chatgpt.com/pricing",
+      "category": "AI",
+      "description": "OpenAI conversational assistant, Deep Research, image gen & coding.",
+      "defaultCurrency": "USD",
+      "popularity": 97,
+      "aliases": ["openai", "gpt", "ai", "llm"],
+      "plans": [
+        {
+          "id": "go",
+          "name": "Go",
+          "cycle": "monthly",
+          "features": "Expanded fast model & uploads",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 8.0 },
+            { "region": "IN", "currency": "INR", "amount": 399, "note": "localized tier" }
+          ]
+        },
+        {
+          "id": "plus",
+          "name": "Plus",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Flagship models · Deep Research · Projects",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 20.0 },
+            { "region": "IN", "currency": "INR", "amount": 1999, "note": "incl. 18% GST" }
+          ]
+        },
+        {
+          "id": "pro-100",
+          "name": "Pro (Standard)",
+          "cycle": "monthly",
+          "features": "High-capacity reasoning & coding",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 100.0 }
+          ]
+        },
+        {
+          "id": "pro-200",
+          "name": "Pro (Power)",
+          "cycle": "monthly",
+          "features": "Near-unlimited flagship & research",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 200.0 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "claude",
+      "name": "Claude",
+      "iconKey": "claude",
+      "iconBg": "#D97757",
+      "domain": "claude.ai",
+      "websiteUrl": "https://claude.ai/pricing",
+      "category": "AI",
+      "description": "Anthropic AI assistant for writing, research, Artifacts & Claude Code.",
+      "defaultCurrency": "USD",
+      "popularity": 96,
+      "aliases": ["anthropic", "claude code", "ai"],
+      "plans": [
+        {
+          "id": "pro-monthly",
+          "name": "Pro (Monthly)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "5x Free usage · Artifacts · Claude Code",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 20.0 },
+            { "region": "IN", "currency": "INR", "amount": 2399, "note": "web price incl. 18% GST (iOS ₹1,999)" }
+          ]
+        },
+        {
+          "id": "pro-yearly",
+          "name": "Pro (Annual)",
+          "cycle": "yearly",
+          "features": "Annual billing (~$16.67/mo)",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 200.0 }
+          ]
+        },
+        {
+          "id": "max",
+          "name": "Max",
+          "cycle": "monthly",
+          "features": "Multi-fold Pro capacity for heavy workflows",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 100.0 }
+          ]
+        },
+        {
+          "id": "ultra",
+          "name": "Ultra",
+          "cycle": "monthly",
+          "features": "Maximum engineering & agent capacity",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 200.0 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "amazon-prime",
+      "name": "Amazon Prime",
+      "iconKey": "prime",
+      "iconBg": "#00A8E1",
+      "domain": "amazon.com",
+      "websiteUrl": "https://www.amazon.com/prime",
+      "category": "Entertainment",
+      "description": "Fast shipping, Prime Video, Prime Music, and exclusive deals.",
+      "defaultCurrency": "USD",
+      "popularity": 95,
+      "aliases": ["prime", "prime video", "amazon"],
+      "plans": [
+        {
+          "id": "monthly",
+          "name": "Prime (Monthly)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Fast delivery · Prime Video · Music",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 14.99 },
+            { "region": "IN", "currency": "INR", "amount": 299 },
+            { "region": "GB", "currency": "GBP", "amount": 8.99 },
+            { "region": "EU", "currency": "EUR", "amount": 8.99, "note": "varies by country" }
+          ]
+        },
+        {
+          "id": "quarterly-in",
+          "name": "Prime (Quarterly)",
+          "cycle": "quarterly",
+          "features": "3 months of full Prime benefits",
+          "prices": [
+            { "region": "IN", "currency": "INR", "amount": 599 }
+          ]
+        },
+        {
+          "id": "yearly",
+          "name": "Prime (Annual)",
+          "cycle": "yearly",
+          "features": "Best value annual membership",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 139.0 },
+            { "region": "IN", "currency": "INR", "amount": 1499 },
+            { "region": "GB", "currency": "GBP", "amount": 95.0 },
+            { "region": "EU", "currency": "EUR", "amount": 89.9, "note": "varies by country" }
+          ]
+        },
+        {
+          "id": "student-monthly",
+          "name": "Student / Young Adult",
+          "cycle": "monthly",
+          "features": "50% off for eligible students",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 7.49 },
+            { "region": "GB", "currency": "GBP", "amount": 4.49 }
+          ]
+        },
+        {
+          "id": "student-yearly",
+          "name": "Student (Annual)",
+          "cycle": "yearly",
+          "features": "Annual discounted student plan",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 69.0 },
+            { "region": "GB", "currency": "GBP", "amount": 47.49 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "icloud-plus",
+      "name": "iCloud+",
+      "iconKey": "icloud",
+      "iconBg": "#3B82F6",
+      "domain": "icloud.com",
+      "websiteUrl": "https://www.apple.com/icloud/",
+      "category": "Cloud & Storage",
+      "description": "Apple cloud backup, Photos sync, Private Relay & Hide My Email.",
+      "defaultCurrency": "USD",
+      "popularity": 94,
+      "aliases": ["apple storage", "icloud", "apple cloud"],
+      "plans": [
+        {
+          "id": "50gb",
+          "name": "50 GB",
+          "cycle": "monthly",
+          "features": "50 GB · Private Relay · Hide My Email",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 0.99 },
+            { "region": "IN", "currency": "INR", "amount": 75 },
+            { "region": "GB", "currency": "GBP", "amount": 0.99 },
+            { "region": "EU", "currency": "EUR", "amount": 0.99 }
+          ]
+        },
+        {
+          "id": "200gb",
+          "name": "200 GB",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "200 GB · Family sharing (up to 5)",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 2.99 },
+            { "region": "IN", "currency": "INR", "amount": 219 },
+            { "region": "GB", "currency": "GBP", "amount": 2.99 },
+            { "region": "EU", "currency": "EUR", "amount": 2.99 }
+          ]
+        },
+        {
+          "id": "2tb",
+          "name": "2 TB",
+          "cycle": "monthly",
+          "features": "2 TB · Family sharing · HomeKit video",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 9.99 },
+            { "region": "IN", "currency": "INR", "amount": 749 },
+            { "region": "GB", "currency": "GBP", "amount": 8.99 },
+            { "region": "EU", "currency": "EUR", "amount": 9.99 }
+          ]
+        },
+        {
+          "id": "6tb",
+          "name": "6 TB",
+          "cycle": "monthly",
+          "features": "6 TB · Family sharing · HomeKit video",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 29.99 },
+            { "region": "IN", "currency": "INR", "amount": 2999 },
+            { "region": "GB", "currency": "GBP", "amount": 26.99 },
+            { "region": "EU", "currency": "EUR", "amount": 29.99 }
+          ]
+        },
+        {
+          "id": "12tb",
+          "name": "12 TB",
+          "cycle": "monthly",
+          "features": "12 TB · Family sharing · HomeKit video",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 59.99 },
+            { "region": "IN", "currency": "INR", "amount": 5900 },
+            { "region": "GB", "currency": "GBP", "amount": 54.99 },
+            { "region": "EU", "currency": "EUR", "amount": 59.99 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "google-one",
+      "name": "Google One",
+      "iconKey": "google-one",
+      "iconBg": "#FFFFFF",
+      "domain": "one.google.com",
+      "websiteUrl": "https://one.google.com/plans",
+      "category": "Cloud & Storage",
+      "description": "Cloud storage across Google Drive, Gmail, and Photos.",
+      "defaultCurrency": "USD",
+      "popularity": 93,
+      "aliases": ["google drive", "google photos", "storage"],
+      "plans": [
+        {
+          "id": "100gb-monthly",
+          "name": "Basic 100 GB",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "100 GB · Drive, Gmail & Photos",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 1.99 },
+            { "region": "IN", "currency": "INR", "amount": 130 },
+            { "region": "GB", "currency": "GBP", "amount": 1.79 },
+            { "region": "EU", "currency": "EUR", "amount": 1.99 }
+          ]
+        },
+        {
+          "id": "100gb-yearly",
+          "name": "Basic 100 GB (Annual)",
+          "cycle": "yearly",
+          "features": "100 GB · billed yearly",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 19.99 },
+            { "region": "IN", "currency": "INR", "amount": 1300 },
+            { "region": "GB", "currency": "GBP", "amount": 15.99 },
+            { "region": "EU", "currency": "EUR", "amount": 19.99 }
+          ]
+        },
+        {
+          "id": "200gb-monthly",
+          "name": "Standard 200 GB",
+          "cycle": "monthly",
+          "features": "200 GB · shareable with 5 people",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 2.99 },
+            { "region": "IN", "currency": "INR", "amount": 210 },
+            { "region": "GB", "currency": "GBP", "amount": 2.49 },
+            { "region": "EU", "currency": "EUR", "amount": 2.99 }
+          ]
+        },
+        {
+          "id": "2tb-monthly",
+          "name": "Premium 2 TB",
+          "cycle": "monthly",
+          "features": "2 TB · shareable with 5 people",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 9.99 },
+            { "region": "IN", "currency": "INR", "amount": 650 },
+            { "region": "GB", "currency": "GBP", "amount": 7.99 },
+            { "region": "EU", "currency": "EUR", "amount": 9.99 }
+          ]
+        },
+        {
+          "id": "2tb-yearly",
+          "name": "Premium 2 TB (Annual)",
+          "cycle": "yearly",
+          "features": "2 TB · billed yearly",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 99.99 },
+            { "region": "IN", "currency": "INR", "amount": 6500 },
+            { "region": "GB", "currency": "GBP", "amount": 79.99 },
+            { "region": "EU", "currency": "EUR", "amount": 99.99 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "google-ai",
+      "name": "Google AI (Gemini)",
+      "iconKey": "custom",
+      "iconBg": "#FFFFFF",
+      "domain": "gemini.google.com",
+      "websiteUrl": "https://one.google.com/about/google-ai-plans/",
+      "category": "AI",
+      "description": "Gemini AI plans bundled with Google One cloud storage.",
+      "defaultCurrency": "USD",
+      "popularity": 92,
+      "aliases": ["gemini", "gemini advanced", "google ai pro"],
+      "plans": [
+        {
+          "id": "plus",
+          "name": "AI Plus",
+          "cycle": "monthly",
+          "features": "Entry paid Gemini boost",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 4.99 }
+          ]
+        },
+        {
+          "id": "pro",
+          "name": "AI Pro",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Flagship Gemini · Docs/Gmail · Storage",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 19.99 }
+          ]
+        },
+        {
+          "id": "pro-yearly",
+          "name": "AI Pro (Annual)",
+          "cycle": "yearly",
+          "features": "Annual billing · Docs/Gmail · Storage",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 199.99 }
+          ]
+        },
+        {
+          "id": "ultra",
+          "name": "AI Ultra",
+          "cycle": "monthly",
+          "features": "Highest Gemini limits · 20 TB storage",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 100.0 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "apple-one",
+      "name": "Apple One",
+      "iconKey": "apple-one",
+      "iconBg": "#18181B",
+      "domain": "apple.com",
+      "websiteUrl": "https://www.apple.com/apple-one/",
+      "category": "Cloud & Storage",
+      "description": "Bundle of Apple Music, TV+, Arcade, and iCloud+ storage.",
+      "defaultCurrency": "USD",
+      "popularity": 91,
+      "aliases": ["apple bundle", "apple"],
+      "plans": [
+        {
+          "id": "individual",
+          "name": "Individual",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Music · TV+ · Arcade · 50 GB iCloud+",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 21.95 },
+            { "region": "IN", "currency": "INR", "amount": 195 },
+            { "region": "GB", "currency": "GBP", "amount": 18.95 },
+            { "region": "EU", "currency": "EUR", "amount": 19.95 }
+          ]
+        },
+        {
+          "id": "family",
+          "name": "Family",
+          "cycle": "monthly",
+          "features": "Share with 5 · 200 GB iCloud+",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 27.95 },
+            { "region": "IN", "currency": "INR", "amount": 365 },
+            { "region": "GB", "currency": "GBP", "amount": 24.95 },
+            { "region": "EU", "currency": "EUR", "amount": 25.95, "note": "varies by EU country" }
+          ]
+        },
+        {
+          "id": "premier",
+          "name": "Premier",
+          "cycle": "monthly",
+          "features": "Adds News+ · Fitness+ · 2 TB iCloud+",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 39.95 },
+            { "region": "GB", "currency": "GBP", "amount": 34.95 },
+            { "region": "EU", "currency": "EUR", "amount": 34.95, "note": "varies by EU country" }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "apple-music",
+      "name": "Apple Music",
+      "iconKey": "apple-music",
+      "iconBg": "#FA243C",
+      "domain": "music.apple.com",
+      "websiteUrl": "https://www.apple.com/apple-music/",
+      "category": "Entertainment",
+      "description": "Lossless & Spatial Audio music streaming.",
+      "defaultCurrency": "USD",
+      "popularity": 90,
+      "aliases": ["music", "apple"],
+      "plans": [
+        {
+          "id": "student",
+          "name": "Student",
+          "cycle": "monthly",
+          "features": "1 verified student account",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 6.99 },
+            { "region": "IN", "currency": "INR", "amount": 59 },
+            { "region": "GB", "currency": "GBP", "amount": 6.99 },
+            { "region": "EU", "currency": "EUR", "amount": 6.99 }
+          ]
+        },
+        {
+          "id": "individual",
+          "name": "Individual",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Lossless · Dolby Atmos · offline",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 11.99 },
+            { "region": "IN", "currency": "INR", "amount": 99 },
+            { "region": "GB", "currency": "GBP", "amount": 11.99 },
+            { "region": "EU", "currency": "EUR", "amount": 10.99 }
+          ]
+        },
+        {
+          "id": "family",
+          "name": "Family",
+          "cycle": "monthly",
+          "features": "Up to 6 family members",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 19.99 },
+            { "region": "IN", "currency": "INR", "amount": 149 },
+            { "region": "GB", "currency": "GBP", "amount": 19.99 },
+            { "region": "EU", "currency": "EUR", "amount": 16.99 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "apple-tv-plus",
+      "name": "Apple TV+",
+      "iconKey": "custom",
+      "iconBg": "#0A0A0A",
+      "domain": "tv.apple.com",
+      "websiteUrl": "https://tv.apple.com",
+      "category": "Entertainment",
+      "description": "Apple Originals series, films & sports in 4K HDR.",
+      "defaultCurrency": "USD",
+      "popularity": 84,
+      "aliases": ["apple tv", "tv+"],
+      "plans": [
+        {
+          "id": "monthly",
+          "name": "Monthly",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Ad-free 4K HDR · up to 6 people",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 14.99 },
+            { "region": "GB", "currency": "GBP", "amount": 9.99 },
+            { "region": "EU", "currency": "EUR", "amount": 9.99 }
+          ]
+        },
+        {
+          "id": "yearly",
+          "name": "Annual",
+          "cycle": "yearly",
+          "features": "Ad-free 4K HDR · annual discount",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 119.0 },
+            { "region": "GB", "currency": "GBP", "amount": 89.0 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "disney-plus",
+      "name": "Disney+",
+      "iconKey": "disney-plus",
+      "iconBg": "#0B1D51",
+      "domain": "disneyplus.com",
+      "websiteUrl": "https://www.disneyplus.com",
+      "category": "Entertainment",
+      "description": "Disney, Pixar, Marvel, Star Wars, and National Geographic.",
+      "defaultCurrency": "USD",
+      "popularity": 89,
+      "aliases": ["disney", "marvel", "star wars"],
+      "plans": [
+        {
+          "id": "basic-ads",
+          "name": "Standard with Ads",
+          "cycle": "monthly",
+          "features": "1080p HD · with ads",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 12.49 },
+            { "region": "GB", "currency": "GBP", "amount": 6.99 },
+            { "region": "EU", "currency": "EUR", "amount": 5.99, "note": "varies by country" }
+          ]
+        },
+        {
+          "id": "standard",
+          "name": "Standard (Ad-Free)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "1080p HD · ad-free · downloads",
+          "prices": [
+            { "region": "GB", "currency": "GBP", "amount": 11.99 },
+            { "region": "EU", "currency": "EUR", "amount": 9.99, "note": "varies by country" }
+          ]
+        },
+        {
+          "id": "premium",
+          "name": "Premium 4K",
+          "cycle": "monthly",
+          "features": "4K UHD · HDR · ad-free · 4 streams",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 21.49 },
+            { "region": "GB", "currency": "GBP", "amount": 15.99 },
+            { "region": "EU", "currency": "EUR", "amount": 13.99, "note": "varies by country" }
+          ]
+        },
+        {
+          "id": "premium-yearly",
+          "name": "Premium 4K (Annual)",
+          "cycle": "yearly",
+          "features": "12 months · 4K UHD · ad-free",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 214.99 },
+            { "region": "GB", "currency": "GBP", "amount": 159.9 }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "jiohotstar",
+      "name": "JioHotstar",
+      "iconKey": "custom",
+      "iconBg": "#0A1B4E",
+      "domain": "hotstar.com",
+      "websiteUrl": "https://www.hotstar.com",
+      "category": "Entertainment",
+      "description": "Live cricket, Bollywood, Hollywood, HBO & Disney content in India.",
+      "defaultCurrency": "INR",
+      "popularity": 88,
+      "aliases": ["hotstar", "jiocinema", "disney hotstar", "ipl"],
+      "plans": [
+        {
+          "id": "mobile-monthly",
+          "name": "Mobile (Monthly)",
+          "cycle": "monthly",
+          "features": "1 mobile device · ad-supported",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 79 }]
+        },
+        {
+          "id": "mobile-yearly",
+          "name": "Mobile (Annual)",
+          "cycle": "yearly",
+          "features": "1 mobile device · ad-supported",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 499 }]
+        },
+        {
+          "id": "super-yearly",
+          "name": "Super (Annual)",
+          "cycle": "yearly",
+          "features": "2 devices · all content · ads",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 1099 }]
+        },
+        {
+          "id": "premium-monthly",
+          "name": "Premium 4K (Monthly)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "4 devices · 4K · ad-free (excl. live)",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 299 }]
+        },
+        {
+          "id": "premium-yearly",
+          "name": "Premium 4K (Annual)",
+          "cycle": "yearly",
+          "features": "4 devices · 4K · ad-free (excl. live)",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 2199 }]
+        }
+      ]
+    },
+    {
+      "slug": "sonyliv",
+      "name": "SonyLIV",
+      "iconKey": "custom",
+      "iconBg": "#141414",
+      "domain": "sonyliv.com",
+      "websiteUrl": "https://www.sonyliv.com",
+      "category": "Entertainment",
+      "description": "Indian originals, live sports, WWE, and Sony TV shows.",
+      "defaultCurrency": "INR",
+      "popularity": 74,
+      "aliases": ["sony", "liv", "cricket"],
+      "plans": [
+        {
+          "id": "mobile-yearly",
+          "name": "Mobile Only (Annual)",
+          "cycle": "yearly",
+          "features": "720p HD · 1 mobile device",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 699 }]
+        },
+        {
+          "id": "premium-monthly",
+          "name": "LIV Premium (Monthly)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "4K UHD · all platforms · multi-device",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 399 }]
+        },
+        {
+          "id": "premium-yearly",
+          "name": "LIV Premium (Annual)",
+          "cycle": "yearly",
+          "features": "4K UHD · all platforms · best value",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 1499 }]
+        }
+      ]
+    },
+    {
+      "slug": "max",
+      "name": "Max",
+      "iconKey": "hbo-max",
+      "iconBg": "#002BE7",
+      "domain": "max.com",
+      "websiteUrl": "https://www.max.com",
+      "category": "Entertainment",
+      "description": "HBO, Warner Bros., DC, and Discovery streaming.",
+      "defaultCurrency": "USD",
+      "popularity": 85,
+      "aliases": ["hbo", "hbo max"],
+      "plans": [
+        {
+          "id": "basic-ads",
+          "name": "Basic with Ads",
+          "cycle": "monthly",
+          "features": "1080p HD · 2 streams · ads",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 10.99 },
+            { "region": "EU", "currency": "EUR", "amount": 5.99, "note": "varies by EU country" }
+          ]
+        },
+        {
+          "id": "standard",
+          "name": "Standard",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "1080p HD · 2 streams · 30 downloads",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 18.49 },
+            { "region": "EU", "currency": "EUR", "amount": 9.99, "note": "varies by EU country" }
+          ]
+        },
+        {
+          "id": "premium",
+          "name": "Premium 4K",
+          "cycle": "monthly",
+          "features": "4K UHD · Atmos · 4 streams",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 22.99 },
+            { "region": "EU", "currency": "EUR", "amount": 13.99, "note": "varies by EU country" }
+          ]
+        },
+        {
+          "id": "standard-yearly",
+          "name": "Standard (Annual)",
+          "cycle": "yearly",
+          "features": "1080p HD · annual discount",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 184.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "hulu",
+      "name": "Hulu",
+      "iconKey": "hulu",
+      "iconBg": "#040405",
+      "domain": "hulu.com",
+      "websiteUrl": "https://www.hulu.com",
+      "category": "Entertainment",
+      "description": "US TV shows, FX originals, and live TV bundles.",
+      "defaultCurrency": "USD",
+      "popularity": 80,
+      "aliases": ["disney bundle"],
+      "plans": [
+        {
+          "id": "with-ads",
+          "name": "Hulu (With Ads)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Streaming library · ads",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 9.99, "note": "US only" }]
+        },
+        {
+          "id": "no-ads",
+          "name": "Hulu (Ad-Free)",
+          "cycle": "monthly",
+          "features": "Streaming library · ad-free",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 18.99, "note": "US only" }]
+        },
+        {
+          "id": "bundle-disney-ads",
+          "name": "Disney+ & Hulu (Ads)",
+          "cycle": "monthly",
+          "features": "Both apps · ad-supported",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 12.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "crunchyroll",
+      "name": "Crunchyroll",
+      "iconKey": "crunchyroll",
+      "iconBg": "#F47521",
+      "domain": "crunchyroll.com",
+      "websiteUrl": "https://www.crunchyroll.com",
+      "category": "Entertainment",
+      "description": "Ad-free anime simulcasts, offline viewing & Game Vault.",
+      "defaultCurrency": "USD",
+      "popularity": 82,
+      "aliases": ["anime"],
+      "plans": [
+        {
+          "id": "fan",
+          "name": "Fan",
+          "cycle": "monthly",
+          "features": "1 device · ad-free · offline",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 9.99 }]
+        },
+        {
+          "id": "mega-fan",
+          "name": "Mega Fan",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "4 devices · offline · Game Vault",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 13.99 }]
+        },
+        {
+          "id": "ultimate-fan",
+          "name": "Ultimate Fan",
+          "cycle": "monthly",
+          "features": "6 devices · manga · perks",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 17.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "paramount-plus",
+      "name": "Paramount+",
+      "iconKey": "custom",
+      "iconBg": "#0064FF",
+      "domain": "paramountplus.com",
+      "websiteUrl": "https://www.paramountplus.com",
+      "category": "Entertainment",
+      "description": "CBS, Paramount movies, live sports, and Showtime.",
+      "defaultCurrency": "USD",
+      "popularity": 72,
+      "aliases": ["paramount", "showtime"],
+      "plans": [
+        {
+          "id": "essential",
+          "name": "Essential (Ads)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Limited ads · CBS feeds",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 7.99 }]
+        },
+        {
+          "id": "showtime",
+          "name": "With Showtime",
+          "cycle": "monthly",
+          "features": "Ad-free on-demand + Showtime",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 12.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "peacock",
+      "name": "Peacock",
+      "iconKey": "custom",
+      "iconBg": "#000000",
+      "domain": "peacocktv.com",
+      "websiteUrl": "https://www.peacocktv.com",
+      "category": "Entertainment",
+      "description": "NBC, Universal movies, Premier League & live sports.",
+      "defaultCurrency": "USD",
+      "popularity": 70,
+      "aliases": ["nbc"],
+      "plans": [
+        {
+          "id": "premium",
+          "name": "Premium (Ads)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Movies, TV & live sports with ads",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 13.0 }]
+        },
+        {
+          "id": "premium-plus",
+          "name": "Premium Plus",
+          "cycle": "monthly",
+          "features": "Ad-free + local NBC live",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 20.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "twitch",
+      "name": "Twitch",
+      "iconKey": "twitch",
+      "iconBg": "#9146FF",
+      "domain": "twitch.tv",
+      "websiteUrl": "https://www.twitch.tv/turbo",
+      "category": "Entertainment",
+      "description": "Live game streaming with site-wide ad-free Turbo.",
+      "defaultCurrency": "USD",
+      "popularity": 76,
+      "aliases": ["twitch turbo", "streaming"],
+      "plans": [
+        {
+          "id": "sub-tier1",
+          "name": "Channel Sub (Tier 1)",
+          "cycle": "monthly",
+          "features": "Support 1 creator · emotes",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 5.99, "note": "web price" }]
+        },
+        {
+          "id": "turbo",
+          "name": "Twitch Turbo",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Site-wide ad-free · extended VODs",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 11.99, "note": "web price" }]
+        }
+      ]
+    },
+    {
+      "slug": "audible",
+      "name": "Audible",
+      "iconKey": "audible",
+      "iconBg": "#F8991D",
+      "domain": "audible.com",
+      "websiteUrl": "https://www.audible.com",
+      "category": "Entertainment",
+      "description": "Audiobooks, podcasts, and Audible Originals.",
+      "defaultCurrency": "USD",
+      "popularity": 79,
+      "aliases": ["audiobooks", "amazon books"],
+      "plans": [
+        {
+          "id": "plus",
+          "name": "Audible Plus",
+          "cycle": "monthly",
+          "features": "Unlimited Plus Catalog listening",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 7.95 }]
+        },
+        {
+          "id": "premium-plus",
+          "name": "Premium Plus",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "1 credit/mo + Plus Catalog",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 14.95 }]
+        },
+        {
+          "id": "premium-plus-annual",
+          "name": "Premium Plus (Annual 12)",
+          "cycle": "yearly",
+          "features": "12 credits upfront + Plus Catalog",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 149.5 }]
+        }
+      ]
+    },
+    {
+      "slug": "discord",
+      "name": "Discord Nitro",
+      "iconKey": "discord",
+      "iconBg": "#5865F2",
+      "domain": "discord.com",
+      "websiteUrl": "https://discord.com/nitro",
+      "category": "Entertainment",
+      "description": "Custom emoji, HD streaming, large uploads & server boosts.",
+      "defaultCurrency": "USD",
+      "popularity": 87,
+      "aliases": ["nitro", "discord"],
+      "plans": [
+        {
+          "id": "basic-monthly",
+          "name": "Nitro Basic",
+          "cycle": "monthly",
+          "features": "Custom emoji · 50 MB uploads",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 2.99 }]
+        },
+        {
+          "id": "basic-yearly",
+          "name": "Nitro Basic (Annual)",
+          "cycle": "yearly",
+          "features": "Custom emoji · 50 MB uploads",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 29.99 }]
+        },
+        {
+          "id": "nitro-monthly",
+          "name": "Nitro",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "1 GB uploads · HD streams · 2 Boosts",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 9.99 }]
+        },
+        {
+          "id": "nitro-yearly",
+          "name": "Nitro (Annual)",
+          "cycle": "yearly",
+          "features": "Save ~16% · 2 Server Boosts",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 99.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "perplexity",
+      "name": "Perplexity",
+      "iconKey": "perplexity",
+      "iconBg": "#1F2937",
+      "domain": "perplexity.ai",
+      "websiteUrl": "https://www.perplexity.ai/pro",
+      "category": "AI",
+      "description": "AI answer engine with citations, multi-model & Deep Research.",
+      "defaultCurrency": "USD",
+      "popularity": 86,
+      "aliases": ["ai search"],
+      "plans": [
+        {
+          "id": "pro-monthly",
+          "name": "Pro",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Unlimited Pro searches · frontier models",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 20.0 }]
+        },
+        {
+          "id": "pro-yearly",
+          "name": "Pro (Annual)",
+          "cycle": "yearly",
+          "features": "Save 2 months on Pro",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 200.0 }]
+        },
+        {
+          "id": "max",
+          "name": "Max",
+          "cycle": "monthly",
+          "features": "Multi-model orchestration & agent credits",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 200.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "cursor",
+      "name": "Cursor",
+      "iconKey": "cursor",
+      "iconBg": "#111111",
+      "domain": "cursor.com",
+      "websiteUrl": "https://www.cursor.com/pricing",
+      "category": "AI",
+      "description": "AI-first code editor with autocomplete & agent workflows.",
+      "defaultCurrency": "USD",
+      "popularity": 88,
+      "aliases": ["ide", "coding ai"],
+      "plans": [
+        {
+          "id": "pro",
+          "name": "Pro",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Agent · tab autocomplete · credit pool",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 20.0 }]
+        },
+        {
+          "id": "ultra",
+          "name": "Ultra / High Usage",
+          "cycle": "monthly",
+          "features": "Expanded model credits for heavy coding",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 200.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "midjourney",
+      "name": "Midjourney",
+      "iconKey": "midjourney",
+      "iconBg": "#0F172A",
+      "domain": "midjourney.com",
+      "websiteUrl": "https://docs.midjourney.com/docs/plans",
+      "category": "AI",
+      "description": "AI image generation with Fast GPU & Relax modes.",
+      "defaultCurrency": "USD",
+      "popularity": 83,
+      "aliases": ["image ai", "art"],
+      "plans": [
+        {
+          "id": "basic",
+          "name": "Basic",
+          "cycle": "monthly",
+          "features": "~3.3h Fast GPU (~200 images)",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 10.0 }]
+        },
+        {
+          "id": "standard",
+          "name": "Standard",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "15h Fast GPU + unlimited Relax",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 30.0 }]
+        },
+        {
+          "id": "pro",
+          "name": "Pro",
+          "cycle": "monthly",
+          "features": "30h Fast GPU + Stealth Mode",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 60.0 }]
+        },
+        {
+          "id": "mega",
+          "name": "Mega",
+          "cycle": "monthly",
+          "features": "60h Fast GPU + Stealth Mode",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 120.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "github-copilot",
+      "name": "GitHub Copilot",
+      "iconKey": "github",
+      "iconBg": "#18181B",
+      "domain": "github.com",
+      "websiteUrl": "https://github.com/features/copilot/plans",
+      "category": "Developer Tools",
+      "description": "AI pair programmer inside VS Code, JetBrains, Xcode & CLI.",
+      "defaultCurrency": "USD",
+      "popularity": 86,
+      "aliases": ["copilot", "ai coding"],
+      "plans": [
+        {
+          "id": "pro",
+          "name": "Pro (Individual)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Unlimited completions & chat",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 10.0 }]
+        },
+        {
+          "id": "business",
+          "name": "Business",
+          "cycle": "monthly",
+          "features": "Per seat · org policy controls",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 19.0 }]
+        },
+        {
+          "id": "enterprise",
+          "name": "Enterprise",
+          "cycle": "monthly",
+          "features": "Per seat · codebase indexing",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 39.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "github",
+      "name": "GitHub",
+      "iconKey": "github",
+      "iconBg": "#18181B",
+      "domain": "github.com",
+      "websiteUrl": "https://github.com/pricing",
+      "category": "Developer Tools",
+      "description": "Code hosting, Actions CI/CD, and Packages.",
+      "defaultCurrency": "USD",
+      "popularity": 85,
+      "aliases": ["git", "repos"],
+      "plans": [
+        {
+          "id": "pro",
+          "name": "Pro",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "3,000 Actions min · 2 GB Packages",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 4.0 }]
+        },
+        {
+          "id": "team",
+          "name": "Team",
+          "cycle": "monthly",
+          "features": "Per user · code owners · draft PRs",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 4.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "vercel",
+      "name": "Vercel",
+      "iconKey": "vercel",
+      "iconBg": "#000000",
+      "domain": "vercel.com",
+      "websiteUrl": "https://vercel.com/pricing",
+      "category": "Developer Tools",
+      "description": "Frontend cloud, Next.js hosting & serverless edge platform.",
+      "defaultCurrency": "USD",
+      "popularity": 81,
+      "aliases": ["hosting", "nextjs"],
+      "plans": [
+        {
+          "id": "pro",
+          "name": "Pro (per seat)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Includes $20/mo usage credit",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 20.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "cloudflare",
+      "name": "Cloudflare",
+      "iconKey": "cloudflare",
+      "iconBg": "#F38020",
+      "domain": "cloudflare.com",
+      "websiteUrl": "https://www.cloudflare.com/plans/",
+      "category": "Developer Tools",
+      "description": "DNS, WAF, CDN, Workers & edge hosting.",
+      "defaultCurrency": "USD",
+      "popularity": 84,
+      "aliases": ["workers", "cdn", "dns"],
+      "plans": [
+        {
+          "id": "workers-paid",
+          "name": "Workers Paid",
+          "cycle": "monthly",
+          "features": "10M requests/mo · D1 · Queues",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 5.0 }]
+        },
+        {
+          "id": "pro",
+          "name": "Pro Zone",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "WAF rules · image opt · DDoS",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 20.0 }]
+        },
+        {
+          "id": "business",
+          "name": "Business Zone",
+          "cycle": "monthly",
+          "features": "100% uptime SLA · custom SSL",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 250.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "supabase",
+      "name": "Supabase",
+      "iconKey": "supabase",
+      "iconBg": "#1C1C1C",
+      "domain": "supabase.com",
+      "websiteUrl": "https://supabase.com/pricing",
+      "category": "Developer Tools",
+      "description": "Managed Postgres, Auth, Storage & Edge Functions.",
+      "defaultCurrency": "USD",
+      "popularity": 79,
+      "aliases": ["postgres", "database", "baas"],
+      "plans": [
+        {
+          "id": "pro",
+          "name": "Pro",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "100K MAU · 8 GB DB · $10 compute credit",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 25.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "netlify",
+      "name": "Netlify",
+      "iconKey": "netlify",
+      "iconBg": "#00C7B7",
+      "domain": "netlify.com",
+      "websiteUrl": "https://www.netlify.com/pricing/",
+      "category": "Developer Tools",
+      "description": "Web hosting, preview deploys & serverless functions.",
+      "defaultCurrency": "USD",
+      "popularity": 73,
+      "aliases": ["hosting", "jamstack"],
+      "plans": [
+        {
+          "id": "pro",
+          "name": "Pro",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "3,000 credits · unlimited members",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 20.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "digitalocean",
+      "name": "DigitalOcean",
+      "iconKey": "digitalocean",
+      "iconBg": "#0080FF",
+      "domain": "digitalocean.com",
+      "websiteUrl": "https://www.digitalocean.com/pricing",
+      "category": "Developer Tools",
+      "description": "Cloud Droplets, App Platform & managed databases.",
+      "defaultCurrency": "USD",
+      "popularity": 74,
+      "aliases": ["vps", "droplet", "server"],
+      "plans": [
+        {
+          "id": "droplet-4",
+          "name": "Basic Droplet (512 MB)",
+          "cycle": "monthly",
+          "features": "1 vCPU · 512 MiB RAM · 10 GB SSD",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 4.0 }]
+        },
+        {
+          "id": "droplet-6",
+          "name": "Basic Droplet (1 GB)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "1 vCPU · 1 GiB RAM · 25 GB SSD",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 6.0 }]
+        },
+        {
+          "id": "droplet-12",
+          "name": "Basic Droplet (2 GB)",
+          "cycle": "monthly",
+          "features": "1 vCPU · 2 GiB RAM · 50 GB SSD",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 12.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "dropbox",
+      "name": "Dropbox",
+      "iconKey": "dropbox",
+      "iconBg": "#0061FF",
+      "domain": "dropbox.com",
+      "websiteUrl": "https://www.dropbox.com/plans",
+      "category": "Cloud & Storage",
+      "description": "Cloud file sync, backup & sharing.",
+      "defaultCurrency": "USD",
+      "popularity": 78,
+      "aliases": ["cloud", "files"],
+      "plans": [
+        {
+          "id": "plus",
+          "name": "Plus (2 TB)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "1 user · 2 TB encrypted storage",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 9.99, "note": "annual billing rate" },
+            { "region": "GB", "currency": "GBP", "amount": 9.99 },
+            { "region": "EU", "currency": "EUR", "amount": 9.99, "note": "annual billing (€11.99 monthly)" }
+          ]
+        },
+        {
+          "id": "essentials",
+          "name": "Essentials (3 TB)",
+          "cycle": "monthly",
+          "features": "1 user · 3 TB · PDF & eSign tools",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 16.58, "note": "approx. annual rate" }]
+        }
+      ]
+    },
+    {
+      "slug": "microsoft-365",
+      "name": "Microsoft 365",
+      "iconKey": "microsoft-365",
+      "iconBg": "#D83B01",
+      "domain": "microsoft.com",
+      "websiteUrl": "https://www.microsoft.com/microsoft-365/buy/compare-all-microsoft-365-products",
+      "category": "Productivity",
+      "description": "Word, Excel, PowerPoint, OneDrive 1 TB & Copilot.",
+      "defaultCurrency": "USD",
+      "popularity": 88,
+      "aliases": ["office 365", "onedrive", "word", "excel"],
+      "plans": [
+        {
+          "id": "personal-monthly",
+          "name": "Personal (Monthly)",
+          "cycle": "monthly",
+          "features": "1 user · 1 TB OneDrive · Office apps",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 9.99 }]
+        },
+        {
+          "id": "personal-yearly",
+          "name": "Personal (Annual)",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "1 user · 1 TB OneDrive · Copilot",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 99.99 },
+            { "region": "IN", "currency": "INR", "amount": 6899 },
+            { "region": "GB", "currency": "GBP", "amount": 84.99 },
+            { "region": "EU", "currency": "EUR", "amount": 69.0, "note": "varies by country" }
+          ]
+        },
+        {
+          "id": "family-yearly",
+          "name": "Family (Annual)",
+          "cycle": "yearly",
+          "features": "Up to 6 users · OneDrive + Copilot",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 129.99 },
+            { "region": "IN", "currency": "INR", "amount": 8199 },
+            { "region": "GB", "currency": "GBP", "amount": 104.99 },
+            { "region": "EU", "currency": "EUR", "amount": 99.0, "note": "varies by country" }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "adobe-cc",
+      "name": "Adobe Creative Cloud",
+      "iconKey": "adobe",
+      "iconBg": "#FF0000",
+      "domain": "adobe.com",
+      "websiteUrl": "https://www.adobe.com/creativecloud/plans.html",
+      "category": "Design",
+      "description": "Photoshop, Illustrator, Premiere Pro, Lightroom & Firefly AI.",
+      "defaultCurrency": "USD",
+      "popularity": 87,
+      "aliases": ["adobe", "photoshop", "lightroom", "premiere"],
+      "plans": [
+        {
+          "id": "photography",
+          "name": "Photography Plan",
+          "cycle": "monthly",
+          "features": "Photoshop + Lightroom",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 19.99 }]
+        },
+        {
+          "id": "single-app",
+          "name": "Single App",
+          "cycle": "monthly",
+          "features": "1 app (e.g. Photoshop or Illustrator)",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 22.99, "note": "annual plan billed monthly" }]
+        },
+        {
+          "id": "standard",
+          "name": "CC Standard",
+          "cycle": "monthly",
+          "features": "Multi-app Creative Cloud bundle",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 54.99 }]
+        },
+        {
+          "id": "all-apps-pro",
+          "name": "CC Pro (All Apps)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "20+ apps + Firefly AI credits",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 69.99, "note": "annual plan billed monthly" }]
+        }
+      ]
+    },
+    {
+      "slug": "canva",
+      "name": "Canva",
+      "iconKey": "canva",
+      "iconBg": "#00C4CC",
+      "domain": "canva.com",
+      "websiteUrl": "https://www.canva.com/pricing/",
+      "category": "Design",
+      "description": "Graphic design, presentations, Magic Studio AI & Brand Kits.",
+      "defaultCurrency": "USD",
+      "popularity": 89,
+      "aliases": ["design", "templates"],
+      "plans": [
+        {
+          "id": "pro-lite-in",
+          "name": "Pro Lite (India)",
+          "cycle": "monthly",
+          "features": "Entry paid Canva plan",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 199 }]
+        },
+        {
+          "id": "pro-monthly",
+          "name": "Pro (Monthly)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Magic Studio · Brand Kits · BG remover",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 18.0 },
+            { "region": "IN", "currency": "INR", "amount": 500 }
+          ]
+        },
+        {
+          "id": "pro-yearly",
+          "name": "Pro (Annual)",
+          "cycle": "yearly",
+          "features": "Save vs monthly · single user",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 144.0, "note": "approx. $12–$15/mo" },
+            { "region": "IN", "currency": "INR", "amount": 4000 }
+          ]
+        },
+        {
+          "id": "teams",
+          "name": "Business / Teams",
+          "cycle": "monthly",
+          "features": "Per user · shared Brand Kit",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 25.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "figma",
+      "name": "Figma",
+      "iconKey": "figma",
+      "iconBg": "#1E1E1E",
+      "domain": "figma.com",
+      "websiteUrl": "https://www.figma.com/pricing/",
+      "category": "Design",
+      "description": "Collaborative UI/UX design, prototyping & Dev Mode.",
+      "defaultCurrency": "USD",
+      "popularity": 85,
+      "aliases": ["ui", "ux", "design"],
+      "plans": [
+        {
+          "id": "dev-seat",
+          "name": "Professional (Dev Seat)",
+          "cycle": "monthly",
+          "features": "Dev Mode inspect & handoff",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 12.0, "note": "billed annually" }]
+        },
+        {
+          "id": "pro-full",
+          "name": "Professional (Full Seat)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Unlimited files · libraries · AI",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 16.0, "note": "billed annually ($20 monthly)" }]
+        },
+        {
+          "id": "org",
+          "name": "Organization",
+          "cycle": "monthly",
+          "features": "Per Full seat · org design systems",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 55.0, "note": "billed annually" }]
+        }
+      ]
+    },
+    {
+      "slug": "notion",
+      "name": "Notion",
+      "iconKey": "notion",
+      "iconBg": "#FFFFFF",
+      "domain": "notion.so",
+      "websiteUrl": "https://www.notion.so/pricing",
+      "category": "Productivity",
+      "description": "Connected workspace for notes, docs, wikis & projects.",
+      "defaultCurrency": "USD",
+      "popularity": 88,
+      "aliases": ["notes", "wiki", "docs"],
+      "plans": [
+        {
+          "id": "plus",
+          "name": "Plus",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Unlimited blocks & file uploads",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 10.0, "note": "billed annually ($12 monthly)" }]
+        },
+        {
+          "id": "business",
+          "name": "Business",
+          "cycle": "monthly",
+          "features": "SAML SSO · private teamspaces · AI",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 20.0, "note": "billed annually ($24 monthly)" }]
+        }
+      ]
+    },
+    {
+      "slug": "linear",
+      "name": "Linear",
+      "iconKey": "linear",
+      "iconBg": "#5E6AD2",
+      "domain": "linear.app",
+      "websiteUrl": "https://linear.app/pricing",
+      "category": "Productivity",
+      "description": "Fast issue tracking and roadmap tool for product teams.",
+      "defaultCurrency": "USD",
+      "popularity": 77,
+      "aliases": ["issues", "tasks", "project management"],
+      "plans": [
+        {
+          "id": "basic",
+          "name": "Basic",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Unlimited issues · up to 5 teams",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 10.0, "note": "billed annually" }]
+        },
+        {
+          "id": "business",
+          "name": "Business",
+          "cycle": "monthly",
+          "features": "Unlimited teams · triage · guests",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 16.0, "note": "billed annually" }]
+        }
+      ]
+    },
+    {
+      "slug": "slack",
+      "name": "Slack",
+      "iconKey": "slack",
+      "iconBg": "#4A154B",
+      "domain": "slack.com",
+      "websiteUrl": "https://slack.com/pricing",
+      "category": "Productivity",
+      "description": "Team messaging, huddles & app integrations.",
+      "defaultCurrency": "USD",
+      "popularity": 78,
+      "aliases": ["chat", "messaging"],
+      "plans": [
+        {
+          "id": "pro",
+          "name": "Pro",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Full history · unlimited apps · huddles",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 8.75, "note": "$7.25 billed annually" }]
+        },
+        {
+          "id": "business-plus",
+          "name": "Business+",
+          "cycle": "monthly",
+          "features": "SAML SSO · data exports",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 18.0, "note": "$15 billed annually" }]
+        }
+      ]
+    },
+    {
+      "slug": "obsidian",
+      "name": "Obsidian Sync",
+      "iconKey": "obsidian",
+      "iconBg": "#7C3AED",
+      "domain": "obsidian.md",
+      "websiteUrl": "https://obsidian.md/pricing",
+      "category": "Productivity",
+      "description": "End-to-end encrypted cross-device sync for Obsidian vaults.",
+      "defaultCurrency": "USD",
+      "popularity": 78,
+      "aliases": ["notes", "markdown", "pkm"],
+      "plans": [
+        {
+          "id": "sync-standard",
+          "name": "Sync Standard",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "1 vault · 1 GB · 1 mo history",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 5.0, "note": "$4 billed annually" }]
+        },
+        {
+          "id": "sync-plus",
+          "name": "Sync Plus",
+          "cycle": "monthly",
+          "features": "10 vaults · 10 GB · 1 yr history",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 8.0, "note": "billed annually" }]
+        }
+      ]
+    },
+    {
+      "slug": "raycast",
+      "name": "Raycast",
+      "iconKey": "raycast",
+      "iconBg": "#FF6363",
+      "domain": "raycast.com",
+      "websiteUrl": "https://www.raycast.com/pricing",
+      "category": "Productivity",
+      "description": "Blazingly fast macOS launcher with Cloud Sync & AI.",
+      "defaultCurrency": "USD",
+      "popularity": 76,
+      "aliases": ["launcher", "mac"],
+      "plans": [
+        {
+          "id": "pro-monthly",
+          "name": "Pro",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Cloud Sync · 500 AI credits/mo",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 10.0, "note": "$96/yr annual" }]
+        },
+        {
+          "id": "plus",
+          "name": "Plus",
+          "cycle": "monthly",
+          "features": "3,000 AI credits/mo · themes",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 20.0, "note": "$192/yr annual" }]
+        },
+        {
+          "id": "max",
+          "name": "Max",
+          "cycle": "monthly",
+          "features": "7,500 AI credits/mo",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 50.0, "note": "$480/yr annual" }]
+        }
+      ]
+    },
+    {
+      "slug": "1password",
+      "name": "1Password",
+      "iconKey": "1password",
+      "iconBg": "#1A8CFF",
+      "domain": "1password.com",
+      "websiteUrl": "https://1password.com/pricing",
+      "category": "Utilities",
+      "description": "Password manager, passkeys & Watchtower breach alerts.",
+      "defaultCurrency": "USD",
+      "popularity": 83,
+      "aliases": ["passwords", "security"],
+      "plans": [
+        {
+          "id": "individual",
+          "name": "Individual",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "1 user · unlimited devices",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 2.99, "note": "billed annually" }]
+        },
+        {
+          "id": "families",
+          "name": "Families",
+          "cycle": "monthly",
+          "features": "Up to 5 family members",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 4.49, "note": "billed annually" }]
+        },
+        {
+          "id": "teams",
+          "name": "Teams Starter Pack",
+          "cycle": "monthly",
+          "features": "Flat rate · up to 10+ users",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 24.95 }]
+        }
+      ]
+    },
+    {
+      "slug": "bitwarden",
+      "name": "Bitwarden",
+      "iconKey": "custom",
+      "iconBg": "#175DDC",
+      "domain": "bitwarden.com",
+      "websiteUrl": "https://bitwarden.com/pricing/",
+      "category": "Utilities",
+      "description": "Open-source password manager with hardware 2FA & vault health.",
+      "defaultCurrency": "USD",
+      "popularity": 75,
+      "aliases": ["passwords", "security"],
+      "plans": [
+        {
+          "id": "premium",
+          "name": "Premium (Annual)",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "YubiKey 2FA · 5 GB encrypted storage",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 19.8 }]
+        },
+        {
+          "id": "families",
+          "name": "Families (Annual)",
+          "cycle": "yearly",
+          "features": "Up to 6 users · shared vaults",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 47.88 }]
+        }
+      ]
+    },
+    {
+      "slug": "zoom",
+      "name": "Zoom Workplace",
+      "iconKey": "zoom",
+      "iconBg": "#2D8CFF",
+      "domain": "zoom.us",
+      "websiteUrl": "https://zoom.us/pricing",
+      "category": "Productivity",
+      "description": "Video meetings, AI Companion & cloud recording.",
+      "defaultCurrency": "USD",
+      "popularity": 77,
+      "aliases": ["meetings", "video call"],
+      "plans": [
+        {
+          "id": "pro-monthly",
+          "name": "Pro",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Up to 100 participants · 30h calls",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 16.99 }]
+        },
+        {
+          "id": "pro-yearly",
+          "name": "Pro (Annual)",
+          "cycle": "yearly",
+          "features": "Save ~16% · 1 license",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 169.92 }]
+        },
+        {
+          "id": "business",
+          "name": "Business",
+          "cycle": "monthly",
+          "features": "Up to 300 participants per seat",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 21.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "loom",
+      "name": "Loom",
+      "iconKey": "loom",
+      "iconBg": "#625DF5",
+      "domain": "loom.com",
+      "websiteUrl": "https://www.loom.com/pricing",
+      "category": "Productivity",
+      "description": "Async screen & camera video messaging.",
+      "defaultCurrency": "USD",
+      "popularity": 68,
+      "aliases": ["screen recording", "video"],
+      "plans": [
+        {
+          "id": "business",
+          "name": "Business",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Unlimited videos · 4K recording",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 18.0, "note": "$15 billed annually" }]
+        },
+        {
+          "id": "business-ai",
+          "name": "Business + AI",
+          "cycle": "monthly",
+          "features": "Auto filler removal & AI recaps",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 24.0, "note": "$20 billed annually" }]
+        }
+      ]
+    },
+    {
+      "slug": "grammarly",
+      "name": "Grammarly",
+      "iconKey": "custom",
+      "iconBg": "#15C39A",
+      "domain": "grammarly.com",
+      "websiteUrl": "https://www.grammarly.com/plans",
+      "category": "Productivity",
+      "description": "AI writing assistant, tone rewrites & plagiarism check.",
+      "defaultCurrency": "USD",
+      "popularity": 76,
+      "aliases": ["writing", "spelling"],
+      "plans": [
+        {
+          "id": "pro-monthly",
+          "name": "Pro (Monthly)",
+          "cycle": "monthly",
+          "features": "Full rewrites · 2,000 AI prompts",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 30.0 }]
+        },
+        {
+          "id": "pro-yearly",
+          "name": "Pro (Annual)",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "Save 60% vs monthly billing",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 144.0 },
+            { "region": "IN", "currency": "INR", "amount": 4704, "note": "approx. ₹392/mo billed yearly" }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "setapp",
+      "name": "Setapp",
+      "iconKey": "custom",
+      "iconBg": "#1A1D24",
+      "domain": "setapp.com",
+      "websiteUrl": "https://setapp.com/pricing",
+      "category": "Utilities",
+      "description": "Subscription bundle of 240+ curated Mac & iOS apps.",
+      "defaultCurrency": "USD",
+      "popularity": 69,
+      "aliases": ["mac apps", "bundle"],
+      "plans": [
+        {
+          "id": "standard",
+          "name": "Mac + iOS",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "1 Mac + iOS companion apps",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 14.99 }]
+        },
+        {
+          "id": "power-user",
+          "name": "Power User",
+          "cycle": "monthly",
+          "features": "Up to 4 Macs + 4 iOS + AI credits",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 22.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "proton-unlimited",
+      "name": "Proton Unlimited",
+      "iconKey": "custom",
+      "iconBg": "#6D4AFF",
+      "domain": "proton.me",
+      "websiteUrl": "https://proton.me/mail/pricing",
+      "category": "Utilities",
+      "description": "Encrypted Mail, VPN Plus, Pass, Calendar & 500 GB Drive.",
+      "defaultCurrency": "USD",
+      "popularity": 79,
+      "aliases": ["proton", "protonvpn", "proton mail", "vpn"],
+      "plans": [
+        {
+          "id": "monthly",
+          "name": "Unlimited (Monthly)",
+          "cycle": "monthly",
+          "features": "Mail · VPN · Pass · 500 GB Drive",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 12.99 }]
+        },
+        {
+          "id": "yearly",
+          "name": "Unlimited (Annual)",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "All Proton apps · ~$9.99/mo",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 119.88 }]
+        }
+      ]
+    },
+    {
+      "slug": "nordvpn",
+      "name": "NordVPN",
+      "iconKey": "custom",
+      "iconBg": "#4687FF",
+      "domain": "nordvpn.com",
+      "websiteUrl": "https://nordvpn.com/pricing/",
+      "category": "Utilities",
+      "description": "Fast VPN with up to 10 devices & threat protection.",
+      "defaultCurrency": "USD",
+      "popularity": 78,
+      "aliases": ["vpn", "privacy"],
+      "plans": [
+        {
+          "id": "basic-monthly",
+          "name": "Basic (Monthly)",
+          "cycle": "monthly",
+          "features": "VPN · up to 10 devices",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 12.99 }]
+        },
+        {
+          "id": "basic-yearly",
+          "name": "Basic (Annual)",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "Intro rate · up to 10 devices",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 55.08, "note": "~$4.59/mo intro" }]
+        },
+        {
+          "id": "plus-monthly",
+          "name": "Plus (Monthly)",
+          "cycle": "monthly",
+          "features": "VPN + NordPass + breach scanner",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 19.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "expressvpn",
+      "name": "ExpressVPN",
+      "iconKey": "custom",
+      "iconBg": "#DA3940",
+      "domain": "expressvpn.com",
+      "websiteUrl": "https://www.expressvpn.com/order",
+      "category": "Utilities",
+      "description": "High-speed VPN with ExpressKeys password manager.",
+      "defaultCurrency": "USD",
+      "popularity": 71,
+      "aliases": ["vpn", "privacy"],
+      "plans": [
+        {
+          "id": "basic-monthly",
+          "name": "Basic (Monthly)",
+          "cycle": "monthly",
+          "features": "Core VPN · up to 10 devices",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 14.99 }]
+        },
+        {
+          "id": "basic-yearly",
+          "name": "Basic (Annual)",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "10 devices · renews ~$99.95/yr",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 99.95 }]
+        },
+        {
+          "id": "advanced-monthly",
+          "name": "Advanced (Monthly)",
+          "cycle": "monthly",
+          "features": "12 devices · ExpressKeys + alerts",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 16.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "surfshark",
+      "name": "Surfshark",
+      "iconKey": "custom",
+      "iconBg": "#178BF1",
+      "domain": "surfshark.com",
+      "websiteUrl": "https://surfshark.com/pricing",
+      "category": "Utilities",
+      "description": "Budget VPN with unlimited simultaneous devices.",
+      "defaultCurrency": "USD",
+      "popularity": 70,
+      "aliases": ["vpn", "privacy"],
+      "plans": [
+        {
+          "id": "starter-monthly",
+          "name": "Starter (Monthly)",
+          "cycle": "monthly",
+          "features": "VPN · unlimited devices · Alt ID",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 16.45 }]
+        },
+        {
+          "id": "starter-yearly",
+          "name": "Starter (Annual)",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "~$3.39/mo intro · unlimited devices",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 40.68 }]
+        },
+        {
+          "id": "one-monthly",
+          "name": "Surfshark One",
+          "cycle": "monthly",
+          "features": "VPN + Antivirus + breach alerts",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 18.95 }]
+        }
+      ]
+    },
+    {
+      "slug": "mullvad",
+      "name": "Mullvad VPN",
+      "iconKey": "custom",
+      "iconBg": "#294D73",
+      "domain": "mullvad.net",
+      "websiteUrl": "https://mullvad.net/pricing",
+      "category": "Utilities",
+      "description": "Flat-rate privacy VPN with no account email required.",
+      "defaultCurrency": "EUR",
+      "popularity": 72,
+      "aliases": ["vpn", "privacy"],
+      "plans": [
+        {
+          "id": "flat",
+          "name": "Standard (Flat Rate)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Up to 5 devices · flat €5/mo",
+          "prices": [{ "region": "EU", "currency": "EUR", "amount": 5.0, "note": "fixed global rate" }]
+        }
+      ]
+    },
+    {
+      "slug": "playstation-plus",
+      "name": "PlayStation Plus",
+      "iconKey": "playstation",
+      "iconBg": "#003791",
+      "domain": "playstation.com",
+      "websiteUrl": "https://www.playstation.com/ps-plus/",
+      "category": "Entertainment",
+      "description": "Online multiplayer, monthly games & PS4/PS5 catalog.",
+      "defaultCurrency": "USD",
+      "popularity": 83,
+      "aliases": ["ps plus", "psn", "sony gaming"],
+      "plans": [
+        {
+          "id": "essential-monthly",
+          "name": "Essential (Monthly)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Online play · monthly games · cloud save",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 10.99 }]
+        },
+        {
+          "id": "essential-quarterly",
+          "name": "Essential (3 Months)",
+          "cycle": "quarterly",
+          "features": "Online play · quarterly billing",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 27.99 }]
+        },
+        {
+          "id": "essential-yearly",
+          "name": "Essential (Annual)",
+          "cycle": "yearly",
+          "features": "Online play · annual discount",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 79.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "xbox-game-pass",
+      "name": "Xbox Game Pass",
+      "iconKey": "xbox",
+      "iconBg": "#107C10",
+      "domain": "xbox.com",
+      "websiteUrl": "https://www.xbox.com/xbox-game-pass",
+      "category": "Entertainment",
+      "description": "Console, PC & cloud gaming library with day-one titles.",
+      "defaultCurrency": "USD",
+      "popularity": 82,
+      "aliases": ["game pass", "xbox", "pc game pass"],
+      "plans": [
+        {
+          "id": "essential",
+          "name": "Essential",
+          "cycle": "monthly",
+          "features": "Online multiplayer · 50+ games",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 9.99 }]
+        },
+        {
+          "id": "pc",
+          "name": "PC Game Pass",
+          "cycle": "monthly",
+          "features": "PC library · day-one titles",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 13.99 }]
+        },
+        {
+          "id": "premium",
+          "name": "Premium",
+          "cycle": "monthly",
+          "features": "200+ console games",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 14.99 }]
+        },
+        {
+          "id": "ultimate",
+          "name": "Ultimate",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Console + PC + Cloud + day-one",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 22.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "nintendo-switch-online",
+      "name": "Nintendo Switch Online",
+      "iconKey": "custom",
+      "iconBg": "#E60012",
+      "domain": "nintendo.com",
+      "websiteUrl": "https://www.nintendo.com/us/switch/online/",
+      "category": "Entertainment",
+      "description": "Switch online multiplayer, cloud saves & retro libraries.",
+      "defaultCurrency": "USD",
+      "popularity": 74,
+      "aliases": ["nintendo", "nso", "switch"],
+      "plans": [
+        {
+          "id": "individual-monthly",
+          "name": "Individual (Monthly)",
+          "cycle": "monthly",
+          "features": "Online play · NES/SNES/GB",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 3.99 }]
+        },
+        {
+          "id": "individual-yearly",
+          "name": "Individual (Annual)",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "Save 58% vs monthly",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 19.99 }]
+        },
+        {
+          "id": "family-yearly",
+          "name": "Family (Annual)",
+          "cycle": "yearly",
+          "features": "Up to 8 Nintendo Accounts",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 34.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "x-premium",
+      "name": "X Premium",
+      "iconKey": "custom",
+      "iconBg": "#000000",
+      "domain": "x.com",
+      "websiteUrl": "https://x.com/i/premium_sign_up",
+      "category": "News & Reading",
+      "description": "X verification, creator tools & Grok AI subscription tiers.",
+      "defaultCurrency": "USD",
+      "popularity": 76,
+      "aliases": ["twitter", "grok", "supergrok"],
+      "plans": [
+        {
+          "id": "plus-monthly",
+          "name": "Plus",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Checkmark · fewer ads · creator tools",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 8.0 }]
+        },
+        {
+          "id": "plus-yearly",
+          "name": "Plus (Annual)",
+          "cycle": "yearly",
+          "features": "Save 2 months on Plus",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 80.0 }]
+        },
+        {
+          "id": "premium",
+          "name": "Premium",
+          "cycle": "monthly",
+          "features": "X Pro + expanded Grok AI",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 30.0 }]
+        },
+        {
+          "id": "super",
+          "name": "Super / AI Heavy",
+          "cycle": "monthly",
+          "features": "High-capacity Grok AI usage",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 100.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "linkedin-premium",
+      "name": "LinkedIn Premium",
+      "iconKey": "custom",
+      "iconBg": "#0A66C2",
+      "domain": "linkedin.com",
+      "websiteUrl": "https://www.linkedin.com/premium/products/",
+      "category": "Productivity",
+      "description": "Job insights, InMail credits, learning & sales prospecting.",
+      "defaultCurrency": "USD",
+      "popularity": 75,
+      "aliases": ["linkedin", "career", "sales navigator"],
+      "plans": [
+        {
+          "id": "career",
+          "name": "Premium Career",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Applicant insights · InMail credits",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 39.99, "note": "$19.99/mo billed annually" }]
+        },
+        {
+          "id": "business",
+          "name": "Premium Business",
+          "cycle": "monthly",
+          "features": "Unlimited browsing · company insights",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 69.99, "note": "$44.99/mo billed annually" }]
+        },
+        {
+          "id": "sales-nav",
+          "name": "Sales Navigator Core",
+          "cycle": "monthly",
+          "features": "B2B lead & account prospecting",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 119.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "telegram-premium",
+      "name": "Telegram Premium",
+      "iconKey": "custom",
+      "iconBg": "#26A5E4",
+      "domain": "telegram.org",
+      "websiteUrl": "https://telegram.org/faq_premium",
+      "category": "Utilities",
+      "description": "4 GB uploads, faster downloads, voice-to-text & stickers.",
+      "defaultCurrency": "USD",
+      "popularity": 74,
+      "aliases": ["telegram", "messaging"],
+      "plans": [
+        {
+          "id": "monthly",
+          "name": "Monthly",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "4 GB files · fast downloads · no ads",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 4.99, "note": "lower via @PremiumBot in some regions" }]
+        },
+        {
+          "id": "yearly",
+          "name": "Annual",
+          "cycle": "yearly",
+          "features": "Save ~33% vs monthly",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 39.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "duolingo",
+      "name": "Duolingo",
+      "iconKey": "duolingo",
+      "iconBg": "#58CC02",
+      "domain": "duolingo.com",
+      "websiteUrl": "https://www.duolingo.com/super",
+      "category": "Health & Fitness",
+      "description": "Ad-free language learning with unlimited hearts & practice.",
+      "defaultCurrency": "USD",
+      "popularity": 80,
+      "aliases": ["language", "super duolingo"],
+      "plans": [
+        {
+          "id": "super-monthly",
+          "name": "Super (Monthly)",
+          "cycle": "monthly",
+          "features": "No ads · unlimited practice",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 12.99 }]
+        },
+        {
+          "id": "super-yearly",
+          "name": "Super (Annual)",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "Individual annual plan",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 83.99, "note": "approx. $84–$96/yr" }]
+        },
+        {
+          "id": "family-yearly",
+          "name": "Family (Annual)",
+          "cycle": "yearly",
+          "features": "Up to 6 learners",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 119.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "strava",
+      "name": "Strava",
+      "iconKey": "strava",
+      "iconBg": "#FC4C02",
+      "domain": "strava.com",
+      "websiteUrl": "https://www.strava.com/subscribe",
+      "category": "Health & Fitness",
+      "description": "Running & cycling analytics, routes, and training logs.",
+      "defaultCurrency": "USD",
+      "popularity": 74,
+      "aliases": ["running", "cycling", "fitness"],
+      "plans": [
+        {
+          "id": "monthly",
+          "name": "Individual (Monthly)",
+          "cycle": "monthly",
+          "features": "Routes · segments · analytics",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 11.99 }]
+        },
+        {
+          "id": "yearly",
+          "name": "Individual (Annual)",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "~$6.67/mo billed annually",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 79.99 }]
+        },
+        {
+          "id": "family-yearly",
+          "name": "Family (Annual)",
+          "cycle": "yearly",
+          "features": "Up to 4 athletes",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 139.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "headspace",
+      "name": "Headspace",
+      "iconKey": "headspace",
+      "iconBg": "#F47D31",
+      "domain": "headspace.com",
+      "websiteUrl": "https://www.headspace.com/subscriptions",
+      "category": "Health & Fitness",
+      "description": "Guided meditation, sleepcasts & mindfulness courses.",
+      "defaultCurrency": "USD",
+      "popularity": 70,
+      "aliases": ["meditation", "sleep", "wellness"],
+      "plans": [
+        {
+          "id": "monthly",
+          "name": "Monthly",
+          "cycle": "monthly",
+          "features": "Full library · sleep & focus",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 12.99 }]
+        },
+        {
+          "id": "yearly",
+          "name": "Annual",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "Save 55% vs monthly",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 69.99 }]
+        },
+        {
+          "id": "family-yearly",
+          "name": "Family (Annual)",
+          "cycle": "yearly",
+          "features": "Up to 6 accounts",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 99.99 }]
+        },
+        {
+          "id": "student-yearly",
+          "name": "Student (Annual)",
+          "cycle": "yearly",
+          "features": "Verified student discount",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 9.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "calm",
+      "name": "Calm",
+      "iconKey": "custom",
+      "iconBg": "#2D77D8",
+      "domain": "calm.com",
+      "websiteUrl": "https://www.calm.com",
+      "category": "Health & Fitness",
+      "description": "Sleep stories, Daily Calm meditations & relaxing music.",
+      "defaultCurrency": "USD",
+      "popularity": 69,
+      "aliases": ["meditation", "sleep"],
+      "plans": [
+        {
+          "id": "yearly",
+          "name": "Annual",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "Sleep Stories · Daily Calm",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 79.99 }]
+        },
+        {
+          "id": "family-yearly",
+          "name": "Family (Annual)",
+          "cycle": "yearly",
+          "features": "Up to 6 accounts",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 119.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "kindle-unlimited",
+      "name": "Kindle Unlimited / Kindle+",
+      "iconKey": "custom",
+      "iconBg": "#FF9900",
+      "domain": "amazon.com",
+      "websiteUrl": "https://www.amazon.com/kindle-dbs/hz/subscribe/ku",
+      "category": "News & Reading",
+      "description": "All-you-can-read ebooks, magazines & selected audiobooks.",
+      "defaultCurrency": "USD",
+      "popularity": 71,
+      "aliases": ["kindle", "ebooks", "books", "kindle+"],
+      "plans": [
+        {
+          "id": "monthly",
+          "name": "Monthly",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Unlimited ebooks & audiobooks",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 11.99 },
+            { "region": "IN", "currency": "INR", "amount": 169, "note": "check regional availability" }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "medium",
+      "name": "Medium",
+      "iconKey": "medium",
+      "iconBg": "#111111",
+      "domain": "medium.com",
+      "websiteUrl": "https://medium.com/membership",
+      "category": "News & Reading",
+      "description": "Ad-free reading across member-only stories and publications.",
+      "defaultCurrency": "USD",
+      "popularity": 68,
+      "aliases": ["articles", "reading"],
+      "plans": [
+        {
+          "id": "monthly",
+          "name": "Member (Monthly)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Unlock all paywalled articles",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 5.0 }]
+        },
+        {
+          "id": "yearly",
+          "name": "Member (Annual)",
+          "cycle": "yearly",
+          "features": "Save 2 months annually",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 50.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "uber-one",
+      "name": "Uber One",
+      "iconKey": "uber-one",
+      "iconBg": "#09090B",
+      "domain": "uber.com",
+      "websiteUrl": "https://www.uber.com/us/en/u/uber-one/",
+      "category": "Utilities",
+      "description": "$0 delivery fees on Uber Eats & ride cashback credits.",
+      "defaultCurrency": "USD",
+      "popularity": 76,
+      "aliases": ["uber", "uber eats", "delivery"],
+      "plans": [
+        {
+          "id": "monthly",
+          "name": "Monthly",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "$0 delivery · ride perks",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 9.99 },
+            { "region": "EU", "currency": "EUR", "amount": 5.99, "note": "varies by country" }
+          ]
+        },
+        {
+          "id": "yearly",
+          "name": "Annual",
+          "cycle": "yearly",
+          "features": "Save ~20% vs monthly",
+          "prices": [
+            { "region": "US", "currency": "USD", "amount": 96.0 },
+            { "region": "EU", "currency": "EUR", "amount": 59.99, "note": "varies by country" }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "swiggy-one",
+      "name": "Swiggy One",
+      "iconKey": "custom",
+      "iconBg": "#FC8019",
+      "domain": "swiggy.com",
+      "websiteUrl": "https://www.swiggy.com/swiggy-one",
+      "category": "Utilities",
+      "description": "Free delivery on Swiggy food, Instamart & Dineout perks.",
+      "defaultCurrency": "INR",
+      "popularity": 77,
+      "aliases": ["swiggy", "instamart", "food"],
+      "plans": [
+        {
+          "id": "quarterly",
+          "name": "Swiggy One (3 Months)",
+          "cycle": "quarterly",
+          "popular": true,
+          "features": "Free delivery · dynamic account pricing",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 299, "note": "typical; dynamic per account" }]
+        },
+        {
+          "id": "yearly",
+          "name": "Swiggy One (Annual)",
+          "cycle": "yearly",
+          "features": "12 months free delivery perks",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 899, "note": "typical; dynamic per account" }]
+        }
+      ]
+    },
+    {
+      "slug": "zomato-gold",
+      "name": "Zomato Gold",
+      "iconKey": "custom",
+      "iconBg": "#E23744",
+      "domain": "zomato.com",
+      "websiteUrl": "https://www.zomato.com",
+      "category": "Utilities",
+      "description": "Free delivery, dining discounts & priority service in India.",
+      "defaultCurrency": "INR",
+      "popularity": 76,
+      "aliases": ["zomato", "blinkit", "food"],
+      "plans": [
+        {
+          "id": "quarterly",
+          "name": "Gold (3 Months)",
+          "cycle": "quarterly",
+          "popular": true,
+          "features": "Delivery & dining offers",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 199, "note": "typical promo; dynamic" }]
+        },
+        {
+          "id": "yearly",
+          "name": "Gold (Annual)",
+          "cycle": "yearly",
+          "features": "Standard annual dining & delivery",
+          "prices": [{ "region": "IN", "currency": "INR", "amount": 499, "note": "ranges ₹399–₹999 dynamically" }]
+        }
+      ]
+    },
+    {
+      "slug": "real-debrid",
+      "name": "Real-Debrid",
+      "iconKey": "real-debrid",
+      "iconBg": "#FFFFFF",
+      "domain": "real-debrid.com",
+      "websiteUrl": "https://real-debrid.com",
+      "category": "Cloud & Storage",
+      "description": "Unrestricted high-speed downloader & cached torrent streaming.",
+      "defaultCurrency": "EUR",
+      "popularity": 73,
+      "aliases": ["rd", "debrid", "stremio"],
+      "plans": [
+        {
+          "id": "15d",
+          "name": "15 Days",
+          "cycle": "custom",
+          "intervalDays": 15,
+          "features": "High-speed hosters & cached streams",
+          "prices": [{ "region": "EU", "currency": "EUR", "amount": 3.0 }]
+        },
+        {
+          "id": "30d",
+          "name": "30 Days",
+          "cycle": "monthly",
+          "features": "Single IP household usage",
+          "prices": [{ "region": "EU", "currency": "EUR", "amount": 4.0 }]
+        },
+        {
+          "id": "90d",
+          "name": "90 Days",
+          "cycle": "quarterly",
+          "features": "Best balance · €3/mo effective",
+          "prices": [{ "region": "EU", "currency": "EUR", "amount": 9.0 }]
+        },
+        {
+          "id": "180d",
+          "name": "180 Days",
+          "cycle": "semiannual",
+          "popular": true,
+          "features": "Best value · ~€2.67/mo effective",
+          "prices": [{ "region": "EU", "currency": "EUR", "amount": 16.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "torbox",
+      "name": "TorBox",
+      "iconKey": "torbox",
+      "iconBg": "#FFFFFF",
+      "domain": "torbox.app",
+      "websiteUrl": "https://torbox.app/pricing",
+      "category": "Cloud & Storage",
+      "description": "Privacy-focused, multi-IP debrid & Usenet caching service.",
+      "defaultCurrency": "USD",
+      "popularity": 72,
+      "aliases": ["debrid", "stremio", "usenet"],
+      "plans": [
+        {
+          "id": "essential",
+          "name": "Essential",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Multi-IP · streaming & caching",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 3.0 }]
+        },
+        {
+          "id": "standard",
+          "name": "Standard",
+          "cycle": "monthly",
+          "features": "More concurrent active downloads",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 5.0 }]
+        },
+        {
+          "id": "pro",
+          "name": "Pro",
+          "cycle": "monthly",
+          "features": "Max slots + Usenet support",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 10.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "alldebrid",
+      "name": "AllDebrid",
+      "iconKey": "alldebrid",
+      "iconBg": "#FFFFFF",
+      "domain": "alldebrid.com",
+      "websiteUrl": "https://alldebrid.com/offer/",
+      "category": "Cloud & Storage",
+      "description": "Multi-host downloader supporting 70+ file hosters.",
+      "defaultCurrency": "EUR",
+      "popularity": 66,
+      "aliases": ["debrid"],
+      "plans": [
+        {
+          "id": "30d",
+          "name": "Subscription (30 Days)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "70+ hosters · torrent caching",
+          "prices": [{ "region": "EU", "currency": "EUR", "amount": 2.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "premiumize",
+      "name": "Premiumize",
+      "iconKey": "premiumize",
+      "iconBg": "#FFFFFF",
+      "domain": "premiumize.me",
+      "websiteUrl": "https://www.premiumize.me/premium",
+      "category": "Cloud & Storage",
+      "description": "1 TB cloud storage, Usenet, WebDAV, VPN & debrid bundle.",
+      "defaultCurrency": "USD",
+      "popularity": 67,
+      "aliases": ["debrid", "usenet", "cloud"],
+      "plans": [
+        {
+          "id": "monthly",
+          "name": "1 Month",
+          "cycle": "monthly",
+          "features": "1 TB cloud · 3 TB traffic · Usenet",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 11.99 }]
+        },
+        {
+          "id": "yearly",
+          "name": "1 Year",
+          "cycle": "yearly",
+          "popular": true,
+          "features": "Best regular value · ~$6.67/mo",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 79.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "debrid-link",
+      "name": "Debrid-Link",
+      "iconKey": "debrid-link",
+      "iconBg": "#FFFFFF",
+      "domain": "debrid-link.com",
+      "websiteUrl": "https://debrid-link.com/infos/pricing",
+      "category": "Cloud & Storage",
+      "description": "Debrid link generator & private torrent seedbox.",
+      "defaultCurrency": "EUR",
+      "popularity": 64,
+      "aliases": ["debrid", "seedbox"],
+      "plans": [
+        {
+          "id": "30d",
+          "name": "30 Days",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Up to 2 Gbps · seedbox · streaming",
+          "prices": [{ "region": "EU", "currency": "EUR", "amount": 4.0 }]
+        },
+        {
+          "id": "90d",
+          "name": "90 Days",
+          "cycle": "quarterly",
+          "features": "3 months access",
+          "prices": [{ "region": "EU", "currency": "EUR", "amount": 9.0 }]
+        },
+        {
+          "id": "180d",
+          "name": "180 Days",
+          "cycle": "semiannual",
+          "features": "6 months access",
+          "prices": [{ "region": "EU", "currency": "EUR", "amount": 16.0 }]
+        },
+        {
+          "id": "300d",
+          "name": "300 Days",
+          "cycle": "custom",
+          "intervalDays": 300,
+          "features": "Lowest rate per day",
+          "prices": [{ "region": "EU", "currency": "EUR", "amount": 25.0 }]
+        }
+      ]
+    },
+    {
+      "slug": "putio",
+      "name": "put.io",
+      "iconKey": "putio",
+      "iconBg": "#FFFFFF",
+      "domain": "put.io",
+      "websiteUrl": "https://put.io/plans",
+      "category": "Cloud & Storage",
+      "description": "Sleek cloud media storage & transfer service.",
+      "defaultCurrency": "USD",
+      "popularity": 63,
+      "aliases": ["seedbox", "cloud"],
+      "plans": [
+        {
+          "id": "1tb",
+          "name": "1 TB",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "1 TB cloud storage · fast transfers",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 9.99 }]
+        },
+        {
+          "id": "2tb",
+          "name": "2 TB",
+          "cycle": "monthly",
+          "features": "2 TB cloud storage · family ready",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 19.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "seedr",
+      "name": "Seedr",
+      "iconKey": "seedr",
+      "iconBg": "#FFFFFF",
+      "domain": "seedr.cc",
+      "websiteUrl": "https://www.seedr.cc/premium",
+      "category": "Cloud & Storage",
+      "description": "Cloud torrent client & browser HD streaming.",
+      "defaultCurrency": "USD",
+      "popularity": 62,
+      "aliases": ["seedbox", "torrents"],
+      "plans": [
+        {
+          "id": "basic",
+          "name": "Basic (50 GB)",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "50 GB storage · HD streaming",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 7.95 }]
+        },
+        {
+          "id": "pro",
+          "name": "Pro (500 GB)",
+          "cycle": "monthly",
+          "features": "500 GB · priority transfers",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 12.95 }]
+        },
+        {
+          "id": "master",
+          "name": "Master (2 TB)",
+          "cycle": "monthly",
+          "features": "2 TB · 4K WebDAV mounts",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 19.95 }]
+        }
+      ]
+    },
+    {
+      "slug": "offcloud",
+      "name": "Offcloud",
+      "iconKey": "offcloud",
+      "iconBg": "#FFFFFF",
+      "domain": "offcloud.com",
+      "websiteUrl": "https://offcloud.com",
+      "category": "Cloud & Storage",
+      "description": "Cloud downloader, remote upload & caching tool.",
+      "defaultCurrency": "USD",
+      "popularity": 58,
+      "aliases": ["debrid", "downloads"],
+      "plans": [
+        {
+          "id": "monthly",
+          "name": "Monthly",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Cloud & remote download tools",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 9.99 }]
+        }
+      ]
+    },
+    {
+      "slug": "easynews",
+      "name": "Easynews",
+      "iconKey": "easynews",
+      "iconBg": "#FFFFFF",
+      "domain": "easynews.com",
+      "websiteUrl": "https://www.easynews.com",
+      "category": "Cloud & Storage",
+      "description": "Web-based Usenet provider with built-in search & streaming.",
+      "defaultCurrency": "USD",
+      "popularity": 60,
+      "aliases": ["usenet"],
+      "plans": [
+        {
+          "id": "classic",
+          "name": "Classic Plan",
+          "cycle": "monthly",
+          "popular": true,
+          "features": "Web Usenet search & streaming",
+          "prices": [{ "region": "US", "currency": "USD", "amount": 9.99 }]
+        }
+      ]
+    }
+  ]
+}

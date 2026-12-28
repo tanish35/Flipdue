@@ -921,6 +921,7 @@ function FlipdueApp() {
         visible={modalVisible}
         editing={editingSub}
         defaultCurrency={baseCurrency}
+        rates={rates}
         today={today}
         onClose={() => setModalVisible(false)}
         onSave={handleSaveSub}

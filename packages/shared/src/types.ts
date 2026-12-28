@@ -164,3 +164,58 @@ export interface GoogleCalendarSyncResult {
   calendarId: string;
   lastSyncedAt: string;
 }
+
+export interface CatalogPlanPrice {
+  regionCode: string;
+  currency: string;
+  amount: number;
+  priceNote: string;
+  verifiedAt: string;
+}
+
+export interface ResolvedPlanPrice {
+  regionCode: string;
+  currency: string;
+  amount: number;
+  priceNote: string;
+  isRegionalMatch: boolean;
+}
+
+export interface CatalogPlan {
+  id: string;
+  serviceSlug: string;
+  name: string;
+  billingCycle: BillingCycle;
+  intervalDays: number | null;
+  isPopular: boolean;
+  featuresShort: string;
+  sortOrder: number;
+  prices: CatalogPlanPrice[];
+  resolvedPrice: ResolvedPlanPrice | null;
+}
+
+export interface CatalogService {
+  slug: string;
+  name: string;
+  iconKey: string;
+  iconBg: string;
+  domain: string;
+  logoUrl: string;
+  websiteUrl: string;
+  category: string;
+  description: string;
+  defaultCurrency: string;
+  popularity: number;
+  aliases: string[];
+  hasRegionalPricing: boolean;
+  updatedAt: string;
+  plans: CatalogPlan[];
+}
+
+export interface CatalogResponse {
+  region: string;
+  currency: string;
+  categories: string[];
+  updatedAt: string;
+  services: CatalogService[];
+}

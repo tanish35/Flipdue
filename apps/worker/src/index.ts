@@ -7,6 +7,7 @@ import {
   handleLogout,
   mapUser,
 } from "./auth.ts";
+import { handleGetCatalogService, handleListCatalog } from "./catalog.ts";
 import { apiError, corsHeaders, json } from "./http.ts";
 import {
   handleGcalDisconnect,
@@ -60,6 +61,15 @@ export default {
       try {
         if (pathname === "/api/health" && method === "GET") {
           return json({ ok: true, service: "cadence-renewals" }, {}, request, env);
+        }
+
+        // Public Subscription Catalog (prefilled plans, logos & regional prices)
+        if (pathname === "/api/catalog" && method === "GET") {
+          return handleListCatalog(request, env);
+        }
+        const catalogSlugMatch = /^\/api\/catalog\/([a-z0-9-]+)$/.exec(pathname);
+        if (catalogSlugMatch && method === "GET") {
+          return handleGetCatalogService(request, env, catalogSlugMatch[1]!);
         }
 
         // Public Auth Routes
