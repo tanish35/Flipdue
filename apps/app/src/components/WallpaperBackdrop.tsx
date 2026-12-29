@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, Platform, StyleSheet, View } from "react-native";
+import { Image, Platform, StyleSheet, View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Defs, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useTheme } from "../lib/themeContext";
 import { WALLPAPER_PRESETS, blurPxFor, blurRadiusNative } from "../lib/wallpaper";
@@ -7,10 +7,13 @@ import { AnimeWallpaperArt } from "./AnimeWallpaperArt";
 
 /**
  * Full-bleed atmospheric backdrop rendered behind the workspace.
- * Works identically across Web, macOS/Windows (Tauri), Android, and iOS.
+ * Switches cleanly between portrait (mobile) and landscape (desktop/wide) anime artwork.
  */
 export function WallpaperBackdrop() {
   const { theme, wallpaper, isDark } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const isWide = width >= height || width >= 760;
+
   const preset =
     wallpaper.kind === "preset"
       ? WALLPAPER_PRESETS.find((p) => p.id === wallpaper.presetId) ?? WALLPAPER_PRESETS[0]!
@@ -50,6 +53,27 @@ export function WallpaperBackdrop() {
   }
 
   if (preset) {
+    const presetSource = isWide ? preset.desktopImage ?? preset.mobileImage : preset.mobileImage ?? preset.desktopImage;
+    if (presetSource) {
+      return (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, { backgroundColor: preset.base }]}>
+          <Image
+            source={presetSource}
+            resizeMode="cover"
+            blurRadius={Platform.OS === "web" ? 0 : blurRadiusNative(wallpaper.blur)}
+            style={[
+              StyleSheet.absoluteFill,
+              styles.fullImg,
+              Platform.OS === "web" && webBlur > 0
+                ? ({ filter: `blur(${webBlur}px)`, transform: [{ scale: 1.08 }] } as any)
+                : null,
+            ]}
+          />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: dimColor }]} />
+        </View>
+      );
+    }
+
     return (
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, { backgroundColor: preset.base }]}>
         <View
@@ -155,5 +179,9 @@ const styles = StyleSheet.create({
   clip: {
     overflow: "hidden",
     zIndex: 0,
+  },
+  fullImg: {
+    width: "100%",
+    height: "100%",
   },
 });

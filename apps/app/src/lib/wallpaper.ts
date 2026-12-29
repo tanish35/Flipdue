@@ -46,7 +46,10 @@ export interface WallpaperPreset {
   orbs: Array<{ color: string; cx: number; cy: number; r: number }>;
   /** Optional subtle architectural dot-matrix pattern. */
   dots?: string;
-  /** Optional bespoke stylized SVG artwork layer for anime themes. */
+  /** Responsive bundled artwork (portrait for mobile, landscape for desktop/wide). */
+  mobileImage?: number;
+  desktopImage?: number;
+  /** Optional bespoke stylized SVG artwork fallback. */
   artwork?: AnimeArtworkId;
   accent?: string;
   accent2?: string;
@@ -57,71 +60,85 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
     id: "bleach-slash",
     name: "Bleach",
     group: "anime",
-    base: "#090507",
-    accent: "#F43F5E",
-    accent2: "#38BDF8",
-    artwork: "slash",
+    base: "#101114",
+    accent: "#5AA9E6",
+    accent2: "#E5B94E",
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    mobileImage: require("../../assets/wallpapers/bleach-mobile.jpg"),
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    desktopImage: require("../../assets/wallpapers/bleach-desktop.png"),
     orbs: [
-      { color: "#E11D48", cx: 24, cy: 22, r: 58 },
-      { color: "#0EA5E9", cx: 82, cy: 78, r: 48 },
-      { color: "#4C0519", cx: 55, cy: 50, r: 64 },
+      { color: "#5AA9E6", cx: 24, cy: 22, r: 58 },
+      { color: "#E5B94E", cx: 82, cy: 78, r: 48 },
+      { color: "#1B1E25", cx: 55, cy: 50, r: 64 },
     ],
   },
   {
     id: "jjk-domain",
     name: "JJK",
     group: "anime",
-    base: "#040612",
-    accent: "#38BDF8",
-    accent2: "#8B5CF6",
-    artwork: "domain",
+    base: "#14121C",
+    accent: "#B8A9E3",
+    accent2: "#38C6F4",
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    mobileImage: require("../../assets/wallpapers/jjk-mobile.jpg"),
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    desktopImage: require("../../assets/wallpapers/jjk-desktop.jpg"),
     orbs: [
-      { color: "#2563EB", cx: 50, cy: 36, r: 52 },
-      { color: "#7C3AED", cx: 78, cy: 68, r: 54 },
-      { color: "#06B6D4", cx: 22, cy: 24, r: 44 },
+      { color: "#9890AA", cx: 50, cy: 36, r: 52 },
+      { color: "#38C6F4", cx: 78, cy: 68, r: 54 },
+      { color: "#E0C389", cx: 22, cy: 24, r: 44 },
     ],
   },
   {
     id: "clover-grimoire",
     name: "Black Clover",
     group: "anime",
-    base: "#0B0606",
-    accent: "#EF4444",
-    accent2: "#EAB308",
-    artwork: "grimoire",
+    base: "#111118",
+    accent: "#D6BA8A",
+    accent2: "#56B4E9",
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    mobileImage: require("../../assets/wallpapers/black-clover-mobile.jpg"),
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    desktopImage: require("../../assets/wallpapers/black-clover-desktop.jpg"),
     orbs: [
-      { color: "#B91C1C", cx: 28, cy: 30, r: 58 },
-      { color: "#CA8A04", cx: 82, cy: 18, r: 42 },
-      { color: "#450A0A", cx: 58, cy: 86, r: 62 },
-    ],
-  },
-  {
-    id: "tbhx-spotlight",
-    name: "TBHX",
-    group: "anime",
-    base: "#060910",
-    accent: "#22D3EE",
-    accent2: "#FACC15",
-    artwork: "spotlight",
-    orbs: [
-      { color: "#06B6D4", cx: 20, cy: 18, r: 52 },
-      { color: "#EAB308", cx: 82, cy: 20, r: 46 },
-      { color: "#1D4ED8", cx: 50, cy: 90, r: 58 },
+      { color: "#575772", cx: 28, cy: 30, r: 58 },
+      { color: "#D6BA8A", cx: 82, cy: 18, r: 42 },
+      { color: "#56B4E9", cx: 58, cy: 86, r: 62 },
     ],
   },
   {
     id: "chainsaw-hazard",
     name: "Chainsaw",
     group: "anime",
-    base: "#0C0806",
-    accent: "#FF5A1F",
-    accent2: "#DC2626",
-    artwork: "hazard",
-    dots: "rgba(255,90,31,0.16)",
+    base: "#100908",
+    accent: "#E05238",
+    accent2: "#E9A84C",
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    mobileImage: require("../../assets/wallpapers/chainsaw-mobile.jpg"),
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    desktopImage: require("../../assets/wallpapers/chainsaw-desktop.jpg"),
     orbs: [
-      { color: "#FF5A1F", cx: 22, cy: 24, r: 56 },
-      { color: "#DC2626", cx: 84, cy: 76, r: 54 },
-      { color: "#7C2D12", cx: 50, cy: 52, r: 60 },
+      { color: "#B83B28", cx: 22, cy: 24, r: 56 },
+      { color: "#E9A84C", cx: 84, cy: 76, r: 54 },
+      { color: "#190F0D", cx: 50, cy: 52, r: 60 },
+    ],
+  },
+  {
+    id: "tbhx-spotlight",
+    name: "TBHX",
+    group: "anime",
+    base: "#09090C",
+    accent: "#FF4D24",
+    accent2: "#E5192D",
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    mobileImage: require("../../assets/wallpapers/tbhx-mobile.jpg"),
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    desktopImage: require("../../assets/wallpapers/tbhx-desktop.jpg"),
+    orbs: [
+      { color: "#FF4D24", cx: 20, cy: 18, r: 52 },
+      { color: "#E5192D", cx: 82, cy: 20, r: 46 },
+      { color: "#99C2FF", cx: 50, cy: 90, r: 58 },
     ],
   },
   {

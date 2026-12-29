@@ -61,7 +61,7 @@ export function UpdateBanner() {
     note ?? (busy ? "Downloading…" : Platform.OS === "android" ? "Android will ask you to confirm." : "Restarts when done.");
 
   return (
-    <View pointerEvents="box-none" style={[styles.anchor, { bottom: insets.bottom + 84 }]}>
+    <View pointerEvents="box-none" style={[styles.anchor, { bottom: insets.bottom + 88 }]}>
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <View style={styles.text}>
           <Text style={[styles.title, { color: colors.text }]}>Flipdue {update.version} is ready</Text>
@@ -89,7 +89,15 @@ export function UpdateBanner() {
 }
 
 const styles = StyleSheet.create({
-  anchor: { position: "absolute", left: 0, right: 0, alignItems: "center", paddingHorizontal: 16 },
+  anchor: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    paddingHorizontal: 16,
+    zIndex: 9999,
+    elevation: 24,
+  },
   card: {
     width: "100%",
     maxWidth: 440,
@@ -100,11 +108,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 18,
     borderWidth: 1,
-    elevation: 8,
+    zIndex: 9999,
+    elevation: 24,
     shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 10 },
   },
   text: { flex: 1 },
   title: { fontSize: 14.5, fontWeight: "700" },

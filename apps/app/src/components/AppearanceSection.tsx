@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { Check, ImagePlus, Trash2 } from "lucide-react-native";
 import { useTheme } from "../lib/themeContext";
@@ -15,9 +15,10 @@ import { AnimeWallpaperArt } from "./AnimeWallpaperArt";
 import { Choices, Row, SectionTitle, Toggle } from "./ui";
 
 const DIM_STEPS = [
-  { value: "15", label: "Light" },
-  { value: "40", label: "Medium" },
-  { value: "60", label: "Deep" },
+  { value: "0", label: "Off" },
+  { value: "20", label: "Light" },
+  { value: "38", label: "Medium" },
+  { value: "58", label: "Deep" },
   { value: "75", label: "Heavy" },
 ];
 
@@ -94,13 +95,16 @@ function ThemeChip({
 function PresetTile({
   preset,
   selected,
+  isWide,
   onPress,
 }: {
   preset: WallpaperPreset;
   selected: boolean;
+  isWide: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
+  const imgSource = isWide ? preset.desktopImage ?? preset.mobileImage : preset.mobileImage ?? preset.desktopImage;
   return (
     <Pressable
       onPress={onPress}
@@ -113,7 +117,9 @@ function PresetTile({
       ]}
     >
       <View style={StyleSheet.absoluteFill}>
-        {Platform.OS === "web" ? (
+        {imgSource ? (
+          <Image source={imgSource} resizeMode="cover" style={StyleSheet.absoluteFill} />
+        ) : Platform.OS === "web" ? (
           <View
             style={[
               StyleSheet.absoluteFill,
@@ -141,7 +147,7 @@ function PresetTile({
             ))}
           </Svg>
         )}
-        {preset.artwork ? (
+        {!imgSource && preset.artwork ? (
           <AnimeWallpaperArt artwork={preset.artwork} accent={preset.accent} accent2={preset.accent2} compact />
         ) : null}
       </View>
@@ -156,6 +162,8 @@ function PresetTile({
 
 export function AppearanceSection() {
   const { colors, theme, themeId, setThemeId, wallpaper, hasWallpaper, updateWallpaper, clearWallpaper } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const isWide = width >= height || width >= 760;
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<PanelTab>("themes");
@@ -232,9 +240,17 @@ export function AppearanceSection() {
             {wallpaper.kind === "custom" && wallpaper.customUri ? (
               <Image source={{ uri: wallpaper.customUri }} style={styles.miniWp} />
             ) : activePreset ? (
-              <View style={[styles.miniWp, { backgroundColor: activePreset.base, overflow: "hidden" }]}>
-                <View style={[styles.miniWpOrb, { backgroundColor: activePreset.orbs[0]?.color ?? activePreset.base }]} />
-              </View>
+              (isWide ? activePreset.desktopImage ?? activePreset.mobileImage : activePreset.mobileImage ?? activePreset.desktopImage) ? (
+                <Image
+                  source={(isWide ? activePreset.desktopImage ?? activePreset.mobileImage : activePreset.mobileImage ?? activePreset.desktopImage)!}
+                  resizeMode="cover"
+                  style={styles.miniWp}
+                />
+              ) : (
+                <View style={[styles.miniWp, { backgroundColor: activePreset.base, overflow: "hidden" }]}>
+                  <View style={[styles.miniWpOrb, { backgroundColor: activePreset.orbs[0]?.color ?? activePreset.base }]} />
+                </View>
+              )
             ) : null}
             <Text style={styles.previewText} numberOfLines={1}>
               {summaryLabel}
@@ -361,6 +377,7 @@ export function AppearanceSection() {
                   <PresetTile
                     key={preset.id}
                     preset={preset}
+                    isWide={isWide}
                     selected={wallpaper.kind === "preset" && wallpaper.presetId === preset.id}
                     onPress={() => updateWallpaper({ kind: "preset", presetId: preset.id })}
                   />
