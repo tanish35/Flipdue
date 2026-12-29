@@ -73,6 +73,8 @@ const options = (values: readonly string[], current: string) =>
 interface SubscriptionModalProps {
   visible: boolean;
   editing: Subscription | null;
+  /** Prefills a brand-new subscription without treating it as an existing record. */
+  draft?: SubscriptionInput | null;
   /** Why the form was opened, when that is not obvious. */
   note?: string | null;
   defaultCurrency: string;
@@ -92,6 +94,7 @@ let cachedCatalogServices: CatalogService[] | null = null;
 export function SubscriptionModal({
   visible,
   editing,
+  draft = null,
   note = null,
   defaultCurrency,
   rates = null,
@@ -185,8 +188,8 @@ export function SubscriptionModal({
     setAppliedPlanNote(null);
     setPricingRegion(currencyToDefaultRegion(defaultCurrency));
     setIconUrl(editing?.iconUrl ?? null);
-    setSplit(draftFromShares(editing?.shares ?? []));
-    setOpen(editing ? null : "service");
+    setSplit(draftFromShares(editing?.shares ?? draft?.shares ?? []));
+    setOpen(editing || draft ? null : "service");
     setShowPausePicker(false);
     if (editing) {
       setName(editing.name);
@@ -210,6 +213,29 @@ export function SubscriptionModal({
       setTagsText(editing.tags.join(", "));
       setUrl(editing.url ?? "");
       setNotes(editing.notes);
+    } else if (draft) {
+      setName(draft.name);
+      setIconKey(draft.iconKey ?? "generic");
+      setIconBg(draft.iconBg ?? "#27272A");
+      setIconUrl(draft.iconUrl ?? null);
+      setPrice(draft.price > 0 ? String(draft.price) : "");
+      setCurrency(draft.currency || defaultCurrency);
+      setBillingCycle(draft.billingCycle || "monthly");
+      setIntervalDays(String(draft.intervalDays ?? 30));
+      setNextRenewalDate(draft.nextRenewalDate || addDays(today, 1));
+      setStatus(draft.status ?? "active");
+      setPausedAt(draft.pausedAt ?? null);
+      setResumeDate(draft.resumeDate ?? null);
+      setCanceledAt(draft.canceledAt ?? null);
+      setCategory(draft.category ?? "Entertainment");
+      setPaymentMethod(draft.paymentMethod ?? "Credit Card");
+      setReminderDaysBefore(String(draft.reminderDaysBefore ?? 2));
+      setCancellationDate(draft.cancellationDate ?? null);
+      setCancellationDaysBefore(String(draft.cancellationDaysBefore ?? 0));
+      setAutoRenew(draft.autoRenew ?? true);
+      setTagsText((draft.tags ?? []).join(", "));
+      setUrl(draft.url ?? "");
+      setNotes(draft.notes ?? "");
     } else {
       setName("");
       setIconKey("generic");
@@ -233,7 +259,7 @@ export function SubscriptionModal({
       setUrl("");
       setNotes("");
     }
-  }, [visible, editing, defaultCurrency, today]);
+  }, [visible, editing, draft, defaultCurrency, today]);
 
   // Search the web for services that are not built in.
   useEffect(() => {

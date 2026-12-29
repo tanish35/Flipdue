@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Check } from "lucide-react-native";
+import { Check, Pencil } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  currencySymbol,
   formatMoney,
   formatRelativeDay,
   stepRenewalDate,
@@ -16,7 +17,7 @@ import { useTheme } from "../lib/themeContext";
 import { type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
 import { DatePicker } from "./DatePicker";
-import { Choices, PrimaryButton, TextAction } from "./ui";
+import { Choices, Field, PrimaryButton, TextAction } from "./ui";
 
 export function subscriptionFor(
   service: CatalogService,
@@ -42,6 +43,12 @@ export function subscriptionFor(
 const oneCycleFrom = (today: string, cycle: BillingCycle) => stepRenewalDate(today, cycle, 1);
 
 const PER: Partial<Record<BillingCycle, string>> = { monthly: "month", yearly: "year", quarterly: "quarter", weekly: "week" };
+const CYCLE_CHOICES: Array<{ value: BillingCycle; label: string }> = [
+  { value: "monthly", label: "Monthly" },
+  { value: "yearly", label: "Yearly" },
+  { value: "quarterly", label: "Quarterly" },
+  { value: "weekly", label: "Weekly" },
+];
 
 const priceLabel = (amount: number, currency: string, cycle: BillingCycle) =>
   `${formatMoney(amount, currency)} / ${PER[cycle] ?? cycle}`;
@@ -71,7 +78,7 @@ function Sheet({
             {title}
           </Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-          <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
+          <ScrollView style={styles.list} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
           <View style={styles.footer}>{footer}</View>
@@ -82,20 +89,28 @@ function Sheet({
 }
 
 interface Pick {
+  /** Plan index, or -1 for a custom plan entered inline. */
   plan: number;
   date: string | null;
+  customPrice: string;
+  customCycle: BillingCycle;
 }
 
 /** Apps found on the phone. Nothing is added until it is ticked. */
 export function SuggestionsSheet({
   services,
   today,
+  defaultCurrency,
   onAdd,
+  onEditDraft,
   onClose,
 }: {
   services: CatalogService[];
   today: string;
+  defaultCurrency?: string;
   onAdd: (inputs: SubscriptionInput[]) => Promise<void>;
+  /** Opens the full SubscriptionModal prefilled with this service so every field can be edited. */
+  onEditDraft?: (input: SubscriptionInput, service: CatalogService) => void;
   onClose: () => void;
 }) {
   const { colors } = useTheme();
@@ -111,32 +126,77 @@ export function SuggestionsSheet({
   const toggle = (service: CatalogService) =>
     setPicks((prev) => {
       const next = { ...prev };
-      if (next[service.slug]) delete next[service.slug];
-      else next[service.slug] = { plan: Math.max(0, plansOf(service).findIndex((p) => p.isPopular)), date: null };
+      if (next[service.slug]) {
+        delete next[service.slug];
+      } else {
+        const plans = plansOf(service);
+        next[service.slug] = {
+          plan: plans.length ? Math.max(0, plans.findIndex((p) => p.isPopular)) : -1,
+          date: null,
+          customPrice: "",
+          customCycle: "monthly",
+        };
+      }
       return next;
     });
 
+  const buildInput = (service: CatalogService, pick: Pick): SubscriptionInput | null => {
+    const plans = plansOf(service);
+    if (pick.plan === -1 || !plans[pick.plan]) {
+      const amount = Number(pick.customPrice.replace(",", "."));
+      if (!pick.customPrice.trim() || !Number.isFinite(amount) || amount < 0) return null;
+      const cur = plans[0]?.resolvedPrice?.currency ?? defaultCurrency ?? service.defaultCurrency ?? "USD";
+      return subscriptionFor(
+        service,
+        amount,
+        cur,
+        pick.customCycle,
+        pick.date ?? oneCycleFrom(today, pick.customCycle),
+      );
+    }
+    const plan = plans[pick.plan]!;
+    const price = plan.resolvedPrice!;
+    return subscriptionFor(
+      service,
+      price.amount,
+      price.currency,
+      plan.billingCycle,
+      pick.date ?? oneCycleFrom(today, plan.billingCycle),
+    );
+  };
+
+  const openFullEditor = (service: CatalogService, pick?: Pick) => {
+    if (!onEditDraft) return;
+    const plans = plansOf(service);
+    const chosen = pick && pick.plan >= 0 ? plans[pick.plan] : plans[0];
+    const cur = chosen?.resolvedPrice?.currency ?? defaultCurrency ?? service.defaultCurrency ?? "USD";
+    const cycle: BillingCycle =
+      pick?.plan === -1 ? pick.customCycle : chosen?.billingCycle ?? "monthly";
+    const parsedCustom = pick?.customPrice ? Number(pick.customPrice.replace(",", ".")) : NaN;
+    const amount =
+      pick?.plan === -1 && Number.isFinite(parsedCustom) && parsedCustom >= 0
+        ? parsedCustom
+        : chosen?.resolvedPrice?.amount ?? 0;
+    const date = pick?.date ?? oneCycleFrom(today, cycle);
+    onEditDraft(subscriptionFor(service, amount, cur, cycle, date), service);
+  };
+
   const add = async () => {
+    const inputs: SubscriptionInput[] = [];
+    for (const service of services) {
+      const pick = picks[service.slug];
+      if (!pick) continue;
+      const input = buildInput(service, pick);
+      if (!input) {
+        setError(`Enter a custom price for ${service.name}, or tap Edit to customize it.`);
+        return;
+      }
+      inputs.push(input);
+    }
     setBusy(true);
     setError(null);
     try {
-      await onAdd(
-        services.flatMap((service) => {
-          const pick = picks[service.slug];
-          const plan = pick && plansOf(service)[pick.plan];
-          if (!pick || !plan) return [];
-          const price = plan.resolvedPrice!;
-          return [
-            subscriptionFor(
-              service,
-              price.amount,
-              price.currency,
-              plan.billingCycle,
-              pick.date ?? oneCycleFrom(today, plan.billingCycle),
-            ),
-          ];
-        }),
-      );
+      await onAdd(inputs);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add these.");
@@ -149,7 +209,7 @@ export function SuggestionsSheet({
       title={services.length ? "Do you pay for any of these?" : "Nothing new found"}
       subtitle={
         services.length
-          ? "These apps are on your phone. Tick the ones you pay for."
+          ? "Tick the ones you pay for. Pick a plan, enter a custom price, or tap Edit to customize everything."
           : "Every subscription app we recognise is already in your list."
       }
       onClose={onClose}
@@ -170,6 +230,11 @@ export function SuggestionsSheet({
       {services.map((service) => {
         const pick = picks[service.slug];
         const plans = plansOf(service);
+        const cur = plans[0]?.resolvedPrice?.currency ?? defaultCurrency ?? service.defaultCurrency ?? "USD";
+        const activeCycle: BillingCycle =
+          pick && pick.plan >= 0 && plans[pick.plan] ? plans[pick.plan]!.billingCycle : pick?.customCycle ?? "monthly";
+        const isCustom = pick?.plan === -1;
+
         return (
           <View key={service.slug} style={styles.item}>
             <Pressable
@@ -185,26 +250,68 @@ export function SuggestionsSheet({
                 {pick ? <Check size={15} color={colors.todayText} strokeWidth={3} /> : null}
               </View>
             </Pressable>
-            {pick && plans.length ? (
+
+            {pick ? (
               <View style={styles.detail}>
                 <Choices
-                  options={plans.map((p, i) => ({
-                    value: String(i),
-                    label: `${p.name} ${priceLabel(p.resolvedPrice!.amount, p.resolvedPrice!.currency, p.billingCycle)}`,
-                  }))}
+                  options={[
+                    ...plans.map((p, i) => ({
+                      value: String(i),
+                      label: `${p.name} ${priceLabel(p.resolvedPrice!.amount, p.resolvedPrice!.currency, p.billingCycle)}`,
+                    })),
+                    { value: "-1", label: "Custom" },
+                  ]}
                   value={String(pick.plan)}
-                  onChange={(value) => setPicks((prev) => ({ ...prev, [service.slug]: { ...pick, plan: Number(value) } }))}
+                  onChange={(value) => {
+                    setError(null);
+                    setPicks((prev) => ({ ...prev, [service.slug]: { ...pick, plan: Number(value) } }));
+                  }}
                 />
-                <TextAction
-                  label={`Next payment ${formatRelativeDay(
-                    pick.date ?? oneCycleFrom(today, plans[pick.plan]!.billingCycle),
-                    today,
-                  )} · Change`}
-                  onPress={() => setPicking((open) => (open === service.slug ? null : service.slug))}
-                />
+
+                {isCustom ? (
+                  <View style={styles.customBox}>
+                    <Field
+                      value={pick.customPrice}
+                      onChangeText={(val) => {
+                        setError(null);
+                        setPicks((prev) => ({ ...prev, [service.slug]: { ...pick, customPrice: val } }));
+                      }}
+                      placeholder={`Price (${currencySymbol(cur)})`}
+                      keyboardType="decimal-pad"
+                      accessibilityLabel={`Custom price for ${service.name}`}
+                    />
+                    <Choices<BillingCycle>
+                      options={CYCLE_CHOICES}
+                      value={pick.customCycle}
+                      onChange={(customCycle) =>
+                        setPicks((prev) => ({ ...prev, [service.slug]: { ...pick, customCycle } }))
+                      }
+                    />
+                  </View>
+                ) : null}
+
+                <View style={styles.actionRow}>
+                  <TextAction
+                    label={`Next ${formatRelativeDay(pick.date ?? oneCycleFrom(today, activeCycle), today)} · Change`}
+                    onPress={() => setPicking((open) => (open === service.slug ? null : service.slug))}
+                  />
+                  {onEditDraft ? (
+                    <Pressable
+                      onPress={() => openFullEditor(service, pick)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Edit all details for ${service.name}`}
+                      style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.7 }]}
+                    >
+                      <Pencil size={12} color={colors.text} strokeWidth={2.2} />
+                      <Text style={styles.editBtnText}>Edit</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+
                 {picking === service.slug ? (
                   <DatePicker
-                    value={pick.date ?? oneCycleFrom(today, plans[pick.plan]!.billingCycle)}
+                    value={pick.date ?? oneCycleFrom(today, activeCycle)}
                     today={today}
                     onChange={(date) => {
                       setPicks((prev) => ({ ...prev, [service.slug]: { ...pick, date } }));
@@ -239,6 +346,7 @@ export function ImportSheet({
   onAdd,
   onUndo,
   onEdit,
+  onEditDraft,
   onUpdate,
   onClose,
 }: {
@@ -247,6 +355,8 @@ export function ImportSheet({
   onAdd: (row: ImportRow) => void;
   onUndo: (row: ImportRow) => void;
   onEdit: (id: string) => void;
+  /** Opens the full SubscriptionModal prefilled with what the screenshot found. */
+  onEditDraft?: (row: ImportRow) => void;
   /** Opens one already in the list, filled with what the screenshot shows. */
   onUpdate: (row: ImportRow) => void;
   onClose: () => void;
@@ -289,7 +399,11 @@ export function ImportSheet({
         return (
           <View key={service.slug} style={styles.row}>
             <BrandIcon iconKey={service.iconKey} name={service.name} bg={service.iconBg} iconUrl={service.logoUrl} size={38} />
-            <Pressable style={styles.text} disabled={!row.id} onPress={() => onEdit(row.id!)} accessibilityRole="button">
+            <Pressable
+              style={styles.text}
+              onPress={() => (row.id ? onEdit(row.id) : row.tracked ? onUpdate(row) : onEditDraft?.(row))}
+              accessibilityRole="button"
+            >
               <Text style={styles.name}>{service.name}</Text>
               <Text style={styles.meta}>
                 {found.amount === null
@@ -304,13 +418,18 @@ export function ImportSheet({
                     : "No date found, check it"}
               </Text>
             </Pressable>
-            {row.id ? (
-              <TextAction label="Undo" onPress={() => onUndo(row)} />
-            ) : row.tracked ? (
-              <TextAction label="Update" onPress={() => onUpdate(row)} />
-            ) : found.amount !== null ? (
-              <TextAction label="Add" onPress={() => onAdd(row)} />
-            ) : null}
+            <View style={styles.rowActions}>
+              {row.id ? (
+                <TextAction label="Undo" onPress={() => onUndo(row)} />
+              ) : row.tracked ? (
+                <TextAction label="Update" onPress={() => onUpdate(row)} />
+              ) : (
+                <>
+                  {onEditDraft ? <TextAction label="Edit" onPress={() => onEditDraft(row)} /> : null}
+                  {found.amount !== null ? <TextAction label="Add" onPress={() => onAdd(row)} /> : null}
+                </>
+              )}
+            </View>
           </View>
         );
       })}
@@ -351,6 +470,21 @@ const createStyles = (COLORS: ThemeColors) =>
     },
     boxOn: { backgroundColor: COLORS.todayBg, borderColor: COLORS.todayBg },
     detail: { gap: 12, paddingBottom: 14 },
+    customBox: { gap: 9 },
+    actionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+    rowActions: { flexDirection: "row", alignItems: "center", gap: 14 },
+    editBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      height: 30,
+      paddingHorizontal: 11,
+      borderRadius: 999,
+      backgroundColor: COLORS.pillBg,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    editBtnText: { fontSize: 12.5, fontWeight: "600", color: COLORS.text },
     footer: { gap: 12, paddingTop: 14, alignItems: "stretch" },
     error: { fontSize: 14, color: COLORS.dangerRed },
   });

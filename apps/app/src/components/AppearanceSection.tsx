@@ -8,8 +8,10 @@ import {
   pickCustomWallpaper,
   type WallpaperBlur,
   type WallpaperPreset,
+  type WallpaperPresetId,
 } from "../lib/wallpaper";
-import { THEMES, type ThemeColors, type ThemeDefinition } from "../theme";
+import { THEMES, type ThemeColors, type ThemeDefinition, type ThemeId } from "../theme";
+import { AnimeWallpaperArt } from "./AnimeWallpaperArt";
 import { Choices, Row, SectionTitle, Toggle } from "./ui";
 
 const DIM_STEPS = [
@@ -25,7 +27,20 @@ const BLUR_STEPS: Array<{ value: WallpaperBlur; label: string }> = [
   { value: "strong", label: "Strong" },
 ];
 
-function ThemeCard({
+// Selecting an anime theme pairs smoothly with its matching bespoke wallpaper.
+const ANIME_THEME_WALLPAPER: Partial<Record<ThemeId, WallpaperPresetId>> = {
+  bleach: "bleach-slash",
+  jjk: "jjk-domain",
+  "black-clover": "clover-grimoire",
+  tbhx: "tbhx-spotlight",
+  chainsaw: "chainsaw-hazard",
+};
+
+type PanelTab = "themes" | "wallpapers";
+type ThemeFilter = "all" | "anime" | "classic";
+type WallpaperFilter = "all" | "anime" | "gradient";
+
+function ThemeChip({
   item,
   selected,
   onPress,
@@ -51,35 +66,27 @@ function ThemeCard({
         pressed && { opacity: 0.8 },
       ]}
     >
-      {/* Mini tactile desk-calendar preview */}
-      <View style={[tcStyles.miniCard, { backgroundColor: item.colors.surface, borderColor: item.colors.border }]}>
-        <View style={tcStyles.miniSpirals}>
-          {[0, 1, 2, 3].map((i) => (
-            <View key={i} style={[tcStyles.miniRing, { backgroundColor: item.colors.borderStrong }]} />
-          ))}
-        </View>
-        <View style={tcStyles.miniRow}>
+      <View style={tcStyles.top}>
+        <View style={[tcStyles.miniCard, { backgroundColor: item.colors.surface, borderColor: item.colors.border }]}>
           <View style={[tcStyles.miniBar, { backgroundColor: item.colors.text }]} />
           <View style={[tcStyles.miniDot, { backgroundColor: item.colors.accent }]} />
         </View>
-        <View style={[tcStyles.miniLine, { backgroundColor: item.colors.textFaint }]} />
-      </View>
-
-      <View style={tcStyles.meta}>
-        <View style={{ flex: 1 }}>
-          <Text style={[tcStyles.name, { color: item.colors.text }]} numberOfLines={1}>
-            {item.name}
-          </Text>
-          <Text style={[tcStyles.tag, { color: item.colors.textSecondary }]} numberOfLines={1}>
-            {item.tagline}
-          </Text>
-        </View>
         {selected ? (
           <View style={[tcStyles.check, { backgroundColor: item.colors.accent }]}>
-            <Check size={11} color={item.mode === "dark" ? "#09090B" : "#FFFFFF"} strokeWidth={3} />
+            <Check size={10} color={item.mode === "dark" ? "#09090B" : "#FFFFFF"} strokeWidth={3} />
+          </View>
+        ) : item.group === "anime" ? (
+          <View style={[tcStyles.badge, { backgroundColor: item.colors.accentSoft }]}>
+            <Text style={[tcStyles.badgeText, { color: item.colors.accent }]}>ANIME</Text>
           </View>
         ) : null}
       </View>
+      <Text style={[tcStyles.name, { color: item.colors.text }]} numberOfLines={1}>
+        {item.name}
+      </Text>
+      <Text style={[tcStyles.tag, { color: item.colors.textSecondary }]} numberOfLines={1}>
+        {item.tagline}
+      </Text>
     </Pressable>
   );
 }
@@ -134,6 +141,9 @@ function PresetTile({
             ))}
           </Svg>
         )}
+        {preset.artwork ? (
+          <AnimeWallpaperArt artwork={preset.artwork} accent={preset.accent} accent2={preset.accent2} compact />
+        ) : null}
       </View>
       <View style={wpStyles.tileScrim}>
         <Text style={wpStyles.tileLabel} numberOfLines={1}>
@@ -145,10 +155,46 @@ function PresetTile({
 }
 
 export function AppearanceSection() {
-  const { colors, themeId, setThemeId, wallpaper, hasWallpaper, updateWallpaper, clearWallpaper } = useTheme();
+  const { colors, theme, themeId, setThemeId, wallpaper, hasWallpaper, updateWallpaper, clearWallpaper } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<PanelTab>("themes");
+  const [themeFilter, setThemeFilter] = useState<ThemeFilter>("all");
+  const [wpFilter, setWpFilter] = useState<WallpaperFilter>("all");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+
+  const activePreset =
+    wallpaper.kind === "preset"
+      ? WALLPAPER_PRESETS.find((p) => p.id === wallpaper.presetId) ?? null
+      : null;
+
+  const summaryLabel =
+    wallpaper.kind === "custom" && wallpaper.customUri
+      ? `${theme.name} · Photo`
+      : activePreset
+        ? theme.name.toLowerCase().includes(activePreset.name.toLowerCase())
+          ? theme.name
+          : `${theme.name} · ${activePreset.name}`
+        : theme.name;
+
+  const shownThemes = useMemo(
+    () => (themeFilter === "all" ? THEMES : THEMES.filter((t) => t.group === themeFilter)),
+    [themeFilter],
+  );
+
+  const shownWallpapers = useMemo(
+    () => (wpFilter === "all" ? WALLPAPER_PRESETS : WALLPAPER_PRESETS.filter((w) => w.group === wpFilter)),
+    [wpFilter],
+  );
+
+  const handleSelectTheme = (item: ThemeDefinition) => {
+    setThemeId(item.id);
+    const paired = ANIME_THEME_WALLPAPER[item.id];
+    if (paired && wallpaper.kind !== "custom") {
+      updateWallpaper({ kind: "preset", presetId: paired });
+    }
+  };
 
   const handlePickPhoto = async () => {
     setBusy(true);
@@ -173,253 +219,351 @@ export function AppearanceSection() {
   return (
     <View style={styles.section}>
       <SectionTitle>Appearance</SectionTitle>
-      <Text style={styles.hint}>Pick a mood for your desk calendar and optionally layer your own wallpaper.</Text>
-
-      <View style={styles.themeGrid}>
-        {THEMES.map((item) => (
-          <ThemeCard
-            key={item.id}
-            item={item}
-            selected={item.id === themeId}
-            onPress={() => setThemeId(item.id)}
-          />
-        ))}
-      </View>
-
-      <View style={styles.wallpaperHeader}>
-        <Text style={styles.subLabel}>Wallpaper</Text>
-        <View style={styles.wpActions}>
-          <Pressable
-            onPress={() => void handlePickPhoto()}
-            disabled={busy}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.uploadBtn, pressed && { opacity: 0.72 }]}
-          >
-            <ImagePlus size={14} color={colors.todayText} strokeWidth={2.2} />
-            <Text style={styles.uploadBtnText}>{busy ? "Loading..." : wallpaper.customUri ? "Change photo" : "Upload photo"}</Text>
-          </Pressable>
-          {hasWallpaper ? (
-            <Pressable
-              onPress={clearWallpaper}
-              accessibilityRole="button"
-              accessibilityLabel="Remove wallpaper"
-              style={({ pressed }) => [styles.clearBtn, pressed && { opacity: 0.72 }]}
-            >
-              <Trash2 size={14} color={colors.dangerRed} strokeWidth={2.1} />
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
-
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={wpStyles.strip}>
-        <Pressable
-          onPress={() => updateWallpaper({ kind: "none" })}
-          accessibilityRole="button"
-          accessibilityLabel="No wallpaper"
-          style={({ pressed }) => [
-            wpStyles.tile,
-            {
-              backgroundColor: colors.pillBg,
-              borderColor: wallpaper.kind === "none" ? colors.accent : colors.border,
-              borderWidth: wallpaper.kind === "none" ? 2 : 1,
-              alignItems: "center",
-              justifyContent: "center",
-            },
-            pressed && { opacity: 0.8 },
-          ]}
-        >
-          <Text style={[wpStyles.noneLabel, { color: colors.textSecondary }]}>None</Text>
-        </Pressable>
-
-        {wallpaper.customUri ? (
-          <Pressable
-            onPress={() => updateWallpaper({ kind: "custom" })}
-            accessibilityRole="button"
-            accessibilityLabel="Your custom wallpaper"
-            style={({ pressed }) => [
-              wpStyles.tile,
-              {
-                borderColor: wallpaper.kind === "custom" ? colors.accent : colors.border,
-                borderWidth: wallpaper.kind === "custom" ? 2 : 1,
-              },
-              pressed && { opacity: 0.8 },
-            ]}
-          >
-            <Image source={{ uri: wallpaper.customUri }} resizeMode="cover" style={StyleSheet.absoluteFill} />
-            <View style={wpStyles.tileScrim}>
-              <Text style={wpStyles.tileLabel} numberOfLines={1}>
-                Custom
-              </Text>
+      <Row
+        label="Theme & wallpaper"
+        detail={open ? "Tap to collapse" : theme.tagline}
+        open={open}
+        onPress={() => setOpen((prev) => !prev)}
+        right={
+          <View style={styles.previewPill}>
+            <View style={[styles.swatchCircle, { backgroundColor: theme.swatchBg, borderColor: theme.colors.borderStrong }]}>
+              <View style={[styles.swatchDot, { backgroundColor: theme.colors.accent }]} />
             </View>
-          </Pressable>
-        ) : null}
-
-        {WALLPAPER_PRESETS.map((preset) => (
-          <PresetTile
-            key={preset.id}
-            preset={preset}
-            selected={wallpaper.kind === "preset" && wallpaper.presetId === preset.id}
-            onPress={() => updateWallpaper({ kind: "preset", presetId: preset.id })}
+            {wallpaper.kind === "custom" && wallpaper.customUri ? (
+              <Image source={{ uri: wallpaper.customUri }} style={styles.miniWp} />
+            ) : activePreset ? (
+              <View style={[styles.miniWp, { backgroundColor: activePreset.base, overflow: "hidden" }]}>
+                <View style={[styles.miniWpOrb, { backgroundColor: activePreset.orbs[0]?.color ?? activePreset.base }]} />
+              </View>
+            ) : null}
+            <Text style={styles.previewText} numberOfLines={1}>
+              {summaryLabel}
+            </Text>
+          </View>
+        }
+        last
+      >
+        <View style={styles.panel}>
+          <Choices<PanelTab>
+            options={[
+              { value: "themes", label: `Themes (${THEMES.length})` },
+              { value: "wallpapers", label: `Wallpapers (${WALLPAPER_PRESETS.length})` },
+            ]}
+            value={tab}
+            onChange={setTab}
           />
-        ))}
-      </ScrollView>
 
-      {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+          {tab === "themes" ? (
+            <>
+              <View style={styles.filterRow}>
+                <Choices<ThemeFilter>
+                  options={[
+                    { value: "all", label: "All" },
+                    { value: "anime", label: "Anime" },
+                    { value: "classic", label: "Classic" },
+                  ]}
+                  value={themeFilter}
+                  onChange={setThemeFilter}
+                />
+              </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hStrip}>
+                {shownThemes.map((item) => (
+                  <ThemeChip
+                    key={item.id}
+                    item={item}
+                    selected={item.id === themeId}
+                    onPress={() => handleSelectTheme(item)}
+                  />
+                ))}
+              </ScrollView>
+            </>
+          ) : (
+            <>
+              <View style={styles.wpToolbar}>
+                <View style={{ flex: 1 }}>
+                  <Choices<WallpaperFilter>
+                    options={[
+                      { value: "all", label: "All" },
+                      { value: "anime", label: "Anime" },
+                      { value: "gradient", label: "Gradients" },
+                    ]}
+                    value={wpFilter}
+                    onChange={setWpFilter}
+                  />
+                </View>
+                <Pressable
+                  onPress={() => void handlePickPhoto()}
+                  disabled={busy}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.uploadBtn, pressed && { opacity: 0.72 }]}
+                >
+                  <ImagePlus size={13} color={colors.todayText} strokeWidth={2.2} />
+                  <Text style={styles.uploadBtnText}>
+                    {busy ? "..." : wallpaper.customUri ? "Change" : "Upload"}
+                  </Text>
+                </Pressable>
+                {hasWallpaper ? (
+                  <Pressable
+                    onPress={clearWallpaper}
+                    accessibilityRole="button"
+                    accessibilityLabel="Remove wallpaper"
+                    style={({ pressed }) => [styles.clearBtn, pressed && { opacity: 0.72 }]}
+                  >
+                    <Trash2 size={13} color={colors.dangerRed} strokeWidth={2.1} />
+                  </Pressable>
+                ) : null}
+              </View>
 
-      {hasWallpaper ? (
-        <View style={styles.tuning}>
-          <Row label="Dim overlay" detail="Keeps numbers and titles crisp">
-            <Choices
-              options={DIM_STEPS}
-              value={dimValue}
-              onChange={(val) => updateWallpaper({ dim: Number(val) })}
-            />
-          </Row>
-          <Row label="Blur">
-            <Choices<WallpaperBlur>
-              options={BLUR_STEPS}
-              value={wallpaper.blur}
-              onChange={(blur) => updateWallpaper({ blur })}
-            />
-          </Row>
-          <Row
-            label="Frosted surfaces"
-            detail="Lets your wallpaper glow softly behind cards and the dock"
-            right={
-              <Toggle
-                label="Frosted surfaces"
-                value={wallpaper.glass}
-                onChange={(glass) => updateWallpaper({ glass })}
-              />
-            }
-            last
-          />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={wpStyles.strip}>
+                <Pressable
+                  onPress={() => updateWallpaper({ kind: "none" })}
+                  accessibilityRole="button"
+                  accessibilityLabel="No wallpaper"
+                  style={({ pressed }) => [
+                    wpStyles.tile,
+                    {
+                      backgroundColor: colors.pillBg,
+                      borderColor: wallpaper.kind === "none" ? colors.accent : colors.border,
+                      borderWidth: wallpaper.kind === "none" ? 2 : 1,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    },
+                    pressed && { opacity: 0.8 },
+                  ]}
+                >
+                  <Text style={[wpStyles.noneLabel, { color: colors.textSecondary }]}>None</Text>
+                </Pressable>
+
+                {wallpaper.customUri ? (
+                  <Pressable
+                    onPress={() => updateWallpaper({ kind: "custom" })}
+                    accessibilityRole="button"
+                    accessibilityLabel="Your custom wallpaper"
+                    style={({ pressed }) => [
+                      wpStyles.tile,
+                      {
+                        borderColor: wallpaper.kind === "custom" ? colors.accent : colors.border,
+                        borderWidth: wallpaper.kind === "custom" ? 2 : 1,
+                      },
+                      pressed && { opacity: 0.8 },
+                    ]}
+                  >
+                    <Image source={{ uri: wallpaper.customUri }} resizeMode="cover" style={StyleSheet.absoluteFill} />
+                    <View style={wpStyles.tileScrim}>
+                      <Text style={wpStyles.tileLabel} numberOfLines={1}>
+                        Photo
+                      </Text>
+                    </View>
+                  </Pressable>
+                ) : null}
+
+                {shownWallpapers.map((preset) => (
+                  <PresetTile
+                    key={preset.id}
+                    preset={preset}
+                    selected={wallpaper.kind === "preset" && wallpaper.presetId === preset.id}
+                    onPress={() => updateWallpaper({ kind: "preset", presetId: preset.id })}
+                  />
+                ))}
+              </ScrollView>
+
+              {msg ? <Text style={styles.msg}>{msg}</Text> : null}
+
+              {hasWallpaper ? (
+                <View style={styles.tuning}>
+                  <Row label="Dim">
+                    <Choices
+                      options={DIM_STEPS}
+                      value={dimValue}
+                      onChange={(val) => updateWallpaper({ dim: Number(val) })}
+                    />
+                  </Row>
+                  <Row label="Blur">
+                    <Choices<WallpaperBlur>
+                      options={BLUR_STEPS}
+                      value={wallpaper.blur}
+                      onChange={(blur) => updateWallpaper({ blur })}
+                    />
+                  </Row>
+                  <Row
+                    label="Frosted surfaces"
+                    detail="Shows your wallpaper softly behind cards"
+                    right={
+                      <Toggle
+                        label="Frosted surfaces"
+                        value={wallpaper.glass}
+                        onChange={(glass) => updateWallpaper({ glass })}
+                      />
+                    }
+                    last
+                  />
+                </View>
+              ) : null}
+            </>
+          )}
         </View>
-      ) : null}
+      </Row>
     </View>
   );
 }
 
 const tcStyles = StyleSheet.create({
   card: {
-    width: "48.2%",
-    borderRadius: 18,
-    padding: 10,
-    gap: 10,
+    width: 128,
+    borderRadius: 16,
+    padding: 9,
+    gap: 5,
+  },
+  top: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 2,
   },
   miniCard: {
-    height: 46,
-    borderRadius: 10,
+    width: 44,
+    height: 24,
+    borderRadius: 7,
     borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingTop: 6,
-    gap: 6,
-  },
-  miniSpirals: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 4,
-  },
-  miniRing: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-  },
-  miniRow: {
+    paddingHorizontal: 5,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   miniBar: {
-    width: "52%",
-    height: 6,
-    borderRadius: 3,
-  },
-  miniDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-  },
-  miniLine: {
-    width: "74%",
+    width: 18,
     height: 4,
     borderRadius: 2,
   },
-  meta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 2,
+  miniDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
-  name: { fontSize: 13.5, fontWeight: "700", letterSpacing: -0.2 },
-  tag: { fontSize: 11, marginTop: 1 },
   check: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
   },
+  badge: {
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: 5,
+  },
+  badgeText: {
+    fontSize: 8.5,
+    fontWeight: "700",
+    letterSpacing: 0.4,
+  },
+  name: { fontSize: 13, fontWeight: "700", letterSpacing: -0.2 },
+  tag: { fontSize: 10.5 },
 });
 
 const wpStyles = StyleSheet.create({
   strip: {
-    gap: 10,
-    paddingVertical: 4,
+    gap: 9,
+    paddingVertical: 2,
   },
   tile: {
-    width: 78,
+    width: 76,
     height: 98,
     borderRadius: 14,
     overflow: "hidden",
     justifyContent: "flex-end",
   },
   tileScrim: {
-    paddingHorizontal: 7,
-    paddingVertical: 5,
-    backgroundColor: "rgba(0,0,0,0.38)",
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    backgroundColor: "rgba(0,0,0,0.44)",
   },
   tileLabel: {
     color: "#FFFFFF",
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: "600",
   },
   noneLabel: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: "600",
   },
 });
 
 const createStyles = (COLORS: ThemeColors) =>
   StyleSheet.create({
-    section: { marginTop: 38, gap: 10 },
-    hint: { fontSize: 13.5, lineHeight: 19, color: COLORS.textSecondary, marginTop: -4 },
-    themeGrid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      justifyContent: "space-between",
-      rowGap: 10,
-      marginTop: 4,
-    },
-    wallpaperHeader: {
-      marginTop: 16,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 10,
-    },
-    subLabel: { fontSize: 15.5, fontWeight: "600", color: COLORS.text, letterSpacing: -0.2 },
-    wpActions: { flexDirection: "row", alignItems: "center", gap: 8 },
-    uploadBtn: {
+    section: { marginTop: 40, gap: 4 },
+    previewPill: {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
+      maxWidth: 180,
+      height: 30,
+      paddingLeft: 5,
+      paddingRight: 10,
+      borderRadius: 999,
+      backgroundColor: COLORS.pillBg,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    swatchCircle: {
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      borderWidth: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    swatchDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+    },
+    miniWp: {
+      width: 16,
+      height: 16,
+      borderRadius: 4,
+    },
+    miniWpOrb: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      position: "absolute",
+      top: 1,
+      left: 1,
+      opacity: 0.85,
+    },
+    previewText: {
+      fontSize: 12.5,
+      fontWeight: "600",
+      color: COLORS.text,
+      flexShrink: 1,
+    },
+    panel: {
+      gap: 12,
+      paddingTop: 2,
+    },
+    filterRow: {
+      marginTop: -2,
+    },
+    hStrip: {
+      gap: 9,
+      paddingVertical: 2,
+    },
+    wpToolbar: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    uploadBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
       height: 32,
-      paddingHorizontal: 13,
+      paddingHorizontal: 11,
       borderRadius: 999,
       backgroundColor: COLORS.todayBg,
     },
-    uploadBtnText: { fontSize: 12.5, fontWeight: "600", color: COLORS.todayText },
+    uploadBtnText: { fontSize: 12, fontWeight: "600", color: COLORS.todayText },
     clearBtn: {
       width: 32,
       height: 32,
@@ -428,6 +572,6 @@ const createStyles = (COLORS: ThemeColors) =>
       justifyContent: "center",
       backgroundColor: COLORS.dangerRedBg,
     },
-    msg: { fontSize: 12.5, color: COLORS.textSecondary },
-    tuning: { marginTop: 4 },
+    msg: { fontSize: 12, color: COLORS.textSecondary },
+    tuning: { marginTop: 2 },
   });

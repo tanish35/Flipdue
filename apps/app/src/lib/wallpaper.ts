@@ -1,6 +1,17 @@
 import { Platform } from "react-native";
 
-export type WallpaperPresetId = "aurora" | "sunset" | "dusk" | "mist" | "ember" | "grid";
+export type WallpaperPresetId =
+  | "aurora"
+  | "sunset"
+  | "dusk"
+  | "mist"
+  | "ember"
+  | "grid"
+  | "bleach-slash"
+  | "jjk-domain"
+  | "clover-grimoire"
+  | "tbhx-spotlight"
+  | "chainsaw-hazard";
 export type WallpaperBlur = "off" | "soft" | "strong";
 
 export interface WallpaperConfig {
@@ -24,20 +35,99 @@ export const DEFAULT_WALLPAPER: WallpaperConfig = {
   glass: true,
 };
 
+export type AnimeArtworkId = "slash" | "domain" | "grimoire" | "spotlight" | "hazard";
+
 export interface WallpaperPreset {
   id: WallpaperPresetId;
   name: string;
+  group: "gradient" | "anime";
   base: string;
   /** Three atmospheric radial mesh orbs (color, cx%, cy%, r%). */
   orbs: Array<{ color: string; cx: number; cy: number; r: number }>;
   /** Optional subtle architectural dot-matrix pattern. */
   dots?: string;
+  /** Optional bespoke stylized SVG artwork layer for anime themes. */
+  artwork?: AnimeArtworkId;
+  accent?: string;
+  accent2?: string;
 }
 
 export const WALLPAPER_PRESETS: WallpaperPreset[] = [
   {
+    id: "bleach-slash",
+    name: "Bleach",
+    group: "anime",
+    base: "#090507",
+    accent: "#F43F5E",
+    accent2: "#38BDF8",
+    artwork: "slash",
+    orbs: [
+      { color: "#E11D48", cx: 24, cy: 22, r: 58 },
+      { color: "#0EA5E9", cx: 82, cy: 78, r: 48 },
+      { color: "#4C0519", cx: 55, cy: 50, r: 64 },
+    ],
+  },
+  {
+    id: "jjk-domain",
+    name: "JJK",
+    group: "anime",
+    base: "#040612",
+    accent: "#38BDF8",
+    accent2: "#8B5CF6",
+    artwork: "domain",
+    orbs: [
+      { color: "#2563EB", cx: 50, cy: 36, r: 52 },
+      { color: "#7C3AED", cx: 78, cy: 68, r: 54 },
+      { color: "#06B6D4", cx: 22, cy: 24, r: 44 },
+    ],
+  },
+  {
+    id: "clover-grimoire",
+    name: "Black Clover",
+    group: "anime",
+    base: "#0B0606",
+    accent: "#EF4444",
+    accent2: "#EAB308",
+    artwork: "grimoire",
+    orbs: [
+      { color: "#B91C1C", cx: 28, cy: 30, r: 58 },
+      { color: "#CA8A04", cx: 82, cy: 18, r: 42 },
+      { color: "#450A0A", cx: 58, cy: 86, r: 62 },
+    ],
+  },
+  {
+    id: "tbhx-spotlight",
+    name: "TBHX",
+    group: "anime",
+    base: "#060910",
+    accent: "#22D3EE",
+    accent2: "#FACC15",
+    artwork: "spotlight",
+    orbs: [
+      { color: "#06B6D4", cx: 20, cy: 18, r: 52 },
+      { color: "#EAB308", cx: 82, cy: 20, r: 46 },
+      { color: "#1D4ED8", cx: 50, cy: 90, r: 58 },
+    ],
+  },
+  {
+    id: "chainsaw-hazard",
+    name: "Chainsaw",
+    group: "anime",
+    base: "#0C0806",
+    accent: "#FF5A1F",
+    accent2: "#DC2626",
+    artwork: "hazard",
+    dots: "rgba(255,90,31,0.16)",
+    orbs: [
+      { color: "#FF5A1F", cx: 22, cy: 24, r: 56 },
+      { color: "#DC2626", cx: 84, cy: 76, r: 54 },
+      { color: "#7C2D12", cx: 50, cy: 52, r: 60 },
+    ],
+  },
+  {
     id: "aurora",
     name: "Aurora",
+    group: "gradient",
     base: "#071419",
     orbs: [
       { color: "#10B981", cx: 18, cy: 14, r: 58 },
@@ -48,6 +138,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
   {
     id: "sunset",
     name: "Sunset",
+    group: "gradient",
     base: "#1B0D18",
     orbs: [
       { color: "#F97316", cx: 20, cy: 18, r: 56 },
@@ -58,6 +149,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
   {
     id: "dusk",
     name: "Dusk",
+    group: "gradient",
     base: "#0A0C1B",
     orbs: [
       { color: "#4338CA", cx: 16, cy: 22, r: 60 },
@@ -68,6 +160,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
   {
     id: "mist",
     name: "Mist",
+    group: "gradient",
     base: "#E9EEF2",
     orbs: [
       { color: "#A5F3FC", cx: 20, cy: 16, r: 60 },
@@ -78,6 +171,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
   {
     id: "ember",
     name: "Ember",
+    group: "gradient",
     base: "#150908",
     orbs: [
       { color: "#DC2626", cx: 18, cy: 20, r: 54 },
@@ -88,6 +182,7 @@ export const WALLPAPER_PRESETS: WallpaperPreset[] = [
   {
     id: "grid",
     name: "Drafting",
+    group: "gradient",
     base: "#0D0E12",
     orbs: [
       { color: "#34D399", cx: 50, cy: 0, r: 48 },

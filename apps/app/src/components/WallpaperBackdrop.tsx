@@ -3,13 +3,14 @@ import { Image, Platform, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useTheme } from "../lib/themeContext";
 import { WALLPAPER_PRESETS, blurPxFor, blurRadiusNative } from "../lib/wallpaper";
+import { AnimeWallpaperArt } from "./AnimeWallpaperArt";
 
 /**
  * Full-bleed atmospheric backdrop rendered behind the workspace.
  * Works identically across Web, macOS/Windows (Tauri), Android, and iOS.
  */
 export function WallpaperBackdrop() {
-  const { theme, wallpaper, hasWallpaper, isDark } = useTheme();
+  const { theme, wallpaper, isDark } = useTheme();
   const preset =
     wallpaper.kind === "preset"
       ? WALLPAPER_PRESETS.find((p) => p.id === wallpaper.presetId) ?? WALLPAPER_PRESETS[0]!
@@ -51,52 +52,66 @@ export function WallpaperBackdrop() {
   if (preset) {
     return (
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, { backgroundColor: preset.base }]}>
-        {Platform.OS === "web" ? (
-          <View
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                backgroundColor: preset.base,
-                backgroundImage: [
-                  ...preset.orbs.map(
-                    (o) => `radial-gradient(circle at ${o.cx}% ${o.cy}%, ${o.color}B8 0%, transparent ${o.r}%)`,
-                  ),
-                  preset.dots
-                    ? `radial-gradient(${preset.dots} 1px, transparent 1px)`
-                    : "",
-                ]
-                  .filter(Boolean)
-                  .join(", "),
-                backgroundSize: preset.dots
-                  ? [...preset.orbs.map(() => "100% 100%"), "26px 26px"].join(", ")
-                  : undefined,
-                filter: webBlur > 0 ? `blur(${webBlur}px)` : undefined,
-                transform: [{ scale: webBlur > 0 ? 1.08 : 1 }],
-              } as any,
-            ]}
-          />
-        ) : (
-          <Svg width="100%" height="100%" preserveAspectRatio="xMidYMid slice" viewBox="0 0 100 100" style={StyleSheet.absoluteFill}>
-            <Defs>
-              {preset.orbs.map((orb, i) => (
-                <RadialGradient key={i} id={`wp-orb-${i}`} cx={`${orb.cx}%`} cy={`${orb.cy}%`} r={`${orb.r}%`}>
-                  <Stop offset="0%" stopColor={orb.color} stopOpacity={0.72} />
-                  <Stop offset="100%" stopColor={orb.color} stopOpacity={0} />
-                </RadialGradient>
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            Platform.OS === "web" && webBlur > 0
+              ? ({ filter: `blur(${webBlur}px)`, transform: [{ scale: 1.08 }] } as any)
+              : null,
+          ]}
+        >
+          {Platform.OS === "web" ? (
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  backgroundColor: preset.base,
+                  backgroundImage: [
+                    ...preset.orbs.map(
+                      (o) => `radial-gradient(circle at ${o.cx}% ${o.cy}%, ${o.color}B8 0%, transparent ${o.r}%)`,
+                    ),
+                    preset.dots ? `radial-gradient(${preset.dots} 1px, transparent 1px)` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(", "),
+                  backgroundSize: preset.dots
+                    ? [...preset.orbs.map(() => "100% 100%"), "24px 24px"].join(", ")
+                    : undefined,
+                } as any,
+              ]}
+            />
+          ) : (
+            <Svg
+              width="100%"
+              height="100%"
+              preserveAspectRatio="xMidYMid slice"
+              viewBox="0 0 100 100"
+              style={StyleSheet.absoluteFill}
+            >
+              <Defs>
+                {preset.orbs.map((orb, i) => (
+                  <RadialGradient key={i} id={`wp-orb-${i}`} cx={`${orb.cx}%`} cy={`${orb.cy}%`} r={`${orb.r}%`}>
+                    <Stop offset="0%" stopColor={orb.color} stopOpacity={0.72} />
+                    <Stop offset="100%" stopColor={orb.color} stopOpacity={0} />
+                  </RadialGradient>
+                ))}
+                {preset.dots ? (
+                  <Pattern id="wp-dots" width="6" height="6" patternUnits="userSpaceOnUse">
+                    <Circle cx="1" cy="1" r="0.32" fill={preset.dots} />
+                  </Pattern>
+                ) : null}
+              </Defs>
+              <Rect x="0" y="0" width="100" height="100" fill={preset.base} />
+              {preset.orbs.map((_, i) => (
+                <Rect key={i} x="0" y="0" width="100" height="100" fill={`url(#wp-orb-${i})`} />
               ))}
-              {preset.dots ? (
-                <Pattern id="wp-dots" width="6" height="6" patternUnits="userSpaceOnUse">
-                  <Circle cx="1" cy="1" r="0.32" fill={preset.dots} />
-                </Pattern>
-              ) : null}
-            </Defs>
-            <Rect x="0" y="0" width="100" height="100" fill={preset.base} />
-            {preset.orbs.map((_, i) => (
-              <Rect key={i} x="0" y="0" width="100" height="100" fill={`url(#wp-orb-${i})`} />
-            ))}
-            {preset.dots ? <Rect x="0" y="0" width="100" height="100" fill="url(#wp-dots)" /> : null}
-          </Svg>
-        )}
+              {preset.dots ? <Rect x="0" y="0" width="100" height="100" fill="url(#wp-dots)" /> : null}
+            </Svg>
+          )}
+          {preset.artwork ? (
+            <AnimeWallpaperArt artwork={preset.artwork} accent={preset.accent} accent2={preset.accent2} />
+          ) : null}
+        </View>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: dimColor }]} />
       </View>
     );
@@ -105,15 +120,7 @@ export function WallpaperBackdrop() {
   // No wallpaper selected: render the theme's subtle ambient glow so every theme feels alive.
   const [g1, g2] = theme.ambient;
   return (
-    <View
-      pointerEvents="none"
-      style={[
-        StyleSheet.absoluteFill,
-        styles.clip,
-        { backgroundColor: theme.colors.bg },
-        hasWallpaper ? null : null,
-      ]}
-    >
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, { backgroundColor: theme.colors.bg }]}>
       {Platform.OS === "web" ? (
         <View
           style={[

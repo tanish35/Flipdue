@@ -5,6 +5,7 @@ import {
   Animated,
   BackHandler,
   Easing,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -55,7 +56,7 @@ import { useScan } from "./lib/useScan";
 import { useIdle } from "./lib/useIdle";
 import { IdleSection } from "./components/IdleSection";
 import type { ImportRow } from "./components/ScanSheets";
-import { ImportSheet, SuggestionsSheet } from "./components/ScanSheets";
+import { ImportSheet, SuggestionsSheet, subscriptionFor } from "./components/ScanSheets";
 import { PillButton } from "./components/ui";
 import { hapticLight, hapticSelection, hapticSuccess } from "./lib/haptics";
 import { clearScheduledDeviceNotifications, configureMobileNotifications, syncDeviceNotifications } from "./lib/notifications";
@@ -167,6 +168,7 @@ function FlipdueApp() {
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingSub, setEditingSub] = useState<Subscription | null>(null);
+  const [draftSub, setDraftSub] = useState<SubscriptionInput | null>(null);
   const [editNote, setEditNote] = useState<string | null>(null);
 
   const deviceTz = useMemo(() => {
@@ -588,9 +590,41 @@ function FlipdueApp() {
   const openNewModal = useCallback(() => {
     hapticLight();
     setEditingSub(null);
+    setDraftSub(null);
     setEditNote(null);
     setModalVisible(true);
   }, []);
+
+  const openDraftModal = useCallback((input: SubscriptionInput, note?: string) => {
+    hapticLight();
+    setEditingSub(null);
+    setDraftSub(input);
+    setEditNote(note ?? null);
+    setModalVisible(true);
+  }, []);
+
+  // Swipe left / right anywhere outside horizontal scroll areas or the calendar card to change tabs.
+  const tabSwipeRef = useRef({
+    activeTab,
+    blocked: false,
+    switchTab,
+  });
+  const tabPan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) =>
+        !tabSwipeRef.current.blocked &&
+        Math.abs(g.dx) > 28 &&
+        Math.abs(g.dx) > Math.abs(g.dy) * 2.0,
+      onPanResponderRelease: (_, g) => {
+        if (tabSwipeRef.current.blocked || Math.abs(g.dx) < 58) return;
+        const idx = TAB_ORDER.indexOf(tabSwipeRef.current.activeTab);
+        const nextIdx = g.dx < 0 ? idx + 1 : idx - 1;
+        if (nextIdx >= 0 && nextIdx < TAB_ORDER.length) {
+          tabSwipeRef.current.switchTab(TAB_ORDER[nextIdx]!);
+        }
+      },
+    }),
+  ).current;
 
   // Android hardware back button: modal -> day popover -> Calendar tab -> OS
   useEffect(() => {
@@ -702,10 +736,17 @@ function FlipdueApp() {
     onUpdate: (row) => openUpdate(row),
   });
 
+  tabSwipeRef.current = {
+    activeTab,
+    blocked: modalVisible || Boolean(selectedDate) || Boolean(scan.suggestions) || Boolean(scan.imported),
+    switchTab,
+  };
+
   // The edit screen, filled with what a screenshot showed, for saving or not.
   const openUpdate = ({ tracked, found }: ImportRow) => {
     if (!tracked) return;
     setEditNote("Maybe already added. Anything your screenshot shows differently is filled in; save to update.");
+    setDraftSub(null);
     setEditingSub({
       ...tracked,
       ...(found.priceGuessed || !found.confident
@@ -718,6 +759,7 @@ function FlipdueApp() {
 
   const openEditModal = (sub: Subscription) => {
     setEditNote(null);
+    setDraftSub(null);
     // A filtered view carries one person's share as the price, so edit the original.
     setEditingSub(subscriptions.find((s) => s.id === sub.id) ?? sub);
     setModalVisible(true);
@@ -962,6 +1004,7 @@ function FlipdueApp() {
             ) : null}
 
         <Animated.View
+          {...(isDesktop ? {} : tabPan.panHandlers)}
           style={[
             styles.screenTransitionWrap,
             {
@@ -1203,11 +1246,15 @@ function FlipdueApp() {
         </View>
       ) : null}
 
-      {scan.suggestions ? (
+      {scan.suggestions && !modalVisible ? (
         <SuggestionsSheet
           services={scan.suggestions}
           today={today}
+          defaultCurrency={baseCurrency}
           onAdd={scan.addAll}
+          onEditDraft={(input) => {
+            openDraftModal(input, "Customize every detail, then add it to your calendar.");
+          }}
           onClose={scan.closeSuggestions}
         />
       ) : null}
@@ -1222,6 +1269,18 @@ function FlipdueApp() {
             if (!sub) return;
             openEditModal(sub);
           }}
+          onEditDraft={(row) => {
+            openDraftModal(
+              subscriptionFor(
+                row.service,
+                row.found.amount ?? 0,
+                row.found.currency,
+                row.found.cycle,
+                row.found.nextRenewalDate ?? addDays(today, 30),
+              ),
+              "Edit any detail from the screenshot before saving.",
+            );
+          }}
           onUpdate={openUpdate}
           onClose={scan.closeImport}
         />
@@ -1230,6 +1289,7 @@ function FlipdueApp() {
       <SubscriptionModal
         visible={modalVisible}
         editing={editingSub}
+        draft={draftSub}
         note={editNote}
         defaultCurrency={baseCurrency}
         rates={rates}
