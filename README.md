@@ -40,16 +40,18 @@ A tactile desk-calendar subscription & renewal tracker with a physical flipbook 
 
 ## Downloads
 
-Grab the latest installers from **[GitHub Releases](https://github.com/tanish35/Flipdue/releases/latest)**:
+Grab the latest installers from **[GitHub Releases](https://github.com/tanish35/Flipdue/releases/latest)**. The installed apps update themselves.
 
-| Platform | Artifact | Notes |
+| Platform | File | Notes |
 | --- | --- | --- |
-| **Web** | [flipdue.xyz](https://flipdue.xyz) | Live hosted app (Dark mode default + Light switcher) |
+| **Web** | [flipdue.xyz](https://flipdue.xyz) | Live hosted app |
 | **Launch Video** | [flipdue-launch.mp4](https://flipdue.xyz/flipdue-launch.mp4) | 49-second 1080p narrated launch film |
-| **macOS (Apple Silicon)** | `Cadence_1.0.0_aarch64.dmg` | Ad-hoc signed Tauri v2 app (~3.9 MB). First launch: right-click → **Open** or run `xattr -cr /Applications/Cadence.app`. *(Next tagged release will be named `Flipdue`.)* |
-| **Android** | `Cadence_1.0.0.apk` | Direct sideloadable Expo release APK. |
-| **Windows (x64)** | Built via GitHub Actions | Push a `v*` tag or run the [Release workflow](.github/workflows/release.yml). |
-| **iOS** | Unsigned `.ipa` via GitHub Actions | Run the Release workflow on `macos-latest`, or build locally with Xcode / EAS. |
+| **Android** | `Flipdue-arm64.apk` | Most phones. `Flipdue-armv7.apk` for older 32-bit phones, `Flipdue-universal.apk` for either. |
+| **macOS (Apple silicon)** | `Flipdue.dmg` | Ad-hoc signed. If macOS blocks the first launch, run `xattr -cr /Applications/Flipdue.app`. |
+| **Windows (x64)** | `Flipdue-setup.exe` or `Flipdue.msi` | |
+| **iOS** | Coming soon | |
+
+To cut a release, see [`scripts/release.sh`](scripts/release.sh).
 
 ### Homebrew (macOS)
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Flipdue",
     "slug": "flipdue",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "orientation": "portrait",
     "scheme": "cadence",
     "icon": "./assets/icon.png",
@@ -14,6 +14,7 @@
     },
     "android": {
       "package": "com.cadence.renewals",
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#09090B"
@@ -46,6 +47,7 @@
       "typedRoutes": false
     },
     "plugins": [
+      "./plugins/android-release",
       [
         "expo-notifications",
         {

@@ -63,6 +63,7 @@ import { isTauriEnvironment } from "./lib/storage";
 import { ThemeProvider, useTheme } from "./lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "./theme";
 import { FlipdueLogo } from "./components/FlipdueLogo";
+import { UpdateBanner } from "./components/UpdateBanner";
 import { LoginScreen } from "./components/LoginScreen";
 import { SpiralCalendar } from "./components/SpiralCalendar";
 import { UpcomingList } from "./components/UpcomingList";
@@ -102,6 +103,7 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <FlipdueApp />
+        <UpdateBanner />
       </ThemeProvider>
     </SafeAreaProvider>
   );

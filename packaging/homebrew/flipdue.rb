@@ -1,12 +1,13 @@
 cask "flipdue" do
-  version "2.0.0"
+  version "2.0.1"
   sha256 "99ce57ef7fd31656decbf0404020b0e89b680661200d8b5ec7a4f6a842134100"
 
-  url "https://github.com/tanish35/Flipdue/releases/download/v#{version}/Flipdue_#{version}_aarch64.dmg"
+  url "https://github.com/tanish35/Flipdue/releases/download/v#{version}/Flipdue.dmg"
   name "Flipdue"
   desc "Tactile desk-calendar subscription & renewal tracker"
   homepage "https://flipdue.xyz"
 
+  auto_updates true
   depends_on macos: :monterey
 
   app "Flipdue.app"

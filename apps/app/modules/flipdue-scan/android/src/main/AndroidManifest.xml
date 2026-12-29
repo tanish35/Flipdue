@@ -1,6 +1,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
   <!-- Switched on by the user in system settings; used only to spot unused subscriptions. -->
   <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+  <!-- Lets the app install its own newer APK; Android still asks before installing. -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <application>
+    <provider
+      android:name="expo.modules.flipduescan.UpdateFileProvider"
+      android:authorities="${applicationId}.updates"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/flipdue_update_paths" />
+    </provider>
+  </application>
   <!-- Only these apps are looked for; keep in step with APP_PACKAGES in shared/src/scan.ts. -->
   <queries>
     <package android:name="com.netflix.mediaclient" />

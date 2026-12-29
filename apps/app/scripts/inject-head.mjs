@@ -20,7 +20,8 @@ const SITE = "https://flipdue.xyz";
 const TITLE = "Flipdue: free subscription tracker with renewal reminders";
 const DESCRIPTION =
   "Track subscriptions on a desk calendar, get warned before free trials and renewals charge you, and split bills with friends. Free and open source.";
-const release = "https://github.com/tanish35/Flipdue/releases/download/v2.0.0";
+const release = "https://github.com/tanish35/Flipdue/releases/latest/download";
+const VERSION = JSON.parse(fs.readFileSync(path.resolve(__dirname, "..", "app.json"), "utf8")).expo.version;
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -33,11 +34,11 @@ const structuredData = {
       description: DESCRIPTION,
       applicationCategory: "FinanceApplication",
       operatingSystem: "Web, Android, macOS, Windows",
-      softwareVersion: "2.0.0",
+      softwareVersion: VERSION,
       downloadUrl: [
-        `${release}/Flipdue_2.0.0.apk`,
-        `${release}/Flipdue_2.0.0_aarch64.dmg`,
-        `${release}/Flipdue_2.0.0_x64-setup.exe`,
+        `${release}/Flipdue-arm64.apk`,
+        `${release}/Flipdue.dmg`,
+        `${release}/Flipdue-setup.exe`,
       ],
       image: `${SITE}/og-image.png`,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -64,7 +65,7 @@ ${content.stories.map((s) => `<h2>${escape(s.title)}</h2>\n<p>${escape(s.body)}<
 <h2>Also included</h2>
 <p>${escape(content.extras.join(", "))}.</p>
 <h2>Download Flipdue</h2>
-<p><a style="color:inherit" href="${release}/Flipdue_2.0.0.apk">Android APK</a> · <a style="color:inherit" href="${release}/Flipdue_2.0.0_aarch64.dmg">Mac (Apple silicon)</a> · <a style="color:inherit" href="${release}/Flipdue_2.0.0_x64-setup.exe">Windows</a> · iPhone coming soon</p>
+<p><a style="color:inherit" href="${release}/Flipdue-arm64.apk">Android APK</a> · <a style="color:inherit" href="${release}/Flipdue.dmg">Mac (Apple silicon)</a> · <a style="color:inherit" href="${release}/Flipdue-setup.exe">Windows</a> · iPhone coming soon</p>
 <h2>Frequently asked</h2>
 ${content.faqs.map((f) => `<h3>${escape(f.q)}</h3>\n<p>${escape(f.a)}</p>`).join("\n")}
 <p><a style="color:inherit" href="/video">Watch the video</a> · <a style="color:inherit" href="/privacy">Privacy</a> · <a style="color:inherit" href="https://github.com/tanish35/Flipdue">Source code</a></p>

@@ -8,12 +8,17 @@ import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
 
 class FlipdueScanModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -66,6 +71,41 @@ class FlipdueScanModule : Module() {
       }
     }
 
+    // The processor type this phone prefers, to pick the matching (smaller) APK.
+    Function("abi") { Build.SUPPORTED_ABIS.firstOrNull() ?: "" }
+
+    // Downloads a newer APK and hands it to Android's installer. Resolves "permission" when the
+    // user first has to allow installs from Flipdue, otherwise "installing".
+    AsyncFunction("installUpdate") { url: String, sha256: String, promise: Promise ->
+      val context = appContext.reactContext
+      if (context == null) {
+        promise.reject("no_context", "The app is not ready", null)
+        return@AsyncFunction
+      }
+      Thread {
+        runCatching {
+          val apk = File(context.cacheDir, "updates/Flipdue.apk")
+          if (!apk.exists() || digest(apk) != sha256) download(url, apk)
+          check(digest(apk) == sha256) { "The download was damaged" }
+          if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+            val allow = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+            context.startActivity(allow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            "permission"
+          } else {
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", apk)
+            val install = Intent(Intent.ACTION_VIEW)
+              .setDataAndType(uri, "application/vnd.android.package-archive")
+              .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(install)
+            "installing"
+          }
+        }.fold(
+          { promise.resolve(it) },
+          { promise.reject("update_failed", "Could not download the update", it) }
+        )
+      }.start()
+    }
+
     // The picture shared into the app, handed over once.
     Function("takeSharedImage") {
       appContext.currentActivity?.intent?.let { take(it) }
@@ -96,6 +136,32 @@ class FlipdueScanModule : Module() {
         }
         .addOnFailureListener { promise.reject("read_failed", "Could not read the picture", it) }
     }
+  }
+
+  private fun download(url: String, target: File) {
+    target.parentFile?.mkdirs()
+    val connection = URL(url).openConnection() as HttpURLConnection
+    connection.connectTimeout = 20_000
+    connection.readTimeout = 60_000
+    try {
+      check(connection.responseCode == 200) { "Download failed: ${connection.responseCode}" }
+      connection.inputStream.use { input -> target.outputStream().use { input.copyTo(it) } }
+    } finally {
+      connection.disconnect()
+    }
+  }
+
+  private fun digest(file: File): String {
+    val hash = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+      val buffer = ByteArray(1 shl 16)
+      while (true) {
+        val read = input.read(buffer)
+        if (read < 0) break
+        hash.update(buffer, 0, read)
+      }
+    }
+    return hash.digest().joinToString("") { "%02x".format(it) }
   }
 
   private fun take(intent: Intent): String? {

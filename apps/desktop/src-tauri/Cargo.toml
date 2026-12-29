@@ -1,6 +1,6 @@
 [package]
 name = "cadence-desktop"
-version = "2.0.0"
+version = "2.0.1"
 description = "Flipdue — native desktop subscription & renewal tracker for macOS & Windows"
 authors = ["Flipdue"]
 edition = "2021"
@@ -16,5 +16,14 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-notification = "2"
 tauri-plugin-shell = "2"
+tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# Smaller installers: optimise for size across the whole program and drop symbols.
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "s"
+panic = "abort"
+strip = true

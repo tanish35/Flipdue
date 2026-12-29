@@ -5,6 +5,7 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuild
 use tauri::{Emitter, Manager};
 use tauri_plugin_notification::{NotificationExt, PermissionState};
 use tauri_plugin_shell::ShellExt;
+use tauri_plugin_updater::UpdaterExt;
 
 fn extract_query_param(request_line: &str, key: &str) -> Option<String> {
     let path = request_line.split_whitespace().nth(1)?;
@@ -142,16 +143,48 @@ fn send_desktop_notification(app: tauri::AppHandle, title: String, body: String)
         .map_err(|e| format!("Could not show notification: {e}"))
 }
 
+/// The newer version on offer, if any.
+#[tauri::command]
+async fn check_update(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let update = app
+        .updater()
+        .map_err(|e| format!("Could not start the updater: {e}"))?
+        .check()
+        .await
+        .map_err(|e| format!("Could not check for updates: {e}"))?;
+    Ok(update.map(|u| u.version))
+}
+
+/// Downloads the newer version, checks its signature, installs it and restarts.
+#[tauri::command]
+async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
+    let update = app
+        .updater()
+        .map_err(|e| format!("Could not start the updater: {e}"))?
+        .check()
+        .await
+        .map_err(|e| format!("Could not check for updates: {e}"))?;
+    let Some(update) = update else { return Ok(()) };
+    update
+        .download_and_install(|_, _| {}, || {})
+        .await
+        .map_err(|e| format!("Could not install the update: {e}"))?;
+    app.restart()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             start_desktop_oauth,
             notification_permission_state,
             request_notification_permission,
-            send_desktop_notification
+            send_desktop_notification,
+            check_update,
+            install_update
         ])
         .setup(|app| {
             let new_sub = MenuItemBuilder::with_id("new-sub", "New Subscription")

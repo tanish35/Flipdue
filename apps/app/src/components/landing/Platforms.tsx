@@ -31,6 +31,7 @@ const PLATFORMS: Platform[] = [
     ],
     url: DOWNLOADS.android,
     action: "Download APK",
+    alt: { label: "older phone? universal APK", url: DOWNLOADS.androidUniversal },
     note: "Your phone will ask you to allow installs from the browser.",
   },
   {

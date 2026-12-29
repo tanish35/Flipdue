@@ -1,12 +1,14 @@
-const VERSION = "2.0.0";
-const BASE = `https://github.com/tanish35/Flipdue/releases/download/v${VERSION}`;
+// Always the newest release, so these never need editing for a new version.
+const BASE = "https://github.com/tanish35/Flipdue/releases/latest/download";
 
 /** Direct file links, so a click downloads without visiting GitHub. */
 export const DOWNLOADS = {
-  android: `${BASE}/Flipdue_${VERSION}.apk`,
-  mac: `${BASE}/Flipdue_${VERSION}_aarch64.dmg`,
-  windows: `${BASE}/Flipdue_${VERSION}_x64-setup.exe`,
-  windowsMsi: `${BASE}/Flipdue_${VERSION}_x64_en-US.msi`,
+  // Nearly every phone from the last several years is 64-bit; the universal APK covers the rest.
+  android: `${BASE}/Flipdue-arm64.apk`,
+  androidUniversal: `${BASE}/Flipdue-universal.apk`,
+  mac: `${BASE}/Flipdue.dmg`,
+  windows: `${BASE}/Flipdue-setup.exe`,
+  windowsMsi: `${BASE}/Flipdue.msi`,
 };
 
 export type VisitorPlatform = "android" | "ios" | "mac" | "windows" | "other";
