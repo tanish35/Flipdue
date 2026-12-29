@@ -40,7 +40,7 @@ const structuredData = {
         `${release}/Flipdue.dmg`,
         `${release}/Flipdue-setup.exe`,
       ],
-      image: `${SITE}/og-image.png`,
+      image: [`${SITE}/og-image.png`, `${SITE}/og-square.png`],
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     },
     {
@@ -82,18 +82,31 @@ if (!html.includes(marker)) {
     <meta name="description" content="${DESCRIPTION}" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="${SITE}/" />
+    <link rel="image_src" href="${SITE}/og-image.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Flipdue" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="${SITE}/" />
     <meta property="og:title" content="${TITLE}" />
     <meta property="og:description" content="${DESCRIPTION}" />
     <meta property="og:image" content="${SITE}/og-image.png" />
+    <meta property="og:image:secure_url" content="${SITE}/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Flipdue — Every renewal, before it hits." />
+    <meta property="og:image" content="${SITE}/og-square.png" />
+    <meta property="og:image:secure_url" content="${SITE}/og-square.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="Flipdue app icon" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="${SITE}/" />
     <meta name="twitter:title" content="${TITLE}" />
     <meta name="twitter:description" content="${DESCRIPTION}" />
     <meta name="twitter:image" content="${SITE}/og-image.png" />
+    <meta name="twitter:image:alt" content="Flipdue — Every renewal, before it hits." />
     <script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, "\\u003c")}</script>
     <noscript><style>body { overflow: auto !important; } #root { height: auto !important; }</style></noscript>
     <script type="text/javascript">
