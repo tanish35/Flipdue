@@ -628,10 +628,10 @@ export function LoginScreen({
         </View>
       </View>
 
-      {/* 60-Second Launch Film Section */}
+      {/* Launch Film Section */}
       <View style={styles.section}>
         <Text style={styles.sectionEyebrow}>Launch film</Text>
-        <Text style={styles.sectionTitle}>See Flipdue in 60 seconds.</Text>
+        <Text style={styles.sectionTitle}>See Flipdue in under a minute.</Text>
 
         {Platform.OS === "web" ? (
           <View style={styles.videoFrame}>
@@ -658,7 +658,7 @@ export function LoginScreen({
             style={({ pressed }) => [styles.dlCard, pressed && { opacity: 0.85 }]}
           >
             <Text style={styles.featureTitle}>Watch the launch video (1080p)</Text>
-            <Text style={styles.featureDesc}>Opens the 60-second narrated walkthrough in your browser.</Text>
+            <Text style={styles.featureDesc}>Opens the 49-second narrated video in your browser.</Text>
             <Text style={styles.dlAction}>Watch film →</Text>
           </Pressable>
         )}

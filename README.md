@@ -9,10 +9,14 @@ A tactile desk-calendar subscription & renewal tracker with a physical flipbook 
 <a href="https://peerlist.io/tanish34/project/flipdue--every-renewal-before-it-hits" target="_blank" rel="noreferrer"><img src="https://peerlist.io/api/v1/projects/embed/PRJHLKL8LGL7DQNN7IPQBKGGQQPDEK?showUpvote=true&theme=dark" alt="Flipdue — Every renewal, before it hits." height="72" /></a>
 
 [![Live Demo](https://img.shields.io/badge/Live-flipdue.xyz-18181B?style=flat-square)](https://flipdue.xyz)
-[![Launch Film](https://img.shields.io/badge/Watch-60s%20Launch%20Video-16A34A?style=flat-square)](https://flipdue.xyz/flipdue-launch.mp4)
+[![Launch Film](https://img.shields.io/badge/Watch-49s%20Launch%20Video-16A34A?style=flat-square)](https://flipdue.xyz/flipdue-launch.mp4)
 [![Release](https://img.shields.io/github/v/release/tanish35/Flipdue?style=flat-square&color=16A34A)](https://github.com/tanish35/Flipdue/releases/latest)
 [![Cloudflare Free Tier](https://img.shields.io/badge/Cloudflare-Free%20Tier-F38020?style=flat-square)](https://developers.cloudflare.com/workers/)
 [![Cross-Platform](https://img.shields.io/badge/Web%20%7C%20macOS%20%7C%20Windows%20%7C%20Android%20%7C%20iOS-0F172A?style=flat-square)](#-downloads)
+
+<a href="https://flipdue.xyz/flipdue-launch.mp4"><img src="docs/flipdue-preview.gif" alt="Flipdue launch video preview: forgotten charges pile up, one shared screenshot adds them all, and a free trial is cancelled in time" width="720" /></a>
+
+**[▶ Watch the full video with sound](https://flipdue.xyz/flipdue-launch.mp4)** (49 seconds)
 
 </div>
 
@@ -41,7 +45,7 @@ Grab the latest installers from **[GitHub Releases](https://github.com/tanish35/
 | Platform | Artifact | Notes |
 | --- | --- | --- |
 | **Web** | [flipdue.xyz](https://flipdue.xyz) | Live hosted app (Dark mode default + Light switcher) |
-| **Launch Video** | [flipdue-launch.mp4](https://flipdue.xyz/flipdue-launch.mp4) | 60-second 1080p narrated launch film |
+| **Launch Video** | [flipdue-launch.mp4](https://flipdue.xyz/flipdue-launch.mp4) | 49-second 1080p narrated launch film |
 | **macOS (Apple Silicon)** | `Cadence_1.0.0_aarch64.dmg` | Ad-hoc signed Tauri v2 app (~3.9 MB). First launch: right-click → **Open** or run `xattr -cr /Applications/Cadence.app`. *(Next tagged release will be named `Flipdue`.)* |
 | **Android** | `Cadence_1.0.0.apk` | Direct sideloadable Expo release APK. |
 | **Windows (x64)** | Built via GitHub Actions | Push a `v*` tag or run the [Release workflow](.github/workflows/release.yml). |
