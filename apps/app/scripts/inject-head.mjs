@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { bootLoader } from "./boot-loader.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const indexPath = path.resolve(__dirname, "..", "dist", "index.html");
@@ -107,7 +108,7 @@ if (!html.includes(marker)) {
     html = html.replace("</head>", `    ${tags}\n  </head>`);
   }
   html = html.replace(/<noscript>\s*You need to enable JavaScript[\s\S]*?<\/noscript>\s*/i, "");
-  html = html.replace('<div id="root"></div>', () => `<div id="root">${fallback}</div>`);
+  html = html.replace('<div id="root"></div>', () => `<div id="root">${fallback}</div>\n    ${bootLoader}`);
   fs.writeFileSync(indexPath, html, "utf8");
   console.log("✓ Injected Flipdue logo, favicon & OpenGraph tags into dist/index.html");
 }

@@ -116,6 +116,17 @@ function FlipdueApp() {
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
   const [booting, setBooting] = useState(true);
+  // On web the page's own loader (scripts/boot-loader.mjs) covers startup.
+  useEffect(() => {
+    if (booting || Platform.OS !== "web" || typeof document === "undefined") return;
+    const loader = document.getElementById("boot");
+    if (!loader) return;
+    // Long enough on screen to read as a loader rather than a blink.
+    setTimeout(() => {
+      loader.classList.add("done");
+      setTimeout(() => loader.remove(), 400);
+    }, Math.max(0, 900 - performance.now()));
+  }, [booting]);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [rates, setRates] = useState<ExchangeRatesPayload | null>(null);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
