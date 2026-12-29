@@ -55,6 +55,9 @@ export interface SubscriptionRow {
   tags_json: string;
   url: string | null;
   last_paid_date: string | null;
+  paused_at: string | null;
+  resume_date: string | null;
+  canceled_at: string | null;
   created_at: string;
   updated_at: string;
 }

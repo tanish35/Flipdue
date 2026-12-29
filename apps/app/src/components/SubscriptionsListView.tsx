@@ -12,7 +12,7 @@ import { WhoBadges } from "./household";
 import { useTheme } from "../lib/themeContext";
 import { type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
-import { Field, Money, PrimaryButton, SectionTitle } from "./ui";
+import { Choices, Field, Money, PrimaryButton, SectionTitle } from "./ui";
 
 interface SubscriptionsListViewProps {
   subscriptions: Subscription[];
@@ -21,18 +21,38 @@ interface SubscriptionsListViewProps {
   onAddNew: () => void;
 }
 
+type StatusFilter = "all" | "active" | "paused" | "canceled";
+
 /** Everything you pay for, in the order it renews, with stopped ones at the end. */
 export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }: SubscriptionsListViewProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+
+  const counts = useMemo(() => {
+    let paused = 0;
+    let canceled = 0;
+    for (const s of subscriptions) {
+      if (s.status === "paused") paused += 1;
+      else if (s.status === "canceled") canceled += 1;
+    }
+    return { paused, canceled, active: subscriptions.length - paused - canceled };
+  }, [subscriptions]);
 
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
     const matches = subscriptions
-      .filter((sub) =>
-        !q ? true : [sub.name, sub.category, sub.paymentMethod, sub.status, ...sub.tags].some((t) => t.toLowerCase().includes(q)),
-      )
+      .filter((sub) => {
+        if (statusFilter === "active" && (sub.status === "paused" || sub.status === "canceled")) return false;
+        if (statusFilter === "paused" && sub.status !== "paused") return false;
+        if (statusFilter === "canceled" && sub.status !== "canceled") return false;
+        return !q
+          ? true
+          : [sub.name, sub.category, sub.paymentMethod, sub.status, ...sub.tags].some((t) =>
+              t.toLowerCase().includes(q),
+            );
+      })
       .sort((a, b) => a.nextRenewalDate.localeCompare(b.nextRenewalDate));
 
     const thisYear = parseDate(today).year;
@@ -51,7 +71,7 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
       if (sub.status === "canceled") add("Canceled", sub);
     }
     return [...grouped.entries()];
-  }, [subscriptions, query, today]);
+  }, [subscriptions, query, today, statusFilter]);
 
   if (subscriptions.length === 0) {
     return (
@@ -78,6 +98,21 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
         </View>
       </View>
 
+      {counts.paused > 0 || counts.canceled > 0 ? (
+        <View style={{ marginTop: 12 }}>
+          <Choices<StatusFilter>
+            options={[
+              { value: "all", label: `All ${subscriptions.length}` },
+              { value: "active", label: `Active ${counts.active}` },
+              ...(counts.paused > 0 ? [{ value: "paused" as const, label: `Paused ${counts.paused}` }] : []),
+              ...(counts.canceled > 0 ? [{ value: "canceled" as const, label: `Canceled ${counts.canceled}` }] : []),
+            ]}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
+        </View>
+      ) : null}
+
       {sections.length === 0 ? <Text style={styles.none}>Nothing matches “{query.trim()}”.</Text> : null}
 
       {sections.map(([title, subs]) => (
@@ -86,6 +121,16 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
           <View style={{ marginTop: 6 }}>
             {subs.map((sub) => {
               const stopped = sub.status === "paused" || sub.status === "canceled";
+              const stoppedDetail =
+                sub.status === "paused"
+                  ? sub.resumeDate
+                    ? `Paused · resumes ${formatRelativeDay(sub.resumeDate, today)}`
+                    : sub.pausedAt
+                      ? `Paused since ${formatRelativeDay(sub.pausedAt, today)}`
+                      : `Paused · ${sub.category}`
+                  : sub.canceledAt
+                    ? `Canceled ${formatRelativeDay(sub.canceledAt, today)} · history kept`
+                    : `Canceled · ${sub.category}`;
               return (
                 <Pressable
                   key={sub.id}
@@ -94,7 +139,7 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
                   accessibilityLabel={`Edit ${sub.name}`}
                   style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.pillBg }]}
                 >
-                  <View style={stopped && { opacity: 0.4 }}>
+                  <View style={stopped && { opacity: 0.45 }}>
                     <BrandIcon
                       iconKey={sub.iconKey}
                       name={sub.name}
@@ -109,7 +154,7 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
                     </Text>
                     <Text style={styles.detail} numberOfLines={1}>
                       {stopped
-                        ? sub.category
+                        ? stoppedDetail
                         : `${formatRelativeDay(sub.nextRenewalDate, today)}${sub.status === "trial" ? ", trial ends" : ""}${
                             sub.cancellationDate && sub.cancellationDate >= today
                               ? ` · cancel by ${formatRelativeDay(sub.cancellationDate, today)}`

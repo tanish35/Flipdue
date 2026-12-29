@@ -21,10 +21,20 @@ import {
   type DeviceNotificationState,
 } from "../lib/notifications";
 import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
+import {
+  canSelfUpdate,
+  checkForUpdate,
+  getAutoCheckUpdates,
+  getInstalledVersion,
+  isNativeApp,
+  setAutoCheckUpdates,
+  type AppUpdate,
+} from "../lib/updates";
+import { AppearanceSection } from "./AppearanceSection";
 import { TimePicker } from "./TimePicker";
 import { TestResultPopup, type TestResult } from "./TestResultPopup";
 import { useTheme } from "../lib/themeContext";
-import { type ThemeColors, type ThemeMode } from "../theme";
+import { type ThemeColors } from "../theme";
 import { Choices, ConfirmText, Field, PillButton, PrimaryButton, Row, SectionTitle, TextAction, Toggle } from "./ui";
 
 interface SettingsViewProps {
@@ -69,9 +79,16 @@ export function SettingsView({
   onDataImported,
   onLogout,
 }: SettingsViewProps) {
-  const { colors, mode, setMode } = useTheme();
+  const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [open, setOpen] = useState<OpenRow>(null);
+  const [autoCheckUpdates, setAutoCheckUpdatesState] = useState(true);
+  const [updateBusy, setUpdateBusy] = useState(false);
+  const [updateMsg, setUpdateMsg] = useState<string | null>(null);
+  const [availableUpdate, setAvailableUpdate] = useState<AppUpdate | null>(null);
+  const nativeApp = isNativeApp();
+  const selfUpdate = canSelfUpdate();
+  const appVersion = getInstalledVersion();
   const [budgetText, setBudgetText] = useState(user.monthlyBudget ? String(user.monthlyBudget) : "");
   const [prefsMsg, setPrefsMsg] = useState<string | null>(null);
 
@@ -130,7 +147,54 @@ export function SettingsView({
     getDeviceNotificationState()
       .then((st) => setDeviceNotif(st))
       .catch(() => undefined);
-  }, []);
+    if (nativeApp) {
+      getAutoCheckUpdates()
+        .then(setAutoCheckUpdatesState)
+        .catch(() => undefined);
+    }
+  }, [nativeApp]);
+
+  const handleToggleAutoUpdates = async (next: boolean) => {
+    setAutoCheckUpdatesState(next);
+    setUpdateMsg(next ? "Automatic update checks enabled." : "Automatic update checks paused.");
+    if (!next) setAvailableUpdate(null);
+    await setAutoCheckUpdates(next);
+  };
+
+  const handleManualUpdateCheck = async () => {
+    setUpdateBusy(true);
+    setUpdateMsg(null);
+    setAvailableUpdate(null);
+    try {
+      const found = await checkForUpdate();
+      if (!found) {
+        setUpdateMsg(`You're on the latest version (${appVersion}).`);
+      } else {
+        setAvailableUpdate(found);
+        setUpdateMsg(`Version ${found.version} is available.`);
+      }
+    } catch {
+      setUpdateMsg("Could not check for updates right now.");
+    } finally {
+      setUpdateBusy(false);
+    }
+  };
+
+  const handleInstallAvailableUpdate = async () => {
+    if (!availableUpdate) return;
+    setUpdateBusy(true);
+    setUpdateMsg("Downloading update...");
+    try {
+      const res = await availableUpdate.install();
+      if (res === "permission") {
+        setUpdateMsg("Allow installs from Flipdue in Android settings, then tap Update again.");
+      }
+    } catch {
+      setUpdateMsg("The update did not download. Check your connection and try again.");
+    } finally {
+      setUpdateBusy(false);
+    }
+  };
 
   const handleToggleDeviceNotif = async (next: boolean) => {
     setDeviceNotifBusy(true);
@@ -400,24 +464,7 @@ export function SettingsView({
         </Text>
       </View>
 
-      <View style={styles.section}>
-        <SectionTitle>Appearance</SectionTitle>
-        <Row
-          label="Theme"
-          detail="Dark mode is default; switch anytime"
-          right={
-            <Choices<ThemeMode>
-              options={[
-                { value: "dark", label: "Dark" },
-                { value: "light", label: "Light" },
-              ]}
-              value={mode}
-              onChange={setMode}
-            />
-          }
-          last
-        />
-      </View>
+      <AppearanceSection />
 
       <View style={styles.section}>
         <SectionTitle>Money</SectionTitle>
@@ -662,6 +709,45 @@ export function SettingsView({
           {importMsg ? <Text style={styles.status}>{importMsg}</Text> : null}
         </Row>
       </View>
+
+      {nativeApp ? (
+        <View style={styles.section}>
+          <SectionTitle note={`v${appVersion}`}>Updates</SectionTitle>
+          <Row
+            label="Check for updates"
+            detail={
+              selfUpdate
+                ? "Automatically notify when a new Flipdue release is ready"
+                : `Installed version ${appVersion}`
+            }
+            right={
+              <Toggle
+                label="Check for updates"
+                value={autoCheckUpdates}
+                onChange={(val) => void handleToggleAutoUpdates(val)}
+              />
+            }
+            last={!selfUpdate && !updateMsg && !availableUpdate}
+          >
+            {selfUpdate ? (
+              <View style={styles.actions}>
+                {availableUpdate ? (
+                  <TextAction
+                    label={updateBusy ? "Downloading..." : `Update to ${availableUpdate.version}`}
+                    onPress={updateBusy ? () => {} : () => void handleInstallAvailableUpdate()}
+                  />
+                ) : (
+                  <TextAction
+                    label={updateBusy ? "Checking..." : "Check now"}
+                    onPress={updateBusy ? () => {} : () => void handleManualUpdateCheck()}
+                  />
+                )}
+              </View>
+            ) : null}
+            {updateMsg ? <Text style={styles.status}>{updateMsg}</Text> : null}
+          </Row>
+        </View>
+      ) : null}
 
       <View style={styles.signOut}>
         <ConfirmText label="Sign out" confirmLabel="Tap again to sign out" onConfirm={onLogout} />

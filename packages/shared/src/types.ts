@@ -52,6 +52,9 @@ export interface Subscription {
   tags: string[];
   url: string | null;
   lastPaidDate: string | null; // YYYY-MM-DD
+  pausedAt: string | null; // YYYY-MM-DD when paused (renewals before this stay in history)
+  resumeDate: string | null; // YYYY-MM-DD optional auto-resume date
+  canceledAt: string | null; // YYYY-MM-DD effective cancel date (renewals before this stay in history)
   shares: SubscriptionShare[]; // empty = you pay it all
   createdAt: string;
   updatedAt: string;
@@ -68,6 +71,9 @@ export interface SubscriptionInput {
   intervalDays?: number | null;
   nextRenewalDate: string;
   status?: SubscriptionStatus;
+  pausedAt?: string | null;
+  resumeDate?: string | null;
+  canceledAt?: string | null;
   category?: string;
   paymentMethod?: string;
   reminderDaysBefore?: number;

@@ -35,6 +35,9 @@ function makeSub(overrides: Partial<Subscription>): Subscription {
     tags: [],
     url: null,
     lastPaidDate: overrides.lastPaidDate ?? null,
+    pausedAt: overrides.pausedAt ?? null,
+    resumeDate: overrides.resumeDate ?? null,
+    canceledAt: overrides.canceledAt ?? null,
     createdAt: "2026-01-01T00:00:00Z",
     updatedAt: "2026-01-01T00:00:00Z",
   };
@@ -107,5 +110,54 @@ describe("free trials", () => {
     const trial = makeSub({ status: "trial", nextRenewalDate: "2027-03-15" });
     const dates = occurrencesInRange([trial], "2027-01-01", "2027-03-31", "2027-01-01", "USD").map((o) => o.date);
     assert.deepEqual(dates, ["2027-03-15"]);
+  });
+});
+
+describe("pause & soft-cancel history", () => {
+  it("keeps past renewals for canceled subs and hides future ones", () => {
+    const canceled = makeSub({
+      status: "canceled",
+      price: 15,
+      nextRenewalDate: "2027-01-05",
+      lastPaidDate: "2026-12-05",
+      canceledAt: "2026-12-20",
+    });
+    const occs = occurrencesInRange([canceled], "2026-11-01", "2027-02-28", "2026-12-23", "USD");
+    assert.deepEqual(
+      occs.map((o) => ({ date: o.date, isPaid: o.isPaid })),
+      [
+        { date: "2026-11-05", isPaid: true },
+        { date: "2026-12-05", isPaid: true },
+      ],
+    );
+
+    const decStats = computeStats([canceled], 2026, 12, "2026-12-23", "USD", null);
+    assert.equal(decStats.spentThisMonth, 15);
+    assert.equal(decStats.remainingThisMonth, 0);
+    assert.equal(decStats.monthlyNormalized, 0);
+    assert.equal(decStats.canceledCount, 1);
+
+    const janStats = computeStats([canceled], 2027, 1, "2026-12-23", "USD", null);
+    assert.equal(janStats.totalThisMonth, 0);
+  });
+
+  it("keeps past renewals for paused subs, hides future ones, and counts paused savings", () => {
+    const paused = makeSub({
+      status: "paused",
+      price: 20,
+      nextRenewalDate: "2027-01-10",
+      pausedAt: "2026-12-18",
+      resumeDate: "2027-02-01",
+    });
+    const occs = occurrencesInRange([paused], "2026-12-01", "2027-02-28", "2026-12-23", "USD");
+    assert.deepEqual(
+      occs.map((o) => o.date),
+      ["2026-12-10"],
+    );
+    const stats = computeStats([paused], 2026, 12, "2026-12-23", "USD", null);
+    assert.equal(stats.spentThisMonth, 20);
+    assert.equal(stats.remainingThisMonth, 0);
+    assert.equal(stats.pausedMonthlySavings, 20);
+    assert.equal(stats.pausedCount, 1);
   });
 });

@@ -173,7 +173,16 @@ export function occurrencesInRange(
   const results: CalendarOccurrence[] = [];
 
   for (const sub of subscriptions) {
-    if (sub.status === "paused" || sub.status === "canceled") continue;
+    // Paused and canceled subscriptions keep past renewals before their effective date
+    // visible in calendar history and spent totals, while hiding future charges.
+    let cutoff: string | null = null;
+    if (sub.status === "paused") {
+      if (!sub.pausedAt || !isValidDateString(sub.pausedAt)) continue;
+      cutoff = sub.pausedAt;
+    } else if (sub.status === "canceled") {
+      if (!sub.canceledAt || !isValidDateString(sub.canceledAt)) continue;
+      cutoff = sub.canceledAt;
+    }
     if (!isValidDateString(sub.nextRenewalDate)) continue;
 
     const anchor = sub.anchorDay ?? parseDate(sub.nextRenewalDate).day;
@@ -200,7 +209,9 @@ export function occurrencesInRange(
 
     guard = 0;
     while (cursor <= endDate && guard < 120) {
-      const isPaid = cursor < today || (sub.lastPaidDate !== null && cursor <= sub.lastPaidDate);
+      if (cutoff !== null && cursor >= cutoff) break;
+      const isPaid =
+        cutoff !== null || cursor < today || (sub.lastPaidDate !== null && cursor <= sub.lastPaidDate);
       results.push({
         date: cursor,
         subscription: sub,

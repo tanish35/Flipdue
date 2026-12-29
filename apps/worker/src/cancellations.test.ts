@@ -131,3 +131,58 @@ describe("free trials", () => {
     assert.deepEqual([row.status, row.next_renewal_date], ["active", "2027-02-10"]);
   });
 });
+
+describe("pause & soft-cancel lifecycle", () => {
+  it("stamps pausedAt/canceledAt automatically and clears them on resume/reactivate", async () => {
+    const { env, user } = await setup();
+    const created = await addSub(env, user, {
+      name: "Figma",
+      nextRenewalDate: "2027-01-20",
+      cancellationDate: "2027-01-15",
+    });
+    const id = created.subscription.id;
+
+    // Pause with optional resumeDate
+    const pauseRes = await handleUpdateSubscription(
+      req({ status: "paused", pausedAt: "2026-12-30", resumeDate: "2027-02-01" }),
+      env,
+      user,
+      id,
+    );
+    const paused = (await pauseRes.json()) as any;
+    assert.equal(paused.subscription.status, "paused");
+    assert.equal(paused.subscription.pausedAt, "2026-12-30");
+    assert.equal(paused.subscription.resumeDate, "2027-02-01");
+    assert.equal(paused.subscription.cancellationDate, null);
+
+    // Resume via cron when resumeDate arrives
+    await runScheduledReminders(env, new Date("2027-02-01T09:05:00Z"));
+    const resumedRow = await env.DB.prepare(
+      `SELECT status, paused_at, resume_date, next_renewal_date FROM subscriptions WHERE id = ?`,
+    )
+      .bind(id)
+      .first<any>();
+    assert.equal(resumedRow.status, "active");
+    assert.equal(resumedRow.paused_at, null);
+    assert.equal(resumedRow.resume_date, null);
+    assert.equal(resumedRow.next_renewal_date, "2027-02-01");
+
+    // Soft-cancel (keeps history via canceledAt, disables autoRenew)
+    const cancelRes = await handleUpdateSubscription(
+      req({ status: "canceled", canceledAt: "2027-02-02" }),
+      env,
+      user,
+      id,
+    );
+    const canceled = (await cancelRes.json()) as any;
+    assert.equal(canceled.subscription.status, "canceled");
+    assert.equal(canceled.subscription.canceledAt, "2027-02-02");
+    assert.equal(canceled.subscription.autoRenew, false);
+
+    // Reactivate clears canceledAt
+    const reactivateRes = await handleUpdateSubscription(req({ status: "active" }), env, user, id);
+    const reactivated = (await reactivateRes.json()) as any;
+    assert.equal(reactivated.subscription.status, "active");
+    assert.equal(reactivated.subscription.canceledAt, null);
+  });
+});

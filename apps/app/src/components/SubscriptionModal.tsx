@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
-import { ArrowLeft, ChevronRight, X } from "lucide-react-native";
+import { ArrowLeft, ChevronRight, Pause, Play, X } from "lucide-react-native";
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_PAYMENT_METHODS,
@@ -114,6 +114,10 @@ export function SubscriptionModal({
   const [intervalDays, setIntervalDays] = useState("30");
   const [nextRenewalDate, setNextRenewalDate] = useState(today);
   const [status, setStatus] = useState<SubscriptionStatus>("active");
+  const [pausedAt, setPausedAt] = useState<string | null>(null);
+  const [resumeDate, setResumeDate] = useState<string | null>(null);
+  const [canceledAt, setCanceledAt] = useState<string | null>(null);
+  const [showPausePicker, setShowPausePicker] = useState(false);
   const [category, setCategory] = useState("Entertainment");
   const [paymentMethod, setPaymentMethod] = useState("Credit Card");
   const [reminderDaysBefore, setReminderDaysBefore] = useState("2");
@@ -183,6 +187,7 @@ export function SubscriptionModal({
     setIconUrl(editing?.iconUrl ?? null);
     setSplit(draftFromShares(editing?.shares ?? []));
     setOpen(editing ? null : "service");
+    setShowPausePicker(false);
     if (editing) {
       setName(editing.name);
       setIconKey(editing.iconKey);
@@ -193,6 +198,9 @@ export function SubscriptionModal({
       setIntervalDays(String(editing.intervalDays ?? 30));
       setNextRenewalDate(editing.nextRenewalDate);
       setStatus(editing.status);
+      setPausedAt(editing.pausedAt ?? null);
+      setResumeDate(editing.resumeDate ?? null);
+      setCanceledAt(editing.canceledAt ?? null);
       setCategory(editing.category);
       setPaymentMethod(editing.paymentMethod);
       setReminderDaysBefore(String(editing.reminderDaysBefore));
@@ -212,6 +220,9 @@ export function SubscriptionModal({
       setIntervalDays("30");
       setNextRenewalDate(addDays(today, 1));
       setStatus("active");
+      setPausedAt(null);
+      setResumeDate(null);
+      setCanceledAt(null);
       setCategory("Entertainment");
       setPaymentMethod("Credit Card");
       setReminderDaysBefore("2");
@@ -395,6 +406,9 @@ export function SubscriptionModal({
           intervalDays: billingCycle === "custom" ? Math.max(1, Number(intervalDays) || 30) : null,
           nextRenewalDate: nextRenewalDate.trim(),
           status,
+          pausedAt: status === "paused" ? pausedAt ?? today : null,
+          resumeDate: status === "paused" ? resumeDate : null,
+          canceledAt: status === "canceled" ? canceledAt ?? today : null,
           category,
           paymentMethod,
           shares: sharesFromDraft(split),
@@ -417,6 +431,110 @@ export function SubscriptionModal({
     } finally {
       setSaving(false);
     }
+  };
+
+  const quickPause = (nextResumeDate: string | null) => {
+    if (!editing) return;
+    run(() =>
+      onSave(
+        {
+          name: name.trim() || editing.name,
+          iconKey,
+          iconBg,
+          iconUrl,
+          price: Number(price.replace(",", ".")) || editing.price,
+          currency,
+          billingCycle,
+          intervalDays: billingCycle === "custom" ? Math.max(1, Number(intervalDays) || 30) : null,
+          nextRenewalDate: isValidDateString(nextRenewalDate.trim()) ? nextRenewalDate.trim() : editing.nextRenewalDate,
+          status: "paused",
+          pausedAt: today,
+          resumeDate: nextResumeDate,
+          canceledAt: null,
+          category,
+          paymentMethod,
+          shares: sharesFromDraft(split),
+          reminderDaysBefore: Math.max(0, Number(reminderDaysBefore) || 0),
+          cancellationDate: null,
+          cancellationDaysBefore: Math.max(0, Math.min(30, Number(cancellationDaysBefore) || 0)),
+          autoRenew,
+          tags: tagsText.split(",").map((t) => t.trim()).filter(Boolean),
+          url: url.trim() || null,
+          notes,
+        },
+        editing.id,
+      ),
+    );
+  };
+
+  const quickCancelKeepHistory = () => {
+    if (!editing) return;
+    run(() =>
+      onSave(
+        {
+          name: name.trim() || editing.name,
+          iconKey,
+          iconBg,
+          iconUrl,
+          price: Number(price.replace(",", ".")) || editing.price,
+          currency,
+          billingCycle,
+          intervalDays: billingCycle === "custom" ? Math.max(1, Number(intervalDays) || 30) : null,
+          nextRenewalDate: isValidDateString(nextRenewalDate.trim()) ? nextRenewalDate.trim() : editing.nextRenewalDate,
+          status: "canceled",
+          pausedAt: null,
+          resumeDate: null,
+          canceledAt: today,
+          category,
+          paymentMethod,
+          shares: sharesFromDraft(split),
+          reminderDaysBefore: Math.max(0, Number(reminderDaysBefore) || 0),
+          cancellationDate: null,
+          cancellationDaysBefore: Math.max(0, Math.min(30, Number(cancellationDaysBefore) || 0)),
+          autoRenew: false,
+          tags: tagsText.split(",").map((t) => t.trim()).filter(Boolean),
+          url: url.trim() || null,
+          notes,
+        },
+        editing.id,
+      ),
+    );
+  };
+
+  const quickResume = () => {
+    if (!editing) return;
+    const baseDate = isValidDateString(nextRenewalDate.trim()) ? nextRenewalDate.trim() : editing.nextRenewalDate;
+    const resumedDate = baseDate < today ? stepRenewalDate(baseDate, billingCycle, 1, Number(intervalDays) || 30) : baseDate;
+    run(() =>
+      onSave(
+        {
+          name: name.trim() || editing.name,
+          iconKey,
+          iconBg,
+          iconUrl,
+          price: Number(price.replace(",", ".")) || editing.price,
+          currency,
+          billingCycle,
+          intervalDays: billingCycle === "custom" ? Math.max(1, Number(intervalDays) || 30) : null,
+          nextRenewalDate: resumedDate < today ? today : resumedDate,
+          status: "active",
+          pausedAt: null,
+          resumeDate: null,
+          canceledAt: null,
+          category,
+          paymentMethod,
+          shares: sharesFromDraft(split),
+          reminderDaysBefore: Math.max(0, Number(reminderDaysBefore) || 0),
+          cancellationDate: null,
+          cancellationDaysBefore: Math.max(0, Math.min(30, Number(cancellationDaysBefore) || 0)),
+          autoRenew: true,
+          tags: tagsText.split(",").map((t) => t.trim()).filter(Boolean),
+          url: url.trim() || null,
+          notes,
+        },
+        editing.id,
+      ),
+    );
   };
 
   const run = async (action: () => Promise<void>) => {
@@ -548,6 +666,83 @@ export function SubscriptionModal({
                 </Text>
               ) : null}
             </View>
+
+            {editing && (editing.status === "paused" || editing.status === "canceled") ? (
+              <View style={styles.statusBanner}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.statusBannerTitle}>
+                    {editing.status === "paused" ? "Paused" : "Canceled"}
+                  </Text>
+                  <Text style={styles.statusBannerSub}>
+                    {editing.status === "paused"
+                      ? editing.resumeDate
+                        ? `Paused since ${editing.pausedAt ? formatRelativeDay(editing.pausedAt, today) : "earlier"} · resumes ${formatRelativeDay(editing.resumeDate, today)}`
+                        : `Past renewals stay visible. Future charges are paused.`
+                      : `Canceled ${editing.canceledAt ? formatRelativeDay(editing.canceledAt, today) : "earlier"} · past renewals kept, future stopped.`}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={quickResume}
+                  disabled={saving}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.resumeBtn, pressed && { opacity: 0.7 }]}
+                >
+                  <Play size={13} color={colors.todayText} strokeWidth={2.4} />
+                  <Text style={styles.resumeBtnText}>
+                    {editing.status === "paused" ? "Resume" : "Reactivate"}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            {editing && (editing.status === "active" || editing.status === "trial") ? (
+              <View style={styles.lifecycleWrap}>
+                <View style={styles.lifecycleRow}>
+                  <Pressable
+                    onPress={() => setShowPausePicker((p) => !p)}
+                    disabled={saving}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [
+                      styles.lifecycleBtn,
+                      showPausePicker && styles.lifecycleBtnActive,
+                      pressed && { opacity: 0.7 },
+                    ]}
+                  >
+                    <Pause size={14} color={colors.text} strokeWidth={2.2} />
+                    <Text style={styles.lifecycleBtnText}>Pause</Text>
+                  </Pressable>
+                  <View style={{ flex: 1, alignItems: "flex-end" }}>
+                    <ConfirmText
+                      label="Cancel (keep history)"
+                      confirmLabel="Tap to stop future renewals"
+                      onConfirm={quickCancelKeepHistory}
+                      neutral
+                    />
+                  </View>
+                </View>
+                {showPausePicker ? (
+                  <View style={styles.pausePicker}>
+                    <Text style={styles.pausePickerTitle}>Pause until when? Past renewals stay in your calendar.</Text>
+                    <View style={styles.pauseChoices}>
+                      {[
+                        { label: "Until I resume", date: null },
+                        { label: "1 month", date: stepRenewalDate(today, "monthly", 1) },
+                        { label: "2 months", date: stepRenewalDate(today, "monthly", 2) },
+                        { label: "3 months", date: stepRenewalDate(today, "monthly", 3) },
+                      ].map((opt) => (
+                        <Pressable
+                          key={opt.label}
+                          onPress={() => quickPause(opt.date)}
+                          style={({ pressed }) => [styles.pauseChoice, pressed && { opacity: 0.7 }]}
+                        >
+                          <Text style={styles.pauseChoiceText}>{opt.label}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
 
             {open === "service" ? (
               <View style={styles.servicePickerWrap}>
@@ -881,8 +1076,8 @@ export function SubscriptionModal({
             {editing ? (
               <View style={styles.remove}>
                 <ConfirmText
-                  label="Delete subscription"
-                  confirmLabel={`Tap again to delete ${editing.name}`}
+                  label="Delete permanently"
+                  confirmLabel={`Tap again to delete ${editing.name} and its history`}
                   onConfirm={() => run(() => onDelete(editing.id))}
                 />
               </View>
@@ -1055,6 +1250,70 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
     tierHint: { fontSize: 10, color: COLORS.textFaint },
     skipTierBtn: { alignItems: "center", paddingVertical: 4 },
     skipTierText: { fontSize: 12, fontWeight: "500", color: COLORS.textSecondary },
+    statusBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      marginBottom: 14,
+      borderRadius: 16,
+      backgroundColor: COLORS.pillBg,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    statusBannerTitle: { fontSize: 14, fontWeight: "700", color: COLORS.text },
+    statusBannerSub: { fontSize: 12, lineHeight: 16, color: COLORS.textSecondary },
+    resumeBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      height: 34,
+      paddingHorizontal: 13,
+      borderRadius: 999,
+      backgroundColor: COLORS.todayBg,
+    },
+    resumeBtnText: { fontSize: 13, fontWeight: "600", color: COLORS.todayText },
+    lifecycleWrap: { marginBottom: 12, gap: 10 },
+    lifecycleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 10,
+      paddingBottom: 6,
+    },
+    lifecycleBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      height: 34,
+      paddingHorizontal: 14,
+      borderRadius: 999,
+      backgroundColor: COLORS.pillBg,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    lifecycleBtnActive: { borderColor: COLORS.borderStrong },
+    lifecycleBtnText: { fontSize: 13.5, fontWeight: "600", color: COLORS.text },
+    pausePicker: {
+      borderRadius: 16,
+      padding: 12,
+      gap: 10,
+      backgroundColor: COLORS.pillBg,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    pausePickerTitle: { fontSize: 12.5, lineHeight: 17, color: COLORS.textSecondary },
+    pauseChoices: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+    pauseChoice: {
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 999,
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    pauseChoiceText: { fontSize: 12.5, fontWeight: "600", color: COLORS.text },
     renew: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     renewText: { fontSize: 15, color: COLORS.text },
     remove: { paddingVertical: 14, alignItems: "center" },

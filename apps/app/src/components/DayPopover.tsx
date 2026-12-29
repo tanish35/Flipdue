@@ -145,6 +145,13 @@ export function DayPopover({ anchor, progress, baseCurrency, onClose, onSelectSu
                   <Text style={styles.rowName} numberOfLines={1}>
                     {occ.subscription.name}
                   </Text>
+                  {occ.subscription.status === "canceled" || occ.subscription.status === "paused" ? (
+                    <View style={styles.statusTag}>
+                      <Text style={styles.statusTagText}>
+                        {occ.subscription.status === "canceled" ? "Canceled" : "Paused"}
+                      </Text>
+                    </View>
+                  ) : null}
                   <WhoBadges shares={occ.subscription.shares} />
                   <Text style={[styles.rowPrice, TABULAR_NUMS]}>{formatMoney(occ.convertedPrice, baseCurrency)}</Text>
                 </View>
@@ -221,11 +228,23 @@ const createStyles = (COLORS: ThemeColors) =>
     rowName: {
       flex: 1,
       marginLeft: 12.5,
-      marginRight: 10,
+      marginRight: 8,
       fontSize: 16,
       fontWeight: "400",
       color: COLORS.text,
       letterSpacing: -0.2,
+    },
+    statusTag: {
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 6,
+      backgroundColor: COLORS.pillBg,
+      marginRight: 6,
+    },
+    statusTagText: {
+      fontSize: 10.5,
+      fontWeight: "600",
+      color: COLORS.textMuted,
     },
     rowPrice: {
       fontSize: 16,

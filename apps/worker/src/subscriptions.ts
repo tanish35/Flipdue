@@ -69,6 +69,9 @@ export function mapSubscription(row: SubscriptionRow): Subscription {
     tags,
     url: row.url,
     lastPaidDate: row.last_paid_date,
+    pausedAt: row.paused_at ?? null,
+    resumeDate: row.resume_date ?? null,
+    canceledAt: row.canceled_at ?? null,
     shares: [],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -106,6 +109,19 @@ function sanitizeInput(raw: Partial<SubscriptionInput>): { data?: Required<Pick<
   }
   const cancellationDate = rawCancelDate ? rawCancelDate : null;
   const cancellationDaysBefore = Math.max(0, Math.min(30, Math.round(Number(raw.cancellationDaysBefore ?? 0))));
+
+  const rawPausedAt = typeof raw.pausedAt === "string" ? raw.pausedAt.trim() : "";
+  if (rawPausedAt && !isValidDateString(rawPausedAt)) return { error: "Valid paused date (YYYY-MM-DD) is required" };
+  const pausedAt = rawPausedAt ? rawPausedAt : null;
+
+  const rawResumeDate = typeof raw.resumeDate === "string" ? raw.resumeDate.trim() : "";
+  if (rawResumeDate && !isValidDateString(rawResumeDate)) return { error: "Valid resume date (YYYY-MM-DD) is required" };
+  const resumeDate = rawResumeDate ? rawResumeDate : null;
+
+  const rawCanceledAt = typeof raw.canceledAt === "string" ? raw.canceledAt.trim() : "";
+  if (rawCanceledAt && !isValidDateString(rawCanceledAt)) return { error: "Valid canceled date (YYYY-MM-DD) is required" };
+  const canceledAt = rawCanceledAt ? rawCanceledAt : null;
+
   const tags = Array.isArray(raw.tags)
     ? raw.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 12)
     : [];
@@ -122,6 +138,9 @@ function sanitizeInput(raw: Partial<SubscriptionInput>): { data?: Required<Pick<
       intervalDays,
       nextRenewalDate,
       status,
+      pausedAt,
+      resumeDate,
+      canceledAt,
       category: typeof raw.category === "string" && raw.category.trim() ? raw.category.trim().slice(0, 60) : "Other",
       paymentMethod: typeof raw.paymentMethod === "string" && raw.paymentMethod.trim() ? raw.paymentMethod.trim().slice(0, 60) : "Credit Card",
       reminderDaysBefore,
@@ -175,6 +194,11 @@ export async function handleCreateSubscription(request: Request, env: Env, user:
   const id = crypto.randomUUID();
   const anchorDay = parseDate(d.nextRenewalDate).day;
   const nowIso = new Date().toISOString();
+  const today = todayInTimezone(user.timezone);
+  const pausedAt = d.status === "paused" ? d.pausedAt ?? today : null;
+  const resumeDate = d.status === "paused" ? d.resumeDate : null;
+  const canceledAt = d.status === "canceled" ? d.canceledAt ?? today : null;
+  const autoRenew = d.status === "canceled" ? false : d.autoRenew;
 
   await env.DB.prepare(
     `INSERT INTO subscriptions (
@@ -182,8 +206,8 @@ export async function handleCreateSubscription(request: Request, env: Env, user:
       billing_cycle, interval_days, next_renewal_date, anchor_day, status,
       category, payment_method, reminder_days_before, cancellation_date,
       cancellation_days_before, auto_renew, notes,
-      tags_json, url, last_paid_date, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+      tags_json, url, last_paid_date, paused_at, resume_date, canceled_at, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -204,10 +228,13 @@ export async function handleCreateSubscription(request: Request, env: Env, user:
       d.reminderDaysBefore,
       d.cancellationDate,
       d.cancellationDaysBefore,
-      d.autoRenew ? 1 : 0,
+      autoRenew ? 1 : 0,
       d.notes,
       JSON.stringify(d.tags),
       d.url,
+      pausedAt,
+      resumeDate,
+      canceledAt,
       nowIso,
       nowIso,
     )
@@ -248,6 +275,35 @@ export async function handleUpdateSubscription(
   const dateChanged = d.nextRenewalDate !== existing.next_renewal_date;
   const anchorDay = dateChanged ? parseDate(d.nextRenewalDate).day : existing.anchor_day ?? parseDate(d.nextRenewalDate).day;
   const nowIso = new Date().toISOString();
+  const today = todayInTimezone(user.timezone);
+
+  const pausedAt =
+    d.status === "paused"
+      ? body.pausedAt !== undefined
+        ? d.pausedAt
+        : existing.status === "paused"
+          ? existing.paused_at ?? today
+          : today
+      : null;
+  const resumeDate = d.status === "paused" ? d.resumeDate : null;
+  const canceledAt =
+    d.status === "canceled"
+      ? body.canceledAt !== undefined
+        ? d.canceledAt
+        : existing.status === "canceled"
+          ? existing.canceled_at ?? today
+          : today
+      : null;
+  const cancellationDate =
+    d.status === "canceled" || d.status === "paused"
+      ? body.cancellationDate !== undefined
+        ? d.cancellationDate
+        : null
+      : d.cancellationDate;
+  const autoRenew =
+    d.status === "canceled" && existing.status !== "canceled" && body.autoRenew === undefined
+      ? false
+      : d.autoRenew;
 
   await env.DB.prepare(
     `UPDATE subscriptions SET
@@ -255,7 +311,8 @@ export async function handleUpdateSubscription(
       billing_cycle = ?, interval_days = ?, next_renewal_date = ?, anchor_day = ?,
       status = ?, category = ?, payment_method = ?, reminder_days_before = ?,
       cancellation_date = ?, cancellation_days_before = ?,
-      auto_renew = ?, notes = ?, tags_json = ?, url = ?, updated_at = ?
+      auto_renew = ?, notes = ?, tags_json = ?, url = ?,
+      paused_at = ?, resume_date = ?, canceled_at = ?, updated_at = ?
      WHERE id = ? AND user_id = ?`,
   )
     .bind(
@@ -273,12 +330,15 @@ export async function handleUpdateSubscription(
       d.category,
       d.paymentMethod,
       d.reminderDaysBefore,
-      d.cancellationDate,
+      cancellationDate,
       d.cancellationDaysBefore,
-      d.autoRenew ? 1 : 0,
+      autoRenew ? 1 : 0,
       d.notes,
       JSON.stringify(d.tags),
       d.url,
+      pausedAt,
+      resumeDate,
+      canceledAt,
       nowIso,
       subId,
       user.id,
@@ -367,6 +427,9 @@ export async function handleExportSubscriptions(request: Request, env: Env, user
       "url",
       "iconKey",
       "iconBg",
+      "pausedAt",
+      "resumeDate",
+      "canceledAt",
       "whoPays",
     ].join(",");
     const esc = (v: unknown) => {
@@ -393,6 +456,9 @@ export async function handleExportSubscriptions(request: Request, env: Env, user
         s.url ?? "",
         s.iconKey,
         s.iconBg,
+        s.pausedAt ?? "",
+        s.resumeDate ?? "",
+        s.canceledAt ?? "",
         s.shares.map((sh) => `${nameOf(sh.memberId)}:${sh.percent}`).join("|"),
       ]
         .map(esc)
@@ -429,7 +495,7 @@ export async function handleExportSubscriptions(request: Request, env: Env, user
 export async function handleImportSubscriptions(request: Request, env: Env, user: UserRow): Promise<Response> {
   const body = await readJsonBody<{
     members?: Array<{ name?: unknown; color?: unknown; email?: unknown }>;
-    subscriptions?: Array<Omit<Partial<SubscriptionInput>, "shares"> & { shares?: unknown }>;
+    subscriptions?: Array<Omit<Partial<SubscriptionInput>, "shares"> & { shares?: unknown; lastPaidDate?: string | null }>;
   }>(request);
   if (!body || !Array.isArray(body.subscriptions)) {
     return apiError(400, "Expected { subscriptions: [...] }", "bad_request", request, env);
@@ -473,8 +539,8 @@ export async function handleImportSubscriptions(request: Request, env: Env, user
         billing_cycle, interval_days, next_renewal_date, anchor_day, status,
         category, payment_method, reminder_days_before, cancellation_date,
         cancellation_days_before, auto_renew, notes,
-        tags_json, url, last_paid_date, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+        tags_json, url, last_paid_date, paused_at, resume_date, canceled_at, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
       .bind(
         id,
@@ -499,6 +565,10 @@ export async function handleImportSubscriptions(request: Request, env: Env, user
         d.notes,
         JSON.stringify(d.tags),
         d.url,
+        typeof item.lastPaidDate === "string" && isValidDateString(item.lastPaidDate) ? item.lastPaidDate : null,
+        d.pausedAt ?? null,
+        d.resumeDate ?? null,
+        d.canceledAt ?? null,
         nowIso,
         nowIso,
       )

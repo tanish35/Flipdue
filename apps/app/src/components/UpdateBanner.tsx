@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { checkForUpdate, type AppUpdate } from "../lib/updates";
+import {
+  checkForUpdate,
+  getAutoCheckUpdates,
+  onAutoCheckUpdatesChange,
+  type AppUpdate,
+} from "../lib/updates";
 import { useTheme } from "../lib/themeContext";
 
 const RECHECK_MS = 6 * 60 * 60 * 1000;
@@ -10,12 +15,22 @@ const RECHECK_MS = 6 * 60 * 60 * 1000;
 export function UpdateBanner() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const [autoCheck, setAutoCheck] = useState(true);
   const [update, setUpdate] = useState<AppUpdate | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
   useEffect(() => {
+    void getAutoCheckUpdates().then(setAutoCheck);
+    return onAutoCheckUpdatesChange((enabled) => {
+      setAutoCheck(enabled);
+      if (!enabled) setUpdate(null);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!autoCheck) return;
     // Offline or GitHub unreachable just means asking again later.
     const check = () => void checkForUpdate().then(setUpdate).catch(() => undefined);
     check();
@@ -25,9 +40,9 @@ export function UpdateBanner() {
       clearInterval(timer);
       sub.remove();
     };
-  }, []);
+  }, [autoCheck]);
 
-  if (!update || update.version === dismissed) return null;
+  if (!autoCheck || !update || update.version === dismissed) return null;
 
   const install = async () => {
     setBusy(true);

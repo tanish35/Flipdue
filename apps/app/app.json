@@ -2,7 +2,7 @@
   "expo": {
     "name": "Flipdue",
     "slug": "flipdue",
-    "version": "2.0.1",
+    "version": "2.1.0",
     "orientation": "portrait",
     "scheme": "cadence",
     "icon": "./assets/icon.png",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.cadence.renewals",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#09090B"

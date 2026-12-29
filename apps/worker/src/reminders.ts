@@ -45,6 +45,29 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
     const sendingNow = localMinutes >= userMinutes && localMinutes < userMinutes + 15;
     if (!sendingNow && !quarterHour) continue;
 
+    // 0. Auto-resume paused subscriptions whose scheduled resume_date has arrived
+    const pausedRes = await env.DB.prepare(
+      `SELECT * FROM subscriptions WHERE user_id = ? AND status = 'paused' AND resume_date IS NOT NULL AND resume_date <= ?`,
+    )
+      .bind(user.id, local.date)
+      .all<SubscriptionRow>();
+    for (const row of pausedRes.results ?? []) {
+      const pSub = mapSubscription(row);
+      const nextDate = advanceDateToOnOrAfter(
+        pSub.nextRenewalDate < local.date ? pSub.resumeDate ?? local.date : pSub.nextRenewalDate,
+        local.date,
+        pSub.billingCycle,
+        pSub.intervalDays,
+        pSub.anchorDay ?? parseDate(pSub.nextRenewalDate).day,
+      );
+      await env.DB.prepare(
+        `UPDATE subscriptions SET status = 'active', paused_at = NULL, resume_date = NULL, next_renewal_date = ?, updated_at = ? WHERE id = ?`,
+      )
+        .bind(nextDate, now.toISOString(), pSub.id)
+        .run();
+      advancedSubs += 1;
+    }
+
     // 1. Auto-advance overdue active/trial autoRenew subscriptions
     const subsRes = await env.DB.prepare(
       `SELECT * FROM subscriptions WHERE user_id = ? AND status IN ('active', 'trial')`,

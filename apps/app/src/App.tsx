@@ -64,6 +64,7 @@ import { ThemeProvider, useTheme } from "./lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "./theme";
 import { FlipdueLogo } from "./components/FlipdueLogo";
 import { UpdateBanner } from "./components/UpdateBanner";
+import { WallpaperBackdrop } from "./components/WallpaperBackdrop";
 import { LoginScreen } from "./components/LoginScreen";
 import { SpiralCalendar } from "./components/SpiralCalendar";
 import { UpcomingList } from "./components/UpcomingList";
@@ -114,8 +115,8 @@ function FlipdueApp() {
   const isDesktop = isTauriEnvironment();
   const isNativeMobile = Platform.OS === "ios" || Platform.OS === "android";
   const isWide = width >= 920 || (isDesktop && width >= 860);
-  const { colors, shadows, isDark, toggleMode } = useTheme();
-  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
+  const { colors, shadows, isDark, toggleMode, glassActive } = useTheme();
+  const styles = useMemo(() => createStyles(colors, isDark, glassActive), [colors, isDark, glassActive]);
 
   const [booting, setBooting] = useState(true);
   // On web the page's own loader (scripts/boot-loader.mjs) covers startup.
@@ -569,7 +570,12 @@ function FlipdueApp() {
   };
 
   const handleMarkCancelled = async (id: string) => {
-    const res = await api.updateSubscription(id, { status: "canceled", cancellationDate: null });
+    const res = await api.updateSubscription(id, {
+      status: "canceled",
+      cancellationDate: null,
+      canceledAt: today,
+      autoRenew: false,
+    });
     setSubscriptions((prev) => prev.map((s) => (s.id === id ? res.subscription : s)));
   };
 
@@ -776,8 +782,10 @@ function FlipdueApp() {
 
   return (
     <MembersContext.Provider value={members}>
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar style={isDark ? "light" : "dark"} />
+    <View style={styles.appRoot}>
+      <WallpaperBackdrop />
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar style={isDark ? "light" : "dark"} />
 
       <View style={isDesktop ? styles.desktopShell : styles.flex1}>
         {/* Native macOS / Windows Sidebar (replaces mobile floating dock on desktop) */}
@@ -1233,16 +1241,22 @@ function FlipdueApp() {
         dues={dues.owed}
         onDuesChanged={loadDues}
       />
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
     </MembersContext.Provider>
   );
 }
 
-const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
+const createStyles = (COLORS: ThemeColors, isDark: boolean, glassActive: boolean) =>
   StyleSheet.create({
-  safeArea: {
+  appRoot: {
     flex: 1,
     backgroundColor: COLORS.bg,
+  },
+  safeArea: {
+    flex: 1,
+    backgroundColor: "transparent",
+    zIndex: 1,
   },
   loadingScreen: {
     flex: 1,
@@ -1361,12 +1375,15 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
     flexDirection: "row",
     alignItems: "center",
     position: "relative",
-    backgroundColor: isDark ? "rgba(24, 24, 30, 0.94)" : "rgba(255, 255, 255, 0.96)",
+    backgroundColor: COLORS.dockBg,
     borderRadius: 999,
     padding: 5,
     gap: DOCK_GAP,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.dockBorder,
+    ...(Platform.OS === "web" && glassActive
+      ? ({ backdropFilter: "blur(20px) saturate(140%)", WebkitBackdropFilter: "blur(20px) saturate(140%)" } as any)
+      : null),
   },
   dockIndicator: {
     position: "absolute",
@@ -1404,10 +1421,13 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
     width: 228,
     backgroundColor: COLORS.bgSubtle,
     borderRightWidth: 1,
-    borderRightColor: COLORS.border,
+    borderRightColor: glassActive ? COLORS.dockBorder : COLORS.border,
     paddingHorizontal: 14,
     paddingBottom: 16,
     justifyContent: "flex-start",
+    ...(Platform.OS === "web" && glassActive
+      ? ({ backdropFilter: "blur(22px) saturate(140%)", WebkitBackdropFilter: "blur(22px) saturate(140%)" } as any)
+      : null),
   },
   sidebarDragSpacer: {
     height: 44,
@@ -1522,9 +1542,9 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
   mobileTabBar: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: COLORS.surface,
+    backgroundColor: glassActive ? COLORS.dockBg : COLORS.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: COLORS.border,
+    borderTopColor: glassActive ? COLORS.dockBorder : COLORS.border,
     paddingTop: 10,
     paddingBottom: 10,
     paddingHorizontal: 4,
