@@ -211,7 +211,7 @@ function Story({ story, flip, wide, styles, colors }: { story: (typeof STORIES)[
       <View style={[styles.story, wide && styles.storyWide, wide && flip && { flexDirection: "row-reverse" }]}>
         <View style={[styles.storyText, wide && { flex: 1 }]}>
           <View style={styles.tag}>
-            <Text style={styles.tagText}>{story.tag}</Text>
+            <Text style={styles.tagText}>{story.tag === "Android" ? "On Android" : story.tag}</Text>
           </View>
           <Text style={styles.storyTitle} role="heading" {...({ "aria-level": 2 } as object)}>{story.title}</Text>
           <Text style={styles.storyBody}>{story.body}</Text>
@@ -224,12 +224,15 @@ function Story({ story, flip, wide, styles, colors }: { story: (typeof STORIES)[
   );
 }
 
-export function Stories({ wide }: { wide: boolean }) {
+export function Stories({ wide, android }: { wide: boolean; android: boolean }) {
   const { colors, shadows } = useTheme();
   const styles = useMemo(() => createStyles(colors, shadows), [colors, shadows]);
+  // Android visitors see what their phone can do first; everyone else sees it last.
+  const rank = (tag: string) => Number((tag === "Android") !== android);
+  const ordered = [...STORIES].sort((a, b) => rank(a.tag) - rank(b.tag));
   return (
     <View style={styles.wrap}>
-      {STORIES.map((story, i) => (
+      {ordered.map((story, i) => (
         <Story key={story.title} story={story} flip={i % 2 === 1} wide={wide} styles={styles} colors={colors} />
       ))}
       <Reveal>

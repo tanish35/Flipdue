@@ -30,7 +30,7 @@ import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { FlipdueLogo } from "./FlipdueLogo";
 import content from "./landing/content.json";
-import { DOWNLOADS, visitorPlatform } from "./landing/downloads";
+import { DOWNLOADS, visitorPlatform, type VisitorPlatform } from "./landing/downloads";
 import { Platforms } from "./landing/Platforms";
 import { Stories } from "./landing/Stories";
 import { SpiralCalendar } from "./SpiralCalendar";
@@ -58,6 +58,24 @@ const ERROR_TEXT: Record<string, string> = {
 };
 
 const FAQS = content.faqs;
+
+const FREE = "Free forever · Hosted on Cloudflare";
+const INTRO = "A desk calendar for your subscriptions. See what's due, get warned before you're charged, and split the bill with friends.";
+
+/** The top of the page speaks to the device it is being read on. */
+const HERO: Record<VisitorPlatform, { eyebrow: string; copy: string }> = {
+  android: {
+    eyebrow: "Free on Android · No Play Store needed",
+    copy: "Share a screenshot and your subscriptions add themselves. Flipdue warns you before you're charged and flags the apps you never open.",
+  },
+  ios: {
+    eyebrow: "iPhone app coming soon",
+    copy: `${INTRO} Use it in Safari today.`,
+  },
+  mac: { eyebrow: FREE, copy: `${INTRO} On your Mac it gets its own window, menu bar shortcuts and notifications.` },
+  windows: { eyebrow: FREE, copy: `${INTRO} On Windows it gets its own window, keyboard shortcuts and notifications.` },
+  other: { eyebrow: FREE, copy: `${INTRO} Free on Web, Android, Mac and Windows.` },
+};
 
 /** Sample subscriptions so the hero calendar turns with real tactile data. */
 function sampleSubscriptions(today: string): Subscription[] {
@@ -216,6 +234,8 @@ export function LoginScreen({
       : null;
 
   const enterApp = onOpenApp ?? handleGoogleSignIn;
+
+  const appFirst = visitor === "android" && !onOpenApp;
 
   const copyBrew = async () => {
     try {
@@ -439,7 +459,7 @@ export function LoginScreen({
         <View style={[styles.heroLeft, isWide && styles.heroLeftWide]}>
           <View style={styles.eyebrowPill}>
             <View style={styles.eyebrowDot} />
-            <Text style={styles.eyebrowText}>Free forever · Hosted on Cloudflare</Text>
+            <Text style={styles.eyebrowText}>{HERO[visitor].eyebrow}</Text>
           </View>
 
           <Text role="heading" {...({ "aria-level": 1 } as object)} style={[styles.heroTitle, isWide && styles.heroTitleWide, !isWide && { textAlign: "center" }]}>
@@ -447,7 +467,7 @@ export function LoginScreen({
           </Text>
 
           <Text style={[styles.heroCopy, !isWide && { textAlign: "center" }]}>
-            A desk calendar for your subscriptions. See what's due, get warned before you're charged, and split the bill with friends. Free, on Web, Android, Mac and Windows.
+            {HERO[visitor].copy}
           </Text>
 
           {authError ? (
@@ -464,29 +484,37 @@ export function LoginScreen({
           ) : null}
 
           <View style={[styles.ctaRow, !isWide && { justifyContent: "center" }]}>
-            <Pressable
-              onPress={enterApp}
-              style={({ pressed }) => [styles.googleBtn, pressed && { opacity: 0.88 }]}
-              accessibilityLabel={onOpenApp ? "Open Flipdue" : "Continue with Google"}
-            >
-              {onOpenApp ? null : (
-              <Svg width={17} height={17} viewBox="0 0 24 24">
-                <Path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z" />
-                <Path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z" />
-                <Path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1z" />
-                <Path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9z" />
-              </Svg>
-              )}
-              <Text style={styles.googleBtnText}>{onOpenApp ? "Open Flipdue" : "Continue with Google"}</Text>
-            </Pressable>
-
-            <Pressable
-              onPress={myDownload ? () => Linking.openURL(myDownload.url) : scrollToDownloads}
-              style={({ pressed }) => [styles.dlBtn, pressed && { opacity: 0.78 }]}
-            >
-              <Download size={16} color={colors.text} strokeWidth={2.1} />
-              <Text style={styles.dlBtnText}>{myDownload?.label ?? "Get the apps"}</Text>
-            </Pressable>
+            {(() => {
+              const signIn = (
+                <Pressable
+                  key="signin"
+                  onPress={enterApp}
+                  style={({ pressed }) => [appFirst ? styles.dlBtn : styles.googleBtn, pressed && { opacity: 0.88 }]}
+                  accessibilityLabel={onOpenApp ? "Open Flipdue" : "Continue with Google"}
+                >
+                  {onOpenApp ? null : (
+                  <Svg width={17} height={17} viewBox="0 0 24 24">
+                    <Path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z" />
+                    <Path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z" />
+                    <Path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1z" />
+                    <Path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9z" />
+                  </Svg>
+                  )}
+                  <Text style={appFirst ? styles.dlBtnText : styles.googleBtnText}>{onOpenApp ? "Open Flipdue" : "Continue with Google"}</Text>
+                </Pressable>
+              );
+              const download = visitor === "ios" ? null : (
+                <Pressable
+                  key="download"
+                  onPress={myDownload ? () => Linking.openURL(myDownload.url) : scrollToDownloads}
+                  style={({ pressed }) => [appFirst ? styles.googleBtn : styles.dlBtn, pressed && { opacity: 0.78 }]}
+                >
+                  <Download size={16} color={appFirst ? colors.todayText : colors.text} strokeWidth={2.1} />
+                  <Text style={appFirst ? styles.googleBtnText : styles.dlBtnText}>{myDownload?.label ?? "Get the apps"}</Text>
+                </Pressable>
+              );
+              return appFirst ? [download, signIn] : [signIn, download];
+            })()}
           </View>
 
           {visitor === "mac" ? (
@@ -532,7 +560,7 @@ export function LoginScreen({
         </View>
       </View>
 
-      <Stories wide={isWide} />
+      <Stories wide={isWide} android={visitor === "android"} />
 
       {/* Launch Film Section */}
       <View style={styles.section}>
@@ -540,24 +568,34 @@ export function LoginScreen({
         <Text style={styles.sectionTitle} role="heading" {...({ "aria-level": 2 } as object)}>See Flipdue in under a minute.</Text>
 
         {Platform.OS === "web" ? (
-          <View style={styles.videoFrame}>
-            {/* @ts-ignore web video element */}
-            <video
-              controls
-              playsInline
-              preload="metadata"
-              poster="/flipdue-launch-poster.jpg"
-              style={{
-                width: "100%",
-                display: "block",
-                aspectRatio: "16 / 9",
-                backgroundColor: "#09090B",
-                borderRadius: 22,
-              }}
+          <>
+            <View style={styles.videoFrame}>
+              {/* @ts-ignore web video element */}
+              <video
+                controls
+                playsInline
+                preload="metadata"
+                poster="/flipdue-launch-poster.jpg"
+                style={{
+                  width: "100%",
+                  display: "block",
+                  aspectRatio: "16 / 9",
+                  backgroundColor: "#09090B",
+                  borderRadius: 22,
+                }}
+              >
+                <source src="/flipdue-launch.mp4" type="video/mp4" />
+              </video>
+            </View>
+            <Text
+              style={[styles.footerLink, { marginTop: 12, textAlign: "center" }]}
+              accessibilityRole="link"
+              // @ts-ignore renders a real anchor on web
+              href="/video"
             >
-              <source src="/flipdue-launch.mp4" type="video/mp4" />
-            </video>
-          </View>
+              Open the video on its own page →
+            </Text>
+          </>
         ) : (
           <Pressable
             onPress={() => Linking.openURL(`${getApiBaseUrl()}/flipdue-launch.mp4`)}

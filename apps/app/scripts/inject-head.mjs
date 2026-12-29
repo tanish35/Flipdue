@@ -42,15 +42,6 @@ const structuredData = {
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     },
     {
-      "@type": "VideoObject",
-      name: "Flipdue 2.0",
-      description: "A short tour of Flipdue.",
-      thumbnailUrl: `${SITE}/flipdue-launch-poster.jpg`,
-      contentUrl: `${SITE}/flipdue-launch.mp4`,
-      uploadDate: "2026-12-29T00:00:00+05:30",
-      duration: "PT49S",
-    },
-    {
       "@type": "FAQPage",
       mainEntity: content.faqs.map((f) => ({
         "@type": "Question",
@@ -75,7 +66,7 @@ ${content.stories.map((s) => `<h2>${escape(s.title)}</h2>\n<p>${escape(s.body)}<
 <p><a style="color:inherit" href="${release}/Flipdue_2.0.0.apk">Android APK</a> · <a style="color:inherit" href="${release}/Flipdue_2.0.0_aarch64.dmg">Mac (Apple silicon)</a> · <a style="color:inherit" href="${release}/Flipdue_2.0.0_x64-setup.exe">Windows</a> · iPhone coming soon</p>
 <h2>Frequently asked</h2>
 ${content.faqs.map((f) => `<h3>${escape(f.q)}</h3>\n<p>${escape(f.a)}</p>`).join("\n")}
-<p><a style="color:inherit" href="/privacy">Privacy</a> · <a style="color:inherit" href="https://github.com/tanish35/Flipdue">Source code</a></p>
+<p><a style="color:inherit" href="/video">Watch the video</a> · <a style="color:inherit" href="/privacy">Privacy</a> · <a style="color:inherit" href="https://github.com/tanish35/Flipdue">Source code</a></p>
 </div>
 </main>`;
 
