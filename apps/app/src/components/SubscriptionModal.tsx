@@ -62,7 +62,7 @@ const STATUSES: Array<{ value: SubscriptionStatus; label: string }> = [
   { value: "canceled", label: "Canceled" },
 ];
 
-type OpenRow = "service" | "cycle" | "date" | "status" | "category" | "payment" | "who" | "more" | null;
+type OpenRow = "service" | "cycle" | "date" | "cancel" | "status" | "category" | "payment" | "who" | "more" | null;
 
 const options = (values: readonly string[], current: string) =>
   (values.includes(current) || !current ? values : [current, ...values]).map((value) => ({ value, label: value }));
@@ -111,6 +111,8 @@ export function SubscriptionModal({
   const [category, setCategory] = useState("Entertainment");
   const [paymentMethod, setPaymentMethod] = useState("Credit Card");
   const [reminderDaysBefore, setReminderDaysBefore] = useState("2");
+  const [cancellationDate, setCancellationDate] = useState<string | null>(null);
+  const [cancellationDaysBefore, setCancellationDaysBefore] = useState("0");
   const [autoRenew, setAutoRenew] = useState(true);
   const [tagsText, setTagsText] = useState("");
   const [url, setUrl] = useState("");
@@ -187,6 +189,8 @@ export function SubscriptionModal({
       setCategory(editing.category);
       setPaymentMethod(editing.paymentMethod);
       setReminderDaysBefore(String(editing.reminderDaysBefore));
+      setCancellationDate(editing.cancellationDate ?? null);
+      setCancellationDaysBefore(String(editing.cancellationDaysBefore ?? 0));
       setAutoRenew(editing.autoRenew);
       setTagsText(editing.tags.join(", "));
       setUrl(editing.url ?? "");
@@ -204,6 +208,8 @@ export function SubscriptionModal({
       setCategory("Entertainment");
       setPaymentMethod("Credit Card");
       setReminderDaysBefore("2");
+      setCancellationDate(null);
+      setCancellationDaysBefore("0");
       setAutoRenew(true);
       setTagsText("");
       setUrl("");
@@ -356,6 +362,8 @@ export function SubscriptionModal({
           paymentMethod,
           shares: sharesFromDraft(split),
           reminderDaysBefore: Math.max(0, Number(reminderDaysBefore) || 0),
+          cancellationDate: cancellationDate && isValidDateString(cancellationDate) ? cancellationDate : null,
+          cancellationDaysBefore: Math.max(0, Math.min(30, Number(cancellationDaysBefore) || 0)),
           autoRenew,
           tags: tagsText
             .split(",")
@@ -411,6 +419,7 @@ export function SubscriptionModal({
 
   const toggle = (row: OpenRow) => setOpen((prev) => (prev === row ? null : row));
   const remind = Math.max(0, Number(reminderDaysBefore) || 0);
+  const cancelRemind = Math.max(0, Math.min(30, Number(cancellationDaysBefore) || 0));
   const cycleLabel =
     billingCycle === "custom"
       ? `Every ${intervalDays || 30} days`
@@ -712,6 +721,58 @@ export function SubscriptionModal({
                 />
               }
             />
+            <Row
+              label="Cancel reminder"
+              value={
+                cancellationDate && isValidDateString(cancellationDate)
+                  ? formatRelativeDay(cancellationDate, today)
+                  : "Off"
+              }
+              open={open === "cancel"}
+              onPress={() => toggle("cancel")}
+            >
+              <DatePicker
+                value={
+                  cancellationDate && isValidDateString(cancellationDate)
+                    ? cancellationDate
+                    : isValidDateString(nextRenewalDate)
+                      ? nextRenewalDate
+                      : today
+                }
+                today={today}
+                onChange={(date) => setCancellationDate(date)}
+              />
+              {cancellationDate ? (
+                <View style={styles.cancelMeta}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.renewText}>Alert before cancel date</Text>
+                    <Text style={styles.cancelHint}>
+                      {cancelRemind === 0
+                        ? "On the cancel date"
+                        : `${cancelRemind} day${cancelRemind === 1 ? "" : "s"} before`}
+                    </Text>
+                  </View>
+                  <Stepper
+                    label="Cancel reminder days before"
+                    onStep={(direction) =>
+                      setCancellationDaysBefore(String(Math.max(0, Math.min(30, cancelRemind + direction))))
+                    }
+                  />
+                </View>
+              ) : null}
+              {cancellationDate ? (
+                <Pressable
+                  onPress={() => {
+                    setCancellationDate(null);
+                    setCancellationDaysBefore("0");
+                    setOpen(null);
+                  }}
+                  style={({ pressed }) => [styles.clearCancelBtn, pressed && { opacity: 0.6 }]}
+                >
+                  <Text style={styles.clearCancelText}>Remove cancel reminder</Text>
+                </Pressable>
+              ) : null}
+            </Row>
             <Row label="Category" value={category} open={open === "category"} onPress={() => toggle("category")}>
               <Choices
                 options={options(DEFAULT_CATEGORIES, category)}
@@ -960,6 +1021,18 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
     skipTierText: { fontSize: 12, fontWeight: "500", color: COLORS.textSecondary },
     renew: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     renewText: { fontSize: 15, color: COLORS.text },
+    cancelMeta: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginTop: 12,
+      paddingTop: 12,
+      borderTopWidth: 1,
+      borderTopColor: COLORS.divider,
+    },
+    cancelHint: { fontSize: 12.5, color: COLORS.textSecondary, marginTop: 2 },
+    clearCancelBtn: { alignItems: "center", paddingTop: 10 },
+    clearCancelText: { fontSize: 13, fontWeight: "500", color: COLORS.dangerRed },
     remove: { paddingVertical: 14, alignItems: "center" },
     close: {
       position: "absolute",

@@ -45,6 +45,8 @@ export interface Subscription {
   category: string;
   paymentMethod: string;
   reminderDaysBefore: number;
+  cancellationDate: string | null; // YYYY-MM-DD — remind to cancel before/on this date
+  cancellationDaysBefore: number;
   autoRenew: boolean;
   notes: string;
   tags: string[];
@@ -69,6 +71,8 @@ export interface SubscriptionInput {
   category?: string;
   paymentMethod?: string;
   reminderDaysBefore?: number;
+  cancellationDate?: string | null;
+  cancellationDaysBefore?: number;
   autoRenew?: boolean;
   notes?: string;
   tags?: string[];

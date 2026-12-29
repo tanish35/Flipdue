@@ -36,6 +36,7 @@ import {
   occurrencesInRange,
   parseDate,
   todayInTimezone,
+  upcomingCancellations,
   type ExchangeRatesPayload,
   type GroupedDayRenewals,
   type Member,
@@ -46,6 +47,7 @@ import {
 } from "@cadence/shared";
 import { api, ApiError, type DuesResponse } from "./lib/api";
 import { hapticLight, hapticSelection, hapticSuccess } from "./lib/haptics";
+import { configureMobileNotifications, syncDeviceNotifications } from "./lib/notifications";
 import { isTauriEnvironment } from "./lib/storage";
 import { ThemeProvider, useTheme } from "./lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "./theme";
@@ -421,6 +423,28 @@ function FlipdueApp() {
   const upcomingGroups = useMemo(() => {
     return groupOccurrencesByDate(summaryOccurrences).filter((g) => g.date >= today && g.hasUnpaid);
   }, [summaryOccurrences, today]);
+
+  const upcomingCancels = useMemo(() => upcomingCancellations(shown, today), [shown, today]);
+
+  // Configure native mobile notifications once on mount
+  useEffect(() => {
+    configureMobileNotifications().catch(() => undefined);
+  }, []);
+
+  // Keep native device notifications synced on Android/iOS, macOS/Windows, and web
+  useEffect(() => {
+    if (!user) return;
+    const run = () => {
+      syncDeviceNotifications(subscriptions, user, today).catch(() => undefined);
+    };
+    run();
+    // Desktop & web check every 15 minutes while open so timed alerts fire without reopening
+    if (Platform.OS === "web") {
+      const id = setInterval(run, 15 * 60 * 1000);
+      return () => clearInterval(id);
+    }
+    return undefined;
+  }, [user?.id, user?.reminderHour, user?.reminderMinute, user?.timezone, subscriptions, today]);
 
   const stats = useMemo(
     () =>
@@ -858,6 +882,7 @@ function FlipdueApp() {
             >
               <UpcomingList
                 groups={upcomingGroups}
+                cancellations={upcomingCancels}
                 today={today}
                 baseCurrency={baseCurrency}
                 sortMode={sortMode}
@@ -924,6 +949,8 @@ function FlipdueApp() {
           <View style={styles.innerPage}>
             <SettingsView
               user={user}
+              subscriptions={subscriptions}
+              today={today}
               subscriptionCount={subscriptions.length}
               gcalBanner={gcalBanner}
               onUserUpdated={(updated) => setUser(updated)}

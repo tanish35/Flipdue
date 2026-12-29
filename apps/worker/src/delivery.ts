@@ -8,7 +8,7 @@ import type { Env, MemberRow, NotificationChannelRow, SubscriptionRow, UserRow }
 
 /** One reminder to send, identified by the log row that claimed it. */
 export interface ReminderJob {
-  kind: "member" | "channel";
+  kind: "member" | "channel" | "cancel";
   logId: string;
 }
 
@@ -19,10 +19,18 @@ interface LogRow {
   subscription_id: string;
   channel_id?: string;
   member_id?: string;
-  renewal_date: string;
+  renewal_date?: string;
+  cancellation_date?: string;
   days_before: number;
   status: string;
 }
+
+const logTableFor = (kind: ReminderJob["kind"]) =>
+  kind === "member"
+    ? "member_notification_logs"
+    : kind === "cancel"
+      ? "cancellation_notification_logs"
+      : "notification_logs";
 
 const whenLabel = (days: number) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
 
@@ -31,7 +39,7 @@ const whenLabel = (days: number) => (days === 0 ? "today" : days === 1 ? "tomorr
  * applies (paused, moved, paid, unsubscribed) is skipped. Throws when sending fails.
  */
 async function deliver(env: Env, job: ReminderJob): Promise<"sent" | "skipped" | null> {
-  const table = job.kind === "member" ? "member_notification_logs" : "notification_logs";
+  const table = logTableFor(job.kind);
   const log = await env.DB.prepare(`SELECT * FROM ${table} WHERE id = ?`).bind(job.logId).first<LogRow>();
   // Gone with its subscription, or already handled by an earlier delivery of this message.
   if (!log || log.status === "sent" || log.status === "skipped") return null;
@@ -39,7 +47,12 @@ async function deliver(env: Env, job: ReminderJob): Promise<"sent" | "skipped" |
   const row = await env.DB.prepare(`SELECT * FROM subscriptions WHERE id = ? AND status IN ('active', 'trial')`)
     .bind(log.subscription_id)
     .first<SubscriptionRow>();
-  if (!row || row.next_renewal_date !== log.renewal_date) return "skipped";
+  if (!row) return "skipped";
+  if (job.kind === "cancel") {
+    if (row.cancellation_date !== log.cancellation_date) return "skipped";
+  } else if (row.next_renewal_date !== log.renewal_date) {
+    return "skipped";
+  }
   const sub = mapSubscription(row);
   const user = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(row.user_id).first<UserRow>();
   if (!user) return "skipped";
@@ -58,6 +71,19 @@ async function deliver(env: Env, job: ReminderJob): Promise<"sent" | "skipped" |
     .first<NotificationChannelRow>();
   if (!channel) return "skipped";
   const when = whenLabel(log.days_before);
+  if (job.kind === "cancel") {
+    const cancelLink = sub.url ? ` Manage: ${sub.url}` : "";
+    await sendChannelMessage(
+      env,
+      user.email,
+      channel,
+      await decryptSecretJson(channel.secret_enc, env.ENCRYPTION_KEY),
+      `Cancel Reminder: ${sub.name} (${when})`,
+      `Cancel ${sub.name} ${when} (by ${sub.cancellationDate}) to avoid the ${formatMoney(sub.price, sub.currency)} renewal on ${sub.nextRenewalDate}.${cancelLink}`,
+      sub,
+    );
+    return "sent";
+  }
   await sendChannelMessage(
     env,
     user.email,
@@ -73,7 +99,7 @@ async function deliver(env: Env, job: ReminderJob): Promise<"sent" | "skipped" |
 export async function consumeReminders(batch: MessageBatch<ReminderJob>, env: Env): Promise<void> {
   for (const message of batch.messages) {
     const job = message.body;
-    const table = job.kind === "member" ? "member_notification_logs" : "notification_logs";
+    const table = logTableFor(job.kind);
     const record = (status: string, error: string | null) =>
       env.DB.prepare(`UPDATE ${table} SET status = ?, error_text = ?, sent_at = ? WHERE id = ?`)
         .bind(status, error, new Date().toISOString(), job.logId)

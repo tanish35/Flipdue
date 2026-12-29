@@ -252,6 +252,22 @@ export function sortUpcomingGroups(groups: GroupedDayRenewals[], mode: UpcomingS
   return copy.sort((a, b) => a.date.localeCompare(b.date));
 }
 
+export function upcomingCancellations(subscriptions: Subscription[], today: string): Subscription[] {
+  return subscriptions
+    .filter(
+      (sub) =>
+        (sub.status === "active" || sub.status === "trial") &&
+        sub.cancellationDate !== null &&
+        isValidDateString(sub.cancellationDate) &&
+        sub.cancellationDate >= today,
+    )
+    .sort((a, b) => (a.cancellationDate ?? "").localeCompare(b.cancellationDate ?? "") || a.name.localeCompare(b.name));
+}
+
+export function cancellationAlertDate(cancellationDate: string, daysBefore: number): string {
+  return addDays(cancellationDate, -Math.max(0, daysBefore));
+}
+
 export function computeStats(
   subscriptions: Subscription[],
   year: number,

@@ -77,15 +77,23 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
     // 2. Queue reminders
     if (!sendingNow) continue;
 
-    // Everything within its reminder window.
+    // Everything within its renewal reminder window.
     const coming = subs
       .map((sub) => ({ sub, daysUntil: diffDays(local.date, sub.nextRenewalDate) }))
       .filter((c) => c.daysUntil >= 0 && c.daysUntil <= c.sub.reminderDaysBefore);
-    if (coming.length === 0) continue;
+
+    // Everything within its cancellation reminder window.
+    const cancelling = subs
+      .filter((sub) => sub.cancellationDate !== null)
+      .map((sub) => ({ sub, daysUntil: diffDays(local.date, sub.cancellationDate!) }))
+      .filter((c) => c.daysUntil === 0 || c.daysUntil === c.sub.cancellationDaysBefore);
+
+    if (coming.length === 0 && cancelling.length === 0) continue;
 
     const jobs = [
-      ...(await claimMemberJobs(env, user, coming, now)),
-      ...(await claimChannelJobs(env, user, coming, now)),
+      ...(coming.length > 0 ? await claimMemberJobs(env, user, coming, now) : []),
+      ...(coming.length > 0 ? await claimChannelJobs(env, user, coming, now) : []),
+      ...(cancelling.length > 0 ? await claimCancellationJobs(env, user, cancelling, now) : []),
     ];
     queuedNotifications += await enqueue(env, jobs);
   }
@@ -157,6 +165,33 @@ async function claimChannelJobs(env: Env, user: UserRow, coming: Coming, now: Da
   return jobs;
 }
 
+async function claimCancellationJobs(env: Env, user: UserRow, cancelling: Coming, now: Date): Promise<ReminderJob[]> {
+  const channelsRes = await env.DB.prepare(`SELECT * FROM notification_channels WHERE user_id = ? AND enabled = 1`)
+    .bind(user.id)
+    .all<NotificationChannelRow>();
+  const isBuiltInEmail = (ch: NotificationChannelRow) =>
+    ch.type === "email" && !ch.config_json.includes('"mode":"custom"');
+  const channels = (channelsRes.results ?? []).filter(
+    (ch, i, all) => !isBuiltInEmail(ch) || all.findIndex(isBuiltInEmail) === i,
+  );
+
+  const jobs: ReminderJob[] = [];
+  for (const { sub, daysUntil } of cancelling) {
+    if (!sub.cancellationDate) continue;
+    for (const ch of channels) {
+      const id = crypto.randomUUID();
+      const claimed = await env.DB.prepare(
+        `INSERT OR IGNORE INTO cancellation_notification_logs (id, user_id, subscription_id, channel_id, cancellation_date, days_before, status, sent_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'queued', ?)`,
+      )
+        .bind(id, user.id, sub.id, ch.id, sub.cancellationDate, daysUntil, now.toISOString())
+        .run();
+      if (claimed.meta.changes) jobs.push({ kind: "cancel", logId: id });
+    }
+  }
+  return jobs;
+}
+
 async function enqueue(env: Env, jobs: ReminderJob[]): Promise<number> {
   for (let i = 0; i < jobs.length; i += 100) {
     const batch = jobs.slice(i, i + 100);
@@ -165,7 +200,12 @@ async function enqueue(env: Env, jobs: ReminderJob[]): Promise<number> {
     } catch (err) {
       // Give up the claims not yet queued, so the next run picks them up.
       for (const job of jobs.slice(i)) {
-        const table = job.kind === "member" ? "member_notification_logs" : "notification_logs";
+        const table =
+          job.kind === "member"
+            ? "member_notification_logs"
+            : job.kind === "cancel"
+              ? "cancellation_notification_logs"
+              : "notification_logs";
         await env.DB.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(job.logId).run();
       }
       throw err;

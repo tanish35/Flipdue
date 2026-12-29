@@ -62,6 +62,8 @@ export function mapSubscription(row: SubscriptionRow): Subscription {
     category: row.category,
     paymentMethod: row.payment_method,
     reminderDaysBefore: row.reminder_days_before,
+    cancellationDate: row.cancellation_date ?? null,
+    cancellationDaysBefore: row.cancellation_days_before ?? 0,
     autoRenew: row.auto_renew === 1,
     notes: row.notes,
     tags,
@@ -98,6 +100,12 @@ function sanitizeInput(raw: Partial<SubscriptionInput>): { data?: Required<Pick<
     : "active") as SubscriptionStatus;
 
   const reminderDaysBefore = Math.max(0, Math.min(60, Math.round(Number(raw.reminderDaysBefore ?? 2))));
+  const rawCancelDate = typeof raw.cancellationDate === "string" ? raw.cancellationDate.trim() : "";
+  if (rawCancelDate && !isValidDateString(rawCancelDate)) {
+    return { error: "Valid cancellation date (YYYY-MM-DD) is required" };
+  }
+  const cancellationDate = rawCancelDate ? rawCancelDate : null;
+  const cancellationDaysBefore = Math.max(0, Math.min(30, Math.round(Number(raw.cancellationDaysBefore ?? 0))));
   const tags = Array.isArray(raw.tags)
     ? raw.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 12)
     : [];
@@ -117,6 +125,8 @@ function sanitizeInput(raw: Partial<SubscriptionInput>): { data?: Required<Pick<
       category: typeof raw.category === "string" && raw.category.trim() ? raw.category.trim().slice(0, 60) : "Other",
       paymentMethod: typeof raw.paymentMethod === "string" && raw.paymentMethod.trim() ? raw.paymentMethod.trim().slice(0, 60) : "Credit Card",
       reminderDaysBefore,
+      cancellationDate,
+      cancellationDaysBefore,
       autoRenew: raw.autoRenew !== false,
       notes: typeof raw.notes === "string" ? raw.notes.slice(0, 2000) : "",
       tags,
@@ -170,9 +180,10 @@ export async function handleCreateSubscription(request: Request, env: Env, user:
     `INSERT INTO subscriptions (
       id, user_id, name, icon_key, icon_bg, icon_url, price, currency,
       billing_cycle, interval_days, next_renewal_date, anchor_day, status,
-      category, payment_method, reminder_days_before, auto_renew, notes,
+      category, payment_method, reminder_days_before, cancellation_date,
+      cancellation_days_before, auto_renew, notes,
       tags_json, url, last_paid_date, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
   )
     .bind(
       id,
@@ -191,6 +202,8 @@ export async function handleCreateSubscription(request: Request, env: Env, user:
       d.category,
       d.paymentMethod,
       d.reminderDaysBefore,
+      d.cancellationDate,
+      d.cancellationDaysBefore,
       d.autoRenew ? 1 : 0,
       d.notes,
       JSON.stringify(d.tags),
@@ -241,6 +254,7 @@ export async function handleUpdateSubscription(
       name = ?, icon_key = ?, icon_bg = ?, icon_url = ?, price = ?, currency = ?,
       billing_cycle = ?, interval_days = ?, next_renewal_date = ?, anchor_day = ?,
       status = ?, category = ?, payment_method = ?, reminder_days_before = ?,
+      cancellation_date = ?, cancellation_days_before = ?,
       auto_renew = ?, notes = ?, tags_json = ?, url = ?, updated_at = ?
      WHERE id = ? AND user_id = ?`,
   )
@@ -259,6 +273,8 @@ export async function handleUpdateSubscription(
       d.category,
       d.paymentMethod,
       d.reminderDaysBefore,
+      d.cancellationDate,
+      d.cancellationDaysBefore,
       d.autoRenew ? 1 : 0,
       d.notes,
       JSON.stringify(d.tags),
@@ -343,6 +359,8 @@ export async function handleExportSubscriptions(request: Request, env: Env, user
       "category",
       "paymentMethod",
       "reminderDaysBefore",
+      "cancellationDate",
+      "cancellationDaysBefore",
       "autoRenew",
       "notes",
       "tags",
@@ -367,6 +385,8 @@ export async function handleExportSubscriptions(request: Request, env: Env, user
         s.category,
         s.paymentMethod,
         s.reminderDaysBefore,
+        s.cancellationDate ?? "",
+        s.cancellationDaysBefore,
         s.autoRenew ? "true" : "false",
         s.notes,
         s.tags.join("|"),
@@ -451,9 +471,10 @@ export async function handleImportSubscriptions(request: Request, env: Env, user
       `INSERT INTO subscriptions (
         id, user_id, name, icon_key, icon_bg, icon_url, price, currency,
         billing_cycle, interval_days, next_renewal_date, anchor_day, status,
-        category, payment_method, reminder_days_before, auto_renew, notes,
+        category, payment_method, reminder_days_before, cancellation_date,
+        cancellation_days_before, auto_renew, notes,
         tags_json, url, last_paid_date, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
     )
       .bind(
         id,
@@ -472,6 +493,8 @@ export async function handleImportSubscriptions(request: Request, env: Env, user
         d.category,
         d.paymentMethod,
         d.reminderDaysBefore,
+        d.cancellationDate,
+        d.cancellationDaysBefore,
         d.autoRenew ? 1 : 0,
         d.notes,
         JSON.stringify(d.tags),

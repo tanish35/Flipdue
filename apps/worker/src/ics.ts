@@ -82,6 +82,35 @@ export async function handleIcsFeed(
       );
       cursor = nextDay;
     }
+
+    // Emit a dedicated cancellation reminder event if a cancel-by date is set
+    if (sub.cancellationDate) {
+      const cDate = parseDate(sub.cancellationDate);
+      const cEnd = new Date(Date.UTC(cDate.year, cDate.month - 1, cDate.day + 1)).toISOString().slice(0, 10);
+      const priceLabel = formatMoney(sub.price, sub.currency);
+      const cancelDesc = [
+        `Cancel before renewal on ${sub.nextRenewalDate} (${priceLabel}).`,
+        sub.url ? `Manage: ${sub.url}` : "",
+        sub.notes ? `Notes: ${sub.notes}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${sub.id}-cancel-${sub.cancellationDate}@cadence-renewals`,
+        `DTSTAMP:${nowStamp}`,
+        `DTSTART;VALUE=DATE:${compactDate(sub.cancellationDate)}`,
+        `DTEND;VALUE=DATE:${compactDate(cEnd)}`,
+        `SUMMARY:${escapeIcs(`Cancel ${sub.name}`)}`,
+        `DESCRIPTION:${escapeIcs(cancelDesc)}`,
+        "BEGIN:VALARM",
+        `TRIGGER:${sub.cancellationDaysBefore > 0 ? `-P${sub.cancellationDaysBefore}D` : "PT9H"}`,
+        "ACTION:DISPLAY",
+        `DESCRIPTION:${escapeIcs(`Cancel ${sub.name} to avoid ${priceLabel} renewal`)}`,
+        "END:VALARM",
+        "END:VEVENT",
+      );
+    }
   }
 
   lines.push("END:VCALENDAR");

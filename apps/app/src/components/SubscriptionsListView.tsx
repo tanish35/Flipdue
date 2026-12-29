@@ -110,7 +110,11 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
                     <Text style={styles.detail} numberOfLines={1}>
                       {stopped
                         ? sub.category
-                        : `${formatRelativeDay(sub.nextRenewalDate, today)}${sub.status === "trial" ? ", trial ends" : ""}`}
+                        : `${formatRelativeDay(sub.nextRenewalDate, today)}${sub.status === "trial" ? ", trial ends" : ""}${
+                            sub.cancellationDate && sub.cancellationDate >= today
+                              ? ` · Cancel ${formatRelativeDay(sub.cancellationDate, today)}`
+                              : ""
+                          }`}
                     </Text>
                   </View>
                   <WhoBadges shares={sub.shares} />

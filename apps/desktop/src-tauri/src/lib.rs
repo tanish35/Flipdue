@@ -3,6 +3,7 @@ use std::net::TcpListener;
 use std::time::{Duration, Instant};
 use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
 use tauri::{Emitter, Manager};
+use tauri_plugin_notification::{NotificationExt, PermissionState};
 use tauri_plugin_shell::ShellExt;
 
 fn extract_query_param(request_line: &str, key: &str) -> Option<String> {
@@ -105,11 +106,53 @@ async fn start_desktop_oauth(app: tauri::AppHandle, base_url: String) -> Result<
     Ok(code)
 }
 
+fn permission_state_str(state: PermissionState) -> &'static str {
+    match state {
+        PermissionState::Granted => "granted",
+        PermissionState::Denied => "denied",
+        PermissionState::Prompt | PermissionState::PromptWithRationale => "prompt",
+    }
+}
+
+#[tauri::command]
+fn notification_permission_state(app: tauri::AppHandle) -> Result<String, String> {
+    let state = app
+        .notification()
+        .permission_state()
+        .map_err(|e| format!("Could not check notification permission: {e}"))?;
+    Ok(permission_state_str(state).to_string())
+}
+
+#[tauri::command]
+fn request_notification_permission(app: tauri::AppHandle) -> Result<String, String> {
+    let state = app
+        .notification()
+        .request_permission()
+        .map_err(|e| format!("Could not request notification permission: {e}"))?;
+    Ok(permission_state_str(state).to_string())
+}
+
+#[tauri::command]
+fn send_desktop_notification(app: tauri::AppHandle, title: String, body: String) -> Result<(), String> {
+    app.notification()
+        .builder()
+        .title(title)
+        .body(body)
+        .show()
+        .map_err(|e| format!("Could not show notification: {e}"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_shell::init())
-        .invoke_handler(tauri::generate_handler![start_desktop_oauth])
+        .invoke_handler(tauri::generate_handler![
+            start_desktop_oauth,
+            notification_permission_state,
+            request_notification_permission,
+            send_desktop_notification
+        ])
         .setup(|app| {
             let new_sub = MenuItemBuilder::with_id("new-sub", "New Subscription")
                 .accelerator("CmdOrCtrl+N")

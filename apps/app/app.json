@@ -2,7 +2,7 @@
   "expo": {
     "name": "Flipdue",
     "slug": "flipdue",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "scheme": "cadence",
     "icon": "./assets/icon.png",
@@ -30,6 +30,15 @@
     },
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#09090B"
+        }
+      ]
+    ]
   }
 }

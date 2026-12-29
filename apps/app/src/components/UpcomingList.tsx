@@ -2,6 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown } from "lucide-react-native";
 import {
+  diffDays,
   formatMoney,
   formatRelativeDay,
   sortUpcomingGroups,
@@ -17,6 +18,7 @@ import { IconStack } from "./IconStack";
 
 interface UpcomingListProps {
   groups: GroupedDayRenewals[];
+  cancellations?: Subscription[];
   today: string;
   baseCurrency: string;
   sortMode: UpcomingSortMode;
@@ -36,6 +38,7 @@ const SORT_ORDER: UpcomingSortMode[] = ["date", "price", "name"];
 
 export function UpcomingList({
   groups,
+  cancellations = [],
   today,
   baseCurrency,
   sortMode,
@@ -56,6 +59,58 @@ export function UpcomingList({
 
   return (
     <View style={styles.container}>
+      {cancellations.length > 0 ? (
+        <View style={styles.cancelSection}>
+          <View style={styles.header}>
+            <Text style={styles.title}>Upcoming cancellations</Text>
+            <View style={styles.cancelBadge}>
+              <Text style={styles.cancelBadgeText}>{cancellations.length}</Text>
+            </View>
+          </View>
+          <View>
+            {cancellations.map((sub) => {
+              const daysLeft = sub.cancellationDate ? diffDays(today, sub.cancellationDate) : 0;
+              const label =
+                daysLeft <= 0
+                  ? "Cancel today"
+                  : daysLeft === 1
+                    ? "Cancel tomorrow"
+                    : `Cancel in ${daysLeft} days`;
+              return (
+                <Pressable
+                  key={`cancel-${sub.id}`}
+                  onPress={() => onEditSubscription(sub)}
+                  style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+                >
+                  <View style={styles.rowLeft}>
+                    <View style={styles.iconSlot}>
+                      <BrandIcon
+                        iconKey={sub.iconKey}
+                        name={sub.name}
+                        bg={sub.iconBg}
+                        iconUrl={sub.iconUrl}
+                        size={38}
+                      />
+                    </View>
+                    <View style={styles.textWrap}>
+                      <Text style={styles.rowTitle} numberOfLines={1}>
+                        {sub.name}
+                      </Text>
+                      <Text style={[styles.rowSubtitle, daysLeft <= 1 ? styles.cancelUrgent : styles.cancelSoon]}>
+                        {label} · {sub.cancellationDate ? formatRelativeDay(sub.cancellationDate, today) : ""}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.rowPrice, TABULAR_NUMS]}>
+                    {formatMoney(sub.price, sub.currency)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+
       <View style={styles.header}>
         <Text style={styles.title}>Upcoming</Text>
         <Pressable
@@ -135,6 +190,31 @@ const createStyles = (COLORS: ThemeColors) =>
   container: {
     width: "100%",
     marginTop: 42,
+  },
+  cancelSection: {
+    marginBottom: 28,
+  },
+  cancelBadge: {
+    minWidth: 24,
+    height: 24,
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(245, 158, 11, 0.16)",
+  },
+  cancelBadgeText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#F59E0B",
+  },
+  cancelUrgent: {
+    color: COLORS.dangerRed,
+    fontWeight: "600",
+  },
+  cancelSoon: {
+    color: "#F59E0B",
+    fontWeight: "500",
   },
   header: {
     flexDirection: "row",

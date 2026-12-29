@@ -167,6 +167,8 @@ function sampleSubscriptions(today: string): Subscription[] {
       category: preset.category,
       paymentMethod: "",
       reminderDaysBefore: 0,
+      cancellationDate: null,
+      cancellationDaysBefore: 0,
       autoRenew: true,
       notes: "",
       tags: [],

@@ -8,9 +8,19 @@ import {
   type GoogleCalendarStatus,
   type NotificationChannel,
   type NotificationChannelType,
+  type Subscription,
   type UserProfile,
 } from "@cadence/shared";
 import { api } from "../lib/api";
+import {
+  disableDeviceNotifications,
+  enableDeviceNotifications,
+  getDeviceNotificationState,
+  getNotificationCapabilities,
+  sendTestDeviceNotification,
+  syncDeviceNotifications,
+  type DeviceNotificationState,
+} from "../lib/notifications";
 import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
 import { TimePicker } from "./TimePicker";
 import { TestResultPopup, type TestResult } from "./TestResultPopup";
@@ -20,6 +30,8 @@ import { Choices, ConfirmText, Field, PillButton, PrimaryButton, Row, SectionTit
 
 interface SettingsViewProps {
   user: UserProfile;
+  subscriptions: Subscription[];
+  today: string;
   subscriptionCount: number;
   gcalBanner?: string | null;
   onUserUpdated: (user: UserProfile) => void;
@@ -46,6 +58,8 @@ function clock(minutes: number): string {
 
 export function SettingsView({
   user,
+  subscriptions,
+  today,
   subscriptionCount,
   gcalBanner,
   onUserUpdated,
@@ -76,6 +90,16 @@ export function SettingsView({
   const [gcalBusy, setGcalBusy] = useState(false);
   const [gcalMsg, setGcalMsg] = useState<string | null>(gcalBanner ?? null);
 
+  const notifCaps = useMemo(() => getNotificationCapabilities(), []);
+  const [deviceNotif, setDeviceNotif] = useState<DeviceNotificationState>({
+    enabled: false,
+    permission: "prompt",
+    scheduledCount: 0,
+    lastError: null,
+  });
+  const [deviceNotifBusy, setDeviceNotifBusy] = useState(false);
+  const [deviceNotifMsg, setDeviceNotifMsg] = useState<string | null>(null);
+
   const icsUrl = api.icsUrl(user.icsToken);
   const googleSubscribeUrl = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(
     icsUrl.replace(/^https?:\/\//i, "webcal://"),
@@ -100,7 +124,67 @@ export function SettingsView({
       .then((res) => setChannels(res.channels))
       .catch(() => {});
     loadGcalStatus();
+    getDeviceNotificationState()
+      .then((st) => setDeviceNotif(st))
+      .catch(() => undefined);
   }, []);
+
+  const handleToggleDeviceNotif = async (next: boolean) => {
+    setDeviceNotifBusy(true);
+    setDeviceNotifMsg(null);
+    try {
+      if (next) {
+        const res = await enableDeviceNotifications(subscriptions, user, today);
+        setDeviceNotif(res);
+        setDeviceNotifMsg(
+          res.lastError ??
+            (notifCaps.schedulesOffline
+              ? `Scheduled ${res.scheduledCount} upcoming alerts on this device.`
+              : "Device alerts are on."),
+        );
+      } else {
+        await disableDeviceNotifications();
+        setDeviceNotif((prev) => ({ ...prev, enabled: false, scheduledCount: 0, lastError: null }));
+        setDeviceNotifMsg("Device alerts turned off.");
+      }
+    } catch (err) {
+      setDeviceNotifMsg(err instanceof Error ? err.message : "Could not update notification settings.");
+    } finally {
+      setDeviceNotifBusy(false);
+    }
+  };
+
+  const handleTestDeviceNotif = async () => {
+    setDeviceNotifBusy(true);
+    setDeviceNotifMsg(null);
+    try {
+      await sendTestDeviceNotification();
+      setDeviceNotifMsg("Test notification sent.");
+      setDeviceNotif(await getDeviceNotificationState());
+    } catch (err) {
+      setDeviceNotifMsg(err instanceof Error ? err.message : "Could not send test notification.");
+    } finally {
+      setDeviceNotifBusy(false);
+    }
+  };
+
+  const handleResyncDeviceNotif = async () => {
+    setDeviceNotifBusy(true);
+    setDeviceNotifMsg(null);
+    try {
+      const { scheduled } = await syncDeviceNotifications(subscriptions, user, today);
+      setDeviceNotif((prev) => ({ ...prev, scheduledCount: scheduled }));
+      setDeviceNotifMsg(
+        notifCaps.schedulesOffline
+          ? `Synced ${scheduled} upcoming alerts to this device.`
+          : "Checked due reminders for today.",
+      );
+    } catch (err) {
+      setDeviceNotifMsg(err instanceof Error ? err.message : "Could not sync alerts.");
+    } finally {
+      setDeviceNotifBusy(false);
+    }
+  };
 
   const handleConnectGcal = async () => {
     setGcalBusy(true);
@@ -382,6 +466,35 @@ export function SettingsView({
 
       <View style={styles.section}>
         <SectionTitle>Reminders</SectionTitle>
+        <Row
+          label={notifCaps.label}
+          detail={
+            deviceNotif.permission === "denied"
+              ? "Blocked in system settings"
+              : deviceNotif.enabled && notifCaps.schedulesOffline
+                ? `${deviceNotif.scheduledCount} alerts scheduled · works offline`
+                : notifCaps.description
+          }
+          right={
+            <Toggle
+              label={`${notifCaps.label} push notifications`}
+              value={deviceNotif.enabled}
+              onChange={(value) => {
+                if (!deviceNotifBusy && notifCaps.supported) handleToggleDeviceNotif(value);
+              }}
+            />
+          }
+        >
+          {notifCaps.supported ? (
+            <View style={styles.actions}>
+              <TextAction label="Send a test" onPress={handleTestDeviceNotif} />
+              {deviceNotif.enabled ? (
+                <TextAction label="Sync now" onPress={handleResyncDeviceNotif} />
+              ) : null}
+            </View>
+          ) : null}
+          {deviceNotifMsg ? <Text style={styles.status}>{deviceNotifMsg}</Text> : null}
+        </Row>
         <Row label="Send at" value={clock(reminderMinutes)} open={open === "time"} onPress={() => toggle("time")}>
           {/* Mounted only while open, so it starts from the current time. */}
           {open === "time" ? <TimePicker minutes={reminderMinutes} onSet={saveReminderTime} /> : null}

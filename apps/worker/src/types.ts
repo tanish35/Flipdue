@@ -46,6 +46,8 @@ export interface SubscriptionRow {
   category: string;
   payment_method: string;
   reminder_days_before: number;
+  cancellation_date: string | null;
+  cancellation_days_before: number;
   auto_renew: number;
   notes: string;
   tags_json: string;
