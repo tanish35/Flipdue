@@ -14,7 +14,7 @@ interface Platform {
   url?: string;
   action?: string;
   note?: string;
-  alt?: { label: string; url: string };
+  alts?: { label: string; url: string }[];
 }
 
 const PLATFORMS: Platform[] = [
@@ -31,7 +31,10 @@ const PLATFORMS: Platform[] = [
     ],
     url: DOWNLOADS.android,
     action: "Download APK",
-    alt: { label: "older phone? universal APK", url: DOWNLOADS.androidUniversal },
+    alts: [
+      { label: "older phone? universal APK", url: DOWNLOADS.androidUniversal },
+      { label: "add to Obtainium", url: DOWNLOADS.obtainium },
+    ],
     note: "Your phone will ask you to allow installs from the browser.",
   },
   {
@@ -59,7 +62,7 @@ const PLATFORMS: Platform[] = [
     url: DOWNLOADS.windows,
     action: "Download .exe",
     note: "64-bit Windows.",
-    alt: { label: "or the .msi", url: DOWNLOADS.windowsMsi },
+    alts: [{ label: "or the .msi", url: DOWNLOADS.windowsMsi }],
   },
   {
     key: "ios",
@@ -107,11 +110,14 @@ export function Platforms({ wide, onSignIn }: { wide: boolean; onSignIn: () => v
                 </Pressable>
                 <Text style={styles.note}>
                   {p.note}
-                  {p.alt ? (
-                    <Text style={styles.altLink} accessibilityRole="link" onPress={() => Linking.openURL(p.alt!.url)}>
-                      {` ${p.alt.label}`}
-                    </Text>
-                  ) : null}
+                  {p.alts?.map((alt, index) => (
+                    <React.Fragment key={alt.url}>
+                      {index > 0 ? " · " : " "}
+                      <Text style={styles.altLink} accessibilityRole="link" onPress={() => Linking.openURL(alt.url)}>
+                        {alt.label}
+                      </Text>
+                    </React.Fragment>
+                  ))}
                 </Text>
               </>
             ) : null}

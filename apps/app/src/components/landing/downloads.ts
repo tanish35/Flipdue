@@ -6,6 +6,8 @@ export const DOWNLOADS = {
   // Nearly every phone from the last several years is 64-bit; the universal APK covers the rest.
   android: `${BASE}/Flipdue-arm64.apk`,
   androidUniversal: `${BASE}/Flipdue-universal.apk`,
+  // Obtainium takes a repo and installs from its releases. The https redirect also works where custom schemes are stripped.
+  obtainium: "https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/tanish35/Flipdue",
   mac: `${BASE}/Flipdue.dmg`,
   windows: `${BASE}/Flipdue-setup.exe`,
   windowsMsi: `${BASE}/Flipdue.msi`,

@@ -46,7 +46,7 @@ Grab the latest installers from **[GitHub Releases](https://github.com/tanish35/
 | --- | --- | --- |
 | **Web** | [flipdue.xyz](https://flipdue.xyz) | Live hosted app |
 | **Launch Video** | [flipdue-launch.mp4](https://flipdue.xyz/flipdue-launch.mp4) | 49-second 1080p narrated launch film |
-| **Android** | `Flipdue-arm64.apk` | Most phones. `Flipdue-armv7.apk` for older 32-bit phones, `Flipdue-universal.apk` for either. |
+| **Android** | `Flipdue-arm64.apk` | Most phones. `Flipdue-armv7.apk` for older 32-bit phones, `Flipdue-universal.apk` for either. [Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/tanish35/Flipdue) to get updates from these releases. |
 | **macOS (Apple silicon)** | `Flipdue.dmg` | Ad-hoc signed. If macOS blocks the first launch, run `xattr -cr /Applications/Flipdue.app`. |
 | **Windows (x64)** | `Flipdue-setup.exe` or `Flipdue.msi` | |
 | **iOS** | Coming soon | |
