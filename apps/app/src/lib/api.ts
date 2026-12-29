@@ -16,7 +16,8 @@ import type {
 } from "@cadence/shared";
 import { getStoredToken, isTauriEnvironment, setStoredToken, usesBearerAuth } from "./storage";
 
-export const DEFAULT_PRODUCTION_ORIGIN = "https://flipdue.xyz";
+// EXPO_PUBLIC_API_URL points a test build at another server.
+export const DEFAULT_PRODUCTION_ORIGIN = process.env.EXPO_PUBLIC_API_URL || "https://flipdue.xyz";
 
 export function getApiBaseUrl(): string {
   if (Platform.OS === "web" && typeof window !== "undefined") {
@@ -84,7 +85,18 @@ export interface DuesResponse {
 }
 
 export const api = {
-  authStatus: () => request<{ configured: boolean; callbackUrl: string }>("/api/auth/status"),
+  authStatus: () =>
+    request<{ configured: boolean; callbackUrl: string; googleClientId?: string | null; vapidPublicKey?: string | null }>(
+      "/api/auth/status",
+    ),
+  signInWithGoogleIdToken: async (idToken: string) => {
+    const data = await request<{ token: string; user: UserProfile }>("/api/auth/google/native", {
+      method: "POST",
+      body: JSON.stringify({ idToken }),
+    });
+    await setStoredToken(data.token);
+    return data.user;
+  },
   exchangeNativeCode: async (code: string) => {
     const data = await request<{ token: string; user: UserProfile }>("/api/auth/exchange", {
       method: "POST",

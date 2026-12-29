@@ -1,9 +1,10 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import type { UserProfile } from "@cadence/shared";
 import { randomToken, sha256Base64Url } from "./crypto.ts";
 import { tryHandleGcalCallback } from "./google-calendar.ts";
 import { apiError, buildCookie, json, parseCookies, readJsonBody } from "./http.ts";
 import type { Env, UserRow } from "./types.ts";
+import { pushConfigured } from "./webpush.ts";
 
 const GOOGLE_JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 90; // 90 days
@@ -178,6 +179,60 @@ function redirectClearOauth(location: string, secure: boolean): Response {
   });
 }
 
+/** Finds or creates the account for a verified Google ID token. */
+async function upsertGoogleUser(env: Env, payload: JWTPayload): Promise<UserRow | null> {
+  const sub = payload.sub!;
+  const email = (payload.email as string).toLowerCase().trim();
+  const name = typeof payload.name === "string" && payload.name.trim() ? payload.name.trim() : email.split("@")[0] ?? "User";
+  const avatarUrl = typeof payload.picture === "string" ? payload.picture : null;
+  const nowIso = new Date().toISOString();
+
+  const existing = await env.DB.prepare(`SELECT * FROM users WHERE google_sub = ? OR email = ?`)
+    .bind(sub, email)
+    .first<UserRow>();
+  if (existing) {
+    await env.DB.prepare(`UPDATE users SET google_sub = ?, name = ?, avatar_url = ?, updated_at = ? WHERE id = ?`)
+      .bind(sub, name, avatarUrl, nowIso, existing.id)
+      .run();
+    return existing;
+  }
+
+  const userId = crypto.randomUUID();
+  await env.DB.prepare(
+    `INSERT INTO users (id, google_sub, email, name, avatar_url, base_currency, timezone, reminder_hour, ics_token, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 'USD', 'UTC', 10, ?, ?, ?)`,
+  )
+    .bind(userId, sub, email, name, avatarUrl, randomToken(24), nowIso, nowIso)
+    .run();
+  return env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(userId).first<UserRow>();
+}
+
+/** Sign-in from the phone's own account sheet: the app hands over Google's ID token. */
+export async function handleAuthGoogleNative(request: Request, env: Env): Promise<Response> {
+  const clientId = env.GOOGLE_CLIENT_ID?.trim();
+  if (!clientId) return apiError(503, "Google sign-in is not configured.", "oauth_not_configured", request, env);
+  const body = await readJsonBody<{ idToken?: string }>(request);
+  if (!body?.idToken) return apiError(400, "Missing ID token", "bad_request", request, env);
+
+  let payload: JWTPayload;
+  try {
+    ({ payload } = await jwtVerify(body.idToken, GOOGLE_JWKS, {
+      issuer: ["https://accounts.google.com", "accounts.google.com"],
+      audience: clientId,
+    }));
+  } catch {
+    return apiError(401, "Google sign-in could not be verified", "invalid_token", request, env);
+  }
+  if (!payload.sub || typeof payload.email !== "string" || !payload.email_verified) {
+    return apiError(401, "Google sign-in could not be verified", "invalid_token", request, env);
+  }
+
+  const user = await upsertGoogleUser(env, payload);
+  if (!user) return apiError(500, "Could not load your account", "user", request, env);
+  const token = await createSession(env, user.id, "native");
+  return json({ token, user: mapUser(user) }, {}, request, env);
+}
+
 export async function handleAuthCallback(request: Request, env: Env): Promise<Response> {
   // Handle Google Calendar direct-sync OAuth callback if state matches gcal_oauth_states
   const gcalResponse = await tryHandleGcalCallback(request, env);
@@ -246,33 +301,7 @@ export async function handleAuthCallback(request: Request, env: Env): Promise<Re
       return redirectClearOauth(`${origin}/?authError=verify`, secure);
     }
 
-    const email = payload.email.toLowerCase().trim();
-    const name = typeof payload.name === "string" && payload.name.trim() ? payload.name.trim() : email.split("@")[0] ?? "User";
-    const avatarUrl = typeof payload.picture === "string" ? payload.picture : null;
-    const nowIso = new Date().toISOString();
-
-    let user = await env.DB.prepare(`SELECT * FROM users WHERE google_sub = ? OR email = ?`)
-      .bind(payload.sub, email)
-      .first<UserRow>();
-
-    if (!user) {
-      const userId = crypto.randomUUID();
-      const icsToken = randomToken(24);
-      await env.DB.prepare(
-        `INSERT INTO users (id, google_sub, email, name, avatar_url, base_currency, timezone, reminder_hour, ics_token, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 'USD', 'UTC', 10, ?, ?, ?)`,
-      )
-        .bind(userId, payload.sub, email, name, avatarUrl, icsToken, nowIso, nowIso)
-        .run();
-      user = await env.DB.prepare(`SELECT * FROM users WHERE id = ?`).bind(userId).first<UserRow>();
-    } else {
-      await env.DB.prepare(
-        `UPDATE users SET google_sub = ?, name = ?, avatar_url = ?, updated_at = ? WHERE id = ?`,
-      )
-        .bind(payload.sub, name, avatarUrl, nowIso, user.id)
-        .run();
-    }
-
+    const user = await upsertGoogleUser(env, payload);
     if (!user) {
       return redirectClearOauth(`${origin}/?authError=user`, secure);
     }
@@ -383,5 +412,8 @@ export async function handleLogout(request: Request, env: Env): Promise<Response
 export function handleAuthStatus(request: Request, env: Env): Response {
   const configured = Boolean(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim());
   const origin = resolveOrigin(request, env);
-  return json({ configured, callbackUrl: `${origin}/api/auth/callback` }, {}, request, env);
+  // The client ID is public; the Android app needs it to ask Google for an ID token.
+  const googleClientId = env.GOOGLE_CLIENT_ID?.trim() || null;
+  const vapidPublicKey = pushConfigured(env) ? env.VAPID_PUBLIC_KEY!.trim() : null;
+  return json({ configured, callbackUrl: `${origin}/api/auth/callback`, googleClientId, vapidPublicKey }, {}, request, env);
 }

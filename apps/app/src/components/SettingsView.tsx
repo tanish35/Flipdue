@@ -18,7 +18,6 @@ import {
   getDeviceNotificationState,
   getNotificationCapabilities,
   sendTestDeviceNotification,
-  syncDeviceNotifications,
   type DeviceNotificationState,
 } from "../lib/notifications";
 import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
@@ -46,7 +45,11 @@ const CHANNEL_TYPES: Array<{ value: NotificationChannelType; label: string }> = 
   { value: "webhook", label: "Webhook" },
 ];
 
-const TYPE_LABEL = new Map(CHANNEL_TYPES.map((t) => [t.value, t.label]));
+// Browsers are added by the switch above, not from the list of channel types.
+const TYPE_LABEL = new Map<NotificationChannelType, string>([
+  ...CHANNEL_TYPES.map((t) => [t.value, t.label] as const),
+  ["push", "Browser notifications"],
+]);
 const CURRENCY_OPTIONS = SUPPORTED_CURRENCIES.map((c) => ({ value: c.code, label: c.code }));
 
 type OpenRow = "time" | "currency" | "budget" | "feed" | "channel" | "import" | null;
@@ -140,17 +143,19 @@ export function SettingsView({
           res.lastError ??
             (notifCaps.schedulesOffline
               ? `Scheduled ${res.scheduledCount} upcoming alerts on this device.`
-              : "Device alerts are on."),
+              : "Alerts are on."),
         );
       } else {
         await disableDeviceNotifications();
         setDeviceNotif((prev) => ({ ...prev, enabled: false, scheduledCount: 0, lastError: null }));
-        setDeviceNotifMsg("Device alerts turned off.");
+        setDeviceNotifMsg("Alerts are off.");
       }
     } catch (err) {
       setDeviceNotifMsg(err instanceof Error ? err.message : "Could not update notification settings.");
     } finally {
       setDeviceNotifBusy(false);
+      // Turning this browser on or off adds or removes a channel.
+      api.listChannels().then((res) => setChannels(res.channels)).catch(() => undefined);
     }
   };
 
@@ -159,28 +164,10 @@ export function SettingsView({
     setDeviceNotifMsg(null);
     try {
       await sendTestDeviceNotification();
-      setDeviceNotifMsg("Test notification sent.");
+      setDeviceNotifMsg("Test sent. If nothing appears, check your system notification settings.");
       setDeviceNotif(await getDeviceNotificationState());
     } catch (err) {
       setDeviceNotifMsg(err instanceof Error ? err.message : "Could not send test notification.");
-    } finally {
-      setDeviceNotifBusy(false);
-    }
-  };
-
-  const handleResyncDeviceNotif = async () => {
-    setDeviceNotifBusy(true);
-    setDeviceNotifMsg(null);
-    try {
-      const { scheduled } = await syncDeviceNotifications(subscriptions, user, today);
-      setDeviceNotif((prev) => ({ ...prev, scheduledCount: scheduled }));
-      setDeviceNotifMsg(
-        notifCaps.schedulesOffline
-          ? `Synced ${scheduled} upcoming alerts to this device.`
-          : "Checked due reminders for today.",
-      );
-    } catch (err) {
-      setDeviceNotifMsg(err instanceof Error ? err.message : "Could not sync alerts.");
     } finally {
       setDeviceNotifBusy(false);
     }
@@ -470,30 +457,35 @@ export function SettingsView({
           label={notifCaps.label}
           detail={
             deviceNotif.permission === "denied"
-              ? "Blocked in system settings"
+              ? notifCaps.platform === "web"
+                ? "Blocked. Allow notifications for this site in your browser settings."
+                : "Blocked. Allow notifications for Flipdue in your system settings."
               : deviceNotif.enabled && notifCaps.schedulesOffline
-                ? `${deviceNotif.scheduledCount} alerts scheduled · works offline`
+                ? `${deviceNotif.scheduledCount} alerts scheduled, works offline`
                 : notifCaps.description
           }
           right={
-            <Toggle
-              label={`${notifCaps.label} push notifications`}
-              value={deviceNotif.enabled}
-              onChange={(value) => {
-                if (!deviceNotifBusy && notifCaps.supported) handleToggleDeviceNotif(value);
-              }}
-            />
+            notifCaps.supported ? (
+              <Toggle
+                label={`Alerts on ${notifCaps.label.toLowerCase()}`}
+                value={deviceNotif.enabled}
+                onChange={(value) => {
+                  if (!deviceNotifBusy) handleToggleDeviceNotif(value);
+                }}
+              />
+            ) : undefined
           }
         >
-          {notifCaps.supported ? (
-            <View style={styles.actions}>
-              <TextAction label="Send a test" onPress={handleTestDeviceNotif} />
+          {deviceNotif.enabled || deviceNotifMsg ? (
+            <>
               {deviceNotif.enabled ? (
-                <TextAction label="Sync now" onPress={handleResyncDeviceNotif} />
+                <View style={styles.actions}>
+                  <TextAction label="Send a test" onPress={handleTestDeviceNotif} />
+                </View>
               ) : null}
-            </View>
+              {deviceNotifMsg ? <Text style={styles.status}>{deviceNotifMsg}</Text> : null}
+            </>
           ) : null}
-          {deviceNotifMsg ? <Text style={styles.status}>{deviceNotifMsg}</Text> : null}
         </Row>
         <Row label="Send at" value={clock(reminderMinutes)} open={open === "time"} onPress={() => toggle("time")}>
           {/* Mounted only while open, so it starts from the current time. */}

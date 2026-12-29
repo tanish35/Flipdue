@@ -8,6 +8,7 @@
     "test": "node --experimental-strip-types --test src/*.test.ts"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "@cadence/shared": "workspace:*",
     "jose": "^6.0.11",
     "qrcode-terminal": "0.11.0"

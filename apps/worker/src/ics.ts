@@ -104,7 +104,8 @@ export async function handleIcsFeed(
         `SUMMARY:${escapeIcs(`Cancel ${sub.name}`)}`,
         `DESCRIPTION:${escapeIcs(cancelDesc)}`,
         "BEGIN:VALARM",
-        `TRIGGER:${sub.cancellationDaysBefore > 0 ? `-P${sub.cancellationDaysBefore}D` : "PT9H"}`,
+        // 9 AM, that many days ahead; an all-day event starts at midnight.
+        `TRIGGER:${sub.cancellationDaysBefore > 0 ? `-PT${sub.cancellationDaysBefore * 24 - 9}H` : "PT9H"}`,
         "ACTION:DISPLAY",
         `DESCRIPTION:${escapeIcs(`Cancel ${sub.name} to avoid ${priceLabel} renewal`)}`,
         "END:VALARM",

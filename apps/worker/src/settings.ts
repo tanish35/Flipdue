@@ -1,12 +1,13 @@
 import { formatMoney, type NotificationChannelType, type Subscription } from "@cadence/shared";
-import { decryptSecretJson, encryptSecretJson, randomToken } from "./crypto.ts";
+import { decryptSecretJson, encryptSecretJson, randomToken, sha256Base64Url } from "./crypto.ts";
 import { mapUser } from "./auth.ts";
 import { resolveEmail } from "./email.ts";
 import { renderEmail } from "./emailTemplate.ts";
 import { apiError, isValidHttpUrl, json, readJsonBody } from "./http.ts";
 import type { Env, NotificationChannelRow, UserRow } from "./types.ts";
+import { PushExpiredError, sendWebPush } from "./webpush.ts";
 
-const VALID_TYPES = new Set<NotificationChannelType>(["telegram", "discord", "webhook", "email"]);
+const VALID_TYPES = new Set<NotificationChannelType>(["telegram", "discord", "webhook", "email", "push"]);
 
 function safeChannel(row: NotificationChannelRow) {
   let config: Record<string, string> = {};
@@ -148,6 +149,21 @@ export async function sendChannelMessage(
     return;
   }
 
+  if (channel.type === "push") {
+    try {
+      await sendWebPush(env, secrets, subject, text);
+    } catch (err) {
+      // Retrying cannot help, so stop sending to it.
+      if (err instanceof PushExpiredError) {
+        await env.DB.prepare(`UPDATE notification_channels SET enabled = 0, last_error = ? WHERE id = ?`)
+          .bind(err.message, channel.id)
+          .run();
+      }
+      throw err;
+    }
+    return;
+  }
+
   throw new Error(`Unsupported channel type: ${channel.type}`);
 }
 
@@ -242,10 +258,23 @@ export async function handleCreateChannel(request: Request, env: Env, user: User
   const label = typeof body.label === "string" && body.label.trim() ? body.label.trim().slice(0, 80) : type.toUpperCase();
   // Built-in email takes no settings: it always goes to the account address.
   const builtInEmail = type === "email" && body.config?.mode !== "custom";
-  const config = !builtInEmail && body.config && typeof body.config === "object" ? body.config : {};
+  const config = !builtInEmail && body.config && typeof body.config === "object" ? { ...body.config } : {};
   const secrets = !builtInEmail && body.secrets && typeof body.secrets === "object" ? body.secrets : {};
   if (type === "email" && !builtInEmail && !secrets.apiKey?.trim()) {
     return apiError(400, "Add your Resend API key", "validation", request, env);
+  }
+
+  if (type === "push") {
+    const { endpoint, p256dh, auth } = secrets;
+    if (!endpoint?.startsWith("https://") || !p256dh || !auth) {
+      return apiError(400, "This browser's subscription is incomplete", "validation", request, env);
+    }
+    // Lets a browser find its own channel, and stops it being added twice.
+    const endpointHash = await sha256Base64Url(endpoint);
+    config.endpointHash = endpointHash;
+    await env.DB.prepare(`DELETE FROM notification_channels WHERE user_id = ? AND type = 'push' AND config_json LIKE ?`)
+      .bind(user.id, `%${endpointHash}%`)
+      .run();
   }
 
   const secretEnc = await encryptSecretJson(secrets, env.ENCRYPTION_KEY);

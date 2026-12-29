@@ -1,4 +1,4 @@
-import { formatMoney } from "@cadence/shared";
+import { formatLongDay, formatMoney } from "@cadence/shared";
 import { decryptSecretJson } from "./crypto.ts";
 import { sendMemberReminder } from "./memberEmails.ts";
 import { loadShares } from "./members.ts";
@@ -79,7 +79,7 @@ async function deliver(env: Env, job: ReminderJob): Promise<"sent" | "skipped" |
       channel,
       await decryptSecretJson(channel.secret_enc, env.ENCRYPTION_KEY),
       `Cancel Reminder: ${sub.name} (${when})`,
-      `Cancel ${sub.name} ${when} (by ${sub.cancellationDate}) to avoid the ${formatMoney(sub.price, sub.currency)} renewal on ${sub.nextRenewalDate}.${cancelLink}`,
+      `Cancel ${sub.name} ${when} (by ${formatLongDay(sub.cancellationDate!)}) to avoid the ${formatMoney(sub.price, sub.currency)} renewal on ${formatLongDay(sub.nextRenewalDate)}.${cancelLink}`,
       sub,
     );
     return "sent";

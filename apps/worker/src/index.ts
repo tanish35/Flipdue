@@ -2,6 +2,7 @@ import {
   getSessionUser,
   handleAuthCallback,
   handleAuthExchange,
+  handleAuthGoogleNative,
   handleAuthStart,
   handleAuthStatus,
   handleLogout,
@@ -102,6 +103,9 @@ export default {
         }
         if (pathname === "/api/auth/exchange" && method === "POST") {
           return handleAuthExchange(request, env);
+        }
+        if (pathname === "/api/auth/google/native" && method === "POST") {
+          return handleAuthGoogleNative(request, env);
         }
         if (pathname === "/api/auth/logout" && method === "POST") {
           return handleLogout(request, env);

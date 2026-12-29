@@ -7,7 +7,6 @@ import {
   Easing,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,6 +14,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import * as ExpoLinking from "expo-linking";
 import {
   BarChart3,
@@ -33,6 +33,7 @@ import {
   daysInMonth,
   formatDateParts,
   groupOccurrencesByDate,
+  diffDays,
   occurrencesInRange,
   parseDate,
   todayInTimezone,
@@ -46,8 +47,9 @@ import {
   type UserProfile,
 } from "@cadence/shared";
 import { api, ApiError, type DuesResponse } from "./lib/api";
+import { signOutOfGoogle } from "./lib/googleSignIn";
 import { hapticLight, hapticSelection, hapticSuccess } from "./lib/haptics";
-import { configureMobileNotifications, syncDeviceNotifications } from "./lib/notifications";
+import { clearScheduledDeviceNotifications, configureMobileNotifications, syncDeviceNotifications } from "./lib/notifications";
 import { isTauriEnvironment } from "./lib/storage";
 import { ThemeProvider, useTheme } from "./lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "./theme";
@@ -88,9 +90,11 @@ const TAB_TITLES: Record<TabId, string> = {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <FlipdueApp />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <FlipdueApp />
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
 
@@ -424,7 +428,10 @@ function FlipdueApp() {
     return groupOccurrencesByDate(summaryOccurrences).filter((g) => g.date >= today && g.hasUnpaid);
   }, [summaryOccurrences, today]);
 
-  const upcomingCancels = useMemo(() => upcomingCancellations(shown, today), [shown, today]);
+  const upcomingCancels = useMemo(
+    () => upcomingCancellations(shown, today).filter((s) => diffDays(today, s.cancellationDate!) <= 30),
+    [shown, today],
+  );
 
   // Configure native mobile notifications once on mount
   useEffect(() => {
@@ -438,9 +445,9 @@ function FlipdueApp() {
       syncDeviceNotifications(subscriptions, user, today).catch(() => undefined);
     };
     run();
-    // Desktop & web check every 15 minutes while open so timed alerts fire without reopening
+    // Desktop & web check every minute while open so timed alerts fire without reopening
     if (Platform.OS === "web") {
-      const id = setInterval(run, 15 * 60 * 1000);
+      const id = setInterval(run, 60 * 1000);
       return () => clearInterval(id);
     }
     return undefined;
@@ -500,6 +507,11 @@ function FlipdueApp() {
     await api.deleteSubscription(id);
     setSubscriptions((prev) => prev.filter((s) => s.id !== id));
     hapticLight();
+  };
+
+  const handleMarkCancelled = async (id: string) => {
+    const res = await api.updateSubscription(id, { status: "canceled", cancellationDate: null });
+    setSubscriptions((prev) => prev.map((s) => (s.id === id ? res.subscription : s)));
   };
 
   const handleMarkPaid = async (id: string) => {
@@ -622,7 +634,9 @@ function FlipdueApp() {
   };
 
   const handleLogout = async () => {
+    await clearScheduledDeviceNotifications();
     await api.logout();
+    await signOutOfGoogle();
     setUser(null);
     setSubscriptions([]);
     setMembers([]);
@@ -760,12 +774,17 @@ function FlipdueApp() {
               styles.scrollContent,
               isWide && styles.scrollContentWide,
               isDesktop && { paddingTop: 6, paddingBottom: 48 },
-              isNativeMobile && { paddingBottom: 108 },
+              isNativeMobile && { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 96 },
             ]}
             showsVerticalScrollIndicator={false}
           >
             {/* Clean Minimal Top Bar (hidden on Desktop where the sidebar owns navigation) */}
-            {!isDesktop ? (
+            {isNativeMobile ? (
+              <Animated.Text style={[styles.nativeTitle, { opacity: titleOpacity }]} accessibilityRole="header">
+                {TAB_TITLES[activeTab]}
+              </Animated.Text>
+            ) : null}
+            {!isDesktop && !isNativeMobile ? (
               <View
                 style={[
                   styles.topBar,
@@ -883,6 +902,7 @@ function FlipdueApp() {
               <UpcomingList
                 groups={upcomingGroups}
                 cancellations={upcomingCancels}
+                onMarkCancelled={handleMarkCancelled}
                 today={today}
                 baseCurrency={baseCurrency}
                 sortMode={sortMode}
@@ -964,58 +984,46 @@ function FlipdueApp() {
         </View>
       </View>
 
-      {/* Native Mobile Full-Width Bottom Tab Bar (iOS / Android) */}
+      {/* Native bottom navigation bar (iOS / Android) */}
       {isNativeMobile ? (
-        <View style={styles.mobileTabBar}>
-          {TABS.slice(0, 2).map(({ id, Icon, label }) => {
-            const active = activeTab === id;
-            return (
-              <Pressable
-                key={id}
-                onPress={() => switchTab(id)}
-                style={styles.mobileTabItem}
-                accessibilityLabel={label}
-                accessibilityState={{ selected: active }}
-              >
-                <Icon
-                  size={21}
-                  color={active ? colors.text : colors.textMuted}
-                  strokeWidth={active ? 2.3 : 1.8}
-                />
-                <Text style={[styles.mobileTabLabel, active && { color: colors.text, fontWeight: "700" }]}>
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-          <Pressable
-            onPress={openNewModal}
-            style={({ pressed }) => [styles.mobileTabAdd, pressed && { transform: [{ scale: 0.93 }] }]}
-            accessibilityLabel="Add subscription"
-          >
-            <Plus size={22} color={colors.todayText} strokeWidth={2.5} />
-          </Pressable>
-          {TABS.slice(2).map(({ id, Icon, label }) => {
-            const active = activeTab === id;
-            return (
-              <Pressable
-                key={id}
-                onPress={() => switchTab(id)}
-                style={styles.mobileTabItem}
-                accessibilityLabel={label}
-                accessibilityState={{ selected: active }}
-              >
-                <Icon
-                  size={21}
-                  color={active ? colors.text : colors.textMuted}
-                  strokeWidth={active ? 2.3 : 1.8}
-                />
-                <Text style={[styles.mobileTabLabel, active && { color: colors.text, fontWeight: "700" }]}>
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
+        <View>
+          {activeTab === "calendar" || activeTab === "list" ? (
+            <Pressable
+              onPress={openNewModal}
+              android_ripple={{ color: "rgba(128,128,128,0.35)", foreground: true }}
+              style={[styles.nativeFab, shadows.dock]}
+              accessibilityRole="button"
+              accessibilityLabel="Add subscription"
+            >
+              <Plus size={26} color={colors.todayText} strokeWidth={2.4} />
+            </Pressable>
+          ) : null}
+          <View style={styles.mobileTabBar}>
+            {TABS.map(({ id, Icon, label }) => {
+              const active = activeTab === id;
+              return (
+                <Pressable
+                  key={id}
+                  onPress={() => switchTab(id)}
+                  android_ripple={{ color: "rgba(128,128,128,0.25)", borderless: true, radius: 40 }}
+                  style={styles.mobileTabItem}
+                  accessibilityRole="tab"
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected: active }}
+                >
+                  <View style={[styles.mobileTabPill, active && { backgroundColor: colors.pillBg }]}>
+                    <Icon size={22} color={active ? colors.text : colors.textSecondary} strokeWidth={active ? 2.3 : 1.8} />
+                  </View>
+                  <Text
+                    style={[styles.mobileTabLabel, active && { color: colors.text, fontWeight: "700" }]}
+                    numberOfLines={1}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       ) : null}
 
@@ -1350,36 +1358,54 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
     color: COLORS.textMuted,
     marginTop: 1,
   },
+  nativeTitle: {
+    width: "100%",
+    maxWidth: 480,
+    fontSize: 28,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+    color: COLORS.text,
+    marginBottom: 20,
+  },
   mobileTabBar: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-around",
     backgroundColor: COLORS.surface,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: COLORS.border,
-    paddingTop: 8,
-    paddingBottom: Platform.OS === "ios" ? 26 : 12,
-    paddingHorizontal: 6,
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingHorizontal: 4,
   },
   mobileTabItem: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 3,
-    paddingVertical: 2,
+    gap: 4,
+  },
+  mobileTabPill: {
+    width: 58,
+    height: 30,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
   },
   mobileTabLabel: {
-    fontSize: 10.5,
+    fontSize: 11.5,
     fontWeight: "500",
-    color: COLORS.textMuted,
+    color: COLORS.textSecondary,
   },
-  mobileTabAdd: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+  nativeFab: {
+    position: "absolute",
+    right: 20,
+    top: -72,
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    overflow: "hidden",
     backgroundColor: COLORS.todayBg,
     alignItems: "center",
     justifyContent: "center",
-    marginHorizontal: 6,
+    zIndex: 60,
   },
 });

@@ -19,6 +19,9 @@ importers:
       '@react-native-async-storage/async-storage':
         specifier: 2.1.2
         version: 2.1.2(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0))
+      '@react-native-google-signin/google-signin':
+        specifier: ^17.0.0
+        version: 17.0.0(expo@53.0.27(@babel/core@7.29.21)(@expo/metro-runtime@5.0.5(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0)))(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0))(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0)
       expo:
         specifier: ~53.0.12
         version: 53.0.27(@babel/core@7.29.21)(@expo/metro-runtime@5.0.5(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0)))(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0)
@@ -49,6 +52,9 @@ importers:
       react-native:
         specifier: 0.79.3
         version: 0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0)
+      react-native-safe-area-context:
+        specifier: 5.4.0
+        version: 5.4.0(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0)
       react-native-svg:
         specifier: 15.11.2
         version: 15.11.2(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0)
@@ -74,6 +80,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@block65/webcrypto-web-push':
+        specifier: ^2.0.0
+        version: 2.0.0
       '@cadence/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -598,6 +607,10 @@ packages:
     resolution: {integrity: sha512-Ba/6lOf3owPUZdMZL2e28M8VRCJ9MTC8Kni0sIdTAneihvp+frPRIuVDBMktmpx2Wpk74ZH7OYQ+SZq+KN58Kg==}
     engines: {node: '>=6.9.0'}
 
+  '@block65/webcrypto-web-push@2.0.0':
+    resolution: {integrity: sha512-BMrw8hABq5krABWPy3zFJvBC73HeRkyT/GTZ2AD7wqzo9hd9vO56MstBqjGMIxIw3e4lbRUbYxgihCcfhoTI2g==}
+    engines: {node: '>=22.0.0'}
+
   '@cloudflare/workers-types@4.20260702.1':
     resolution: {integrity: sha512-mOhf5TUEB1m2vPrxtqoIGfz0fUC9xyxRDx5gWHy5s+OCo6dcV+g7wI1R7gYCMFohhqF/2y2xeKVwMwCJjfn/WA==}
 
@@ -758,6 +771,16 @@ packages:
     resolution: {integrity: sha512-dvlNq4AlGWC+ehtH12p65+17V0Dx7IecOWl6WanF2ja38O1Dcjjvn7jVzkUHJ5oWkQBlyASurTPlTHgKXyYiow==}
     peerDependencies:
       react-native: ^0.0.0-0 || >=0.65 <1.0
+
+  '@react-native-google-signin/google-signin@17.0.0':
+    resolution: {integrity: sha512-FAnq5tkoq01np7jCzGjBYK1QPS61hJxjLJHJyJjQN3gaTwAZiGll18Xn3nygITMsZ/WoJ0jmskuHSG/oknUskQ==}
+    peerDependencies:
+      expo: '>=52.0.40'
+      react: '*'
+      react-native: '*'
+    peerDependenciesMeta:
+      expo:
+        optional: true
 
   '@react-native/assets-registry@0.79.3':
     resolution: {integrity: sha512-Vy8DQXCJ21YSAiHxrNBz35VqVlZPpRYm50xRTWRf660JwHuJkFQG8cUkrLzm7AUriqUXxwpkQHcY+b0ibw9ejQ==}
@@ -2446,6 +2469,12 @@ packages:
       react: '*'
       react-native: '*'
 
+  react-native-safe-area-context@5.4.0:
+    resolution: {integrity: sha512-JaEThVyJcLhA+vU0NU8bZ0a1ih6GiF4faZ+ArZLqpYbL6j7R3caRqj+mE3lEtKCuHgwjLg3bCxLL1GPUJZVqUA==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+
   react-native-svg@15.11.2:
     resolution: {integrity: sha512-+YfF72IbWQUKzCIydlijV1fLuBsQNGMT6Da2kFlo1sh+LE3BIm/2Q7AR1zAAR6L0BFLi1WaQPLfFUC9bNZpOmw==}
     peerDependencies:
@@ -2784,6 +2813,10 @@ packages:
   ua-parser-js@1.0.42:
     resolution: {integrity: sha512-aJEnHmvqbgJ9BB5LNNApWxdALWqKVLqCJI5hYeDTO63gGhcHbS9dPcn77WoaFE6vkXTX/5P21yuM/G39p3r4Pg==}
     hasBin: true
+
+  uint8array-extras@1.6.0:
+    resolution: {integrity: sha512-8iAasVS4wUx0gPLjH8Xtz2PeDzTSiy8QiLGu2DT3X5GU+egFEQhpnbtkehbAwjvDcxIERmCYcysiODFmE3Ud0Q==}
+    engines: {node: '>=18'}
 
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
@@ -3577,6 +3610,10 @@ snapshots:
       '@babel/helper-string-parser': 7.29.20
       '@babel/helper-validator-identifier': 7.29.20
 
+  '@block65/webcrypto-web-push@2.0.0':
+    dependencies:
+      uint8array-extras: 1.6.0
+
   '@cloudflare/workers-types@4.20260702.1': {}
 
   '@expo/cli@0.24.24':
@@ -3945,6 +3982,13 @@ snapshots:
     dependencies:
       merge-options: 3.0.4
       react-native: 0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0)
+
+  '@react-native-google-signin/google-signin@17.0.0(expo@53.0.27(@babel/core@7.29.21)(@expo/metro-runtime@5.0.5(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0)))(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0))(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0)':
+    dependencies:
+      react: 19.0.0
+      react-native: 0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0)
+    optionalDependencies:
+      expo: 53.0.27(@babel/core@7.29.21)(@expo/metro-runtime@5.0.5(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0)))(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0)
 
   '@react-native/assets-registry@0.79.3': {}
 
@@ -5834,6 +5878,11 @@ snapshots:
       react: 19.0.0
       react-native: 0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0)
 
+  react-native-safe-area-context@5.4.0(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0):
+    dependencies:
+      react: 19.0.0
+      react-native: 0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0)
+
   react-native-svg@15.11.2(react-native@0.79.3(@babel/core@7.29.21)(@types/react@19.0.14)(react@19.0.0))(react@19.0.0):
     dependencies:
       css-select: 5.2.2
@@ -6199,6 +6248,8 @@ snapshots:
   typescript@5.9.3: {}
 
   ua-parser-js@1.0.42: {}
+
+  uint8array-extras@1.6.0: {}
 
   undici-types@8.9.0: {}
 

@@ -15,10 +15,12 @@ import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
 import { IconStack } from "./IconStack";
+import { ConfirmText } from "./ui";
 
 interface UpcomingListProps {
   groups: GroupedDayRenewals[];
   cancellations?: Subscription[];
+  onMarkCancelled?: (id: string) => void;
   today: string;
   baseCurrency: string;
   sortMode: UpcomingSortMode;
@@ -39,6 +41,7 @@ const SORT_ORDER: UpcomingSortMode[] = ["date", "price", "name"];
 export function UpcomingList({
   groups,
   cancellations = [],
+  onMarkCancelled,
   today,
   baseCurrency,
   sortMode,
@@ -62,10 +65,7 @@ export function UpcomingList({
       {cancellations.length > 0 ? (
         <View style={styles.cancelSection}>
           <View style={styles.header}>
-            <Text style={styles.title}>Upcoming cancellations</Text>
-            <View style={styles.cancelBadge}>
-              <Text style={styles.cancelBadgeText}>{cancellations.length}</Text>
-            </View>
+            <Text style={styles.title}>Cancel soon</Text>
           </View>
           <View>
             {cancellations.map((sub) => {
@@ -74,37 +74,36 @@ export function UpcomingList({
                 daysLeft <= 0
                   ? "Cancel today"
                   : daysLeft === 1
-                    ? "Cancel tomorrow"
-                    : `Cancel in ${daysLeft} days`;
+                    ? "Cancel by tomorrow"
+                    : `Cancel within ${daysLeft} days`;
               return (
-                <Pressable
-                  key={`cancel-${sub.id}`}
-                  onPress={() => onEditSubscription(sub)}
-                  style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-                >
-                  <View style={styles.rowLeft}>
-                    <View style={styles.iconSlot}>
-                      <BrandIcon
-                        iconKey={sub.iconKey}
-                        name={sub.name}
-                        bg={sub.iconBg}
-                        iconUrl={sub.iconUrl}
-                        size={38}
-                      />
+                <View key={`cancel-${sub.id}`} style={styles.cancelRow}>
+                  <Pressable
+                    onPress={() => onEditSubscription(sub)}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.row, styles.cancelMain, pressed && styles.rowPressed]}
+                  >
+                    <View style={styles.rowLeft}>
+                      <View style={styles.iconSlot}>
+                        <BrandIcon iconKey={sub.iconKey} name={sub.name} bg={sub.iconBg} iconUrl={sub.iconUrl} size={38} />
+                      </View>
+                      <View style={styles.textWrap}>
+                        <Text style={styles.rowTitle} numberOfLines={1}>
+                          {sub.name}
+                        </Text>
+                        <Text
+                          style={[styles.rowSubtitle, daysLeft <= 1 ? styles.cancelUrgent : styles.cancelSoon]}
+                          numberOfLines={1}
+                        >
+                          {label}
+                        </Text>
+                      </View>
                     </View>
-                    <View style={styles.textWrap}>
-                      <Text style={styles.rowTitle} numberOfLines={1}>
-                        {sub.name}
-                      </Text>
-                      <Text style={[styles.rowSubtitle, daysLeft <= 1 ? styles.cancelUrgent : styles.cancelSoon]}>
-                        {label} · {sub.cancellationDate ? formatRelativeDay(sub.cancellationDate, today) : ""}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text style={[styles.rowPrice, TABULAR_NUMS]}>
-                    {formatMoney(sub.price, sub.currency)}
-                  </Text>
-                </Pressable>
+                  </Pressable>
+                  {onMarkCancelled ? (
+                    <ConfirmText label="I cancelled it" confirmLabel="Tap to confirm" neutral onConfirm={() => onMarkCancelled(sub.id)} />
+                  ) : null}
+                </View>
               );
             })}
           </View>
@@ -194,24 +193,12 @@ const createStyles = (COLORS: ThemeColors) =>
   cancelSection: {
     marginBottom: 28,
   },
-  cancelBadge: {
-    minWidth: 24,
-    height: 24,
-    paddingHorizontal: 8,
-    borderRadius: 999,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(245, 158, 11, 0.16)",
-  },
-  cancelBadgeText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#F59E0B",
-  },
   cancelUrgent: {
     color: COLORS.dangerRed,
     fontWeight: "600",
   },
+  cancelRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  cancelMain: { flex: 1, minWidth: 0 },
   cancelSoon: {
     color: "#F59E0B",
     fontWeight: "500",

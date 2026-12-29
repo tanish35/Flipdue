@@ -4,12 +4,15 @@ import {
   addDays,
   currentTimeInTimezone,
   diffDays,
+  formatLongDay,
   formatMoney,
   parseDate,
   type Subscription,
   type UserProfile,
 } from "@cadence/shared";
+import { api } from "./api";
 import { isTauriEnvironment } from "./storage";
+import { subscribeThisBrowser, thisBrowserChannel, unsubscribeThisBrowser, webPushSupported } from "./webPush";
 
 const ENABLED_KEY = "flipdue_device_notifications_enabled";
 const FIRED_LOG_KEY = "flipdue_device_notifications_fired_v1";
@@ -95,14 +98,14 @@ export function getNotificationCapabilities(): NotificationCapabilities {
       schedulesOffline: false,
     };
   }
-  const hasWebNotif = typeof window !== "undefined" && typeof (window as any).Notification !== "undefined";
+  const supported = webPushSupported();
   return {
-    supported: hasWebNotif,
+    supported,
     platform: "web",
     label: "This browser",
-    description: hasWebNotif
-      ? "Browser alerts while Flipdue is open in a tab"
-      : "Notifications are not supported in this browser",
+    description: supported
+      ? "Reminders arrive even when Flipdue is closed"
+      : "This browser can't receive notifications. On iPhone, add Flipdue to your Home Screen first.",
     schedulesOffline: false,
   };
 }
@@ -279,7 +282,7 @@ export function buildPlannedAlerts(
         eventDate: sub.nextRenewalDate,
         daysBefore,
         title: daysBefore === 0 ? `${sub.name} renews today` : `${sub.name} renews ${whenText(daysBefore)}`,
-        body: `${price} on ${sub.nextRenewalDate}${sub.paymentMethod ? ` · ${sub.paymentMethod}` : ""}`,
+        body: `${price} on ${formatLongDay(sub.nextRenewalDate)}${sub.paymentMethod ? ` · ${sub.paymentMethod}` : ""}`,
         subscriptionId: sub.id,
       });
     }
@@ -301,7 +304,7 @@ export function buildPlannedAlerts(
             daysBefore === 0
               ? `Cancel ${sub.name} today`
               : `Cancel ${sub.name} ${whenText(daysBefore)}`,
-          body: `Cancel by ${sub.cancellationDate} to avoid ${price} renewal on ${sub.nextRenewalDate}.`,
+          body: `Cancel by ${formatLongDay(sub.cancellationDate)} to avoid the ${price} renewal on ${formatLongDay(sub.nextRenewalDate)}.`,
           subscriptionId: sub.id,
         });
       }
@@ -344,21 +347,17 @@ async function showImmediateNotification(title: string, body: string): Promise<v
     return;
   }
 
-  if (caps.platform === "web" && typeof window !== "undefined") {
-    const WebNotification = (window as any).Notification;
-    if (!WebNotification || WebNotification.permission !== "granted") {
-      throw new Error("Browser notification permission is not granted.");
-    }
-    new WebNotification(title, { body, icon: "/apple-touch-icon.png" });
-    return;
-  }
-
   throw new Error("Notifications are not supported on this device.");
 }
 
 export async function getDeviceNotificationState(): Promise<DeviceNotificationState> {
   const [enabled, permission] = await Promise.all([isDeviceNotificationsEnabled(), getPermissionState()]);
   let scheduledCount = 0;
+
+  if (getNotificationCapabilities().platform === "web") {
+    const channel = permission === "granted" ? await thisBrowserChannel() : null;
+    return { enabled: Boolean(channel?.enabled), permission, scheduledCount, lastError: null };
+  }
 
   if (enabled && permission === "granted" && (Platform.OS === "android" || Platform.OS === "ios")) {
     const Notifications = getExpoNotifications();
@@ -384,13 +383,20 @@ export async function sendTestDeviceNotification(): Promise<void> {
         : "Allow notifications to send a test alert.",
     );
   }
+  if (getNotificationCapabilities().platform === "web") {
+    const channel = await thisBrowserChannel();
+    if (!channel) throw new Error("Turn notifications on first.");
+    await api.testChannel(channel.id);
+    return;
+  }
   await showImmediateNotification(
     "Flipdue test alert",
-    "Native renewal and cancellation reminders are active on this device.",
+    "If you can see this, alerts work on this device.",
   );
 }
 
 export async function disableDeviceNotifications(): Promise<void> {
+  if (getNotificationCapabilities().platform === "web") return unsubscribeThisBrowser();
   await setDeviceNotificationsEnabled(false);
   const Notifications = getExpoNotifications();
   if (Notifications) {
@@ -398,13 +404,34 @@ export async function disableDeviceNotifications(): Promise<void> {
   }
 }
 
-export async function syncDeviceNotifications(
+/** Stops this device showing the account's reminders, for sign-out. */
+export async function clearScheduledDeviceNotifications(): Promise<void> {
+  if (getNotificationCapabilities().platform === "web" && webPushSupported()) {
+    await unsubscribeThisBrowser().catch(() => undefined);
+  }
+  await getExpoNotifications()
+    ?.cancelAllScheduledNotificationsAsync()
+    .catch(() => undefined);
+}
+
+let syncing: Promise<unknown> = Promise.resolve();
+
+/** Runs one sync at a time, so overlapping calls cannot show an alert twice. */
+export function syncDeviceNotifications(
+  ...args: Parameters<typeof runSync>
+): ReturnType<typeof runSync> {
+  const next = syncing.then(() => runSync(...args));
+  syncing = next.catch(() => undefined);
+  return next;
+}
+
+async function runSync(
   subscriptions: Subscription[],
   user: Pick<UserProfile, "reminderHour" | "reminderMinute" | "timezone">,
   today: string,
 ): Promise<{ scheduled: number; delivered: number }> {
   const caps = getNotificationCapabilities();
-  if (!caps.supported) return { scheduled: 0, delivered: 0 };
+  if (!caps.supported || caps.platform === "web") return { scheduled: 0, delivered: 0 };
 
   const enabled = await isDeviceNotificationsEnabled();
   if (!enabled) return { scheduled: 0, delivered: 0 };
@@ -489,6 +516,11 @@ export async function enableDeviceNotifications(
           ? "Blocked by the system. Turn on notifications for Flipdue in system settings."
           : "Notification permission was not granted.",
     };
+  }
+
+  if (getNotificationCapabilities().platform === "web") {
+    await subscribeThisBrowser();
+    return { enabled: true, permission: "granted", scheduledCount: 0, lastError: null };
   }
 
   await setDeviceNotificationsEnabled(true);

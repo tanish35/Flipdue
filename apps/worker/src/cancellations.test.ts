@@ -114,6 +114,6 @@ describe("cancellation reminders", () => {
     const ics = await res.text();
     assert.match(ics, /SUMMARY:Cancel Cloud Box/);
     assert.match(ics, /DTSTART;VALUE=DATE:20270120/);
-    assert.match(ics, /TRIGGER:-P3D/);
+    assert.match(ics, /TRIGGER:-PT63H/); // 9 AM, three days before
   });
 });

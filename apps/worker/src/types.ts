@@ -7,6 +7,8 @@ export interface Env {
   NATIVE_REDIRECT_SCHEMES?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
   ENCRYPTION_KEY?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;

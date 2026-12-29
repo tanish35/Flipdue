@@ -306,10 +306,13 @@ export function ConfirmText({
   label,
   confirmLabel,
   onConfirm,
+  neutral,
 }: {
   label: string;
   confirmLabel: string;
   onConfirm: () => void;
+  /** For confirmations that do not destroy anything. */
+  neutral?: boolean;
 }) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -329,7 +332,7 @@ export function ConfirmText({
       }}
       style={({ pressed }) => pressed && styles.dim}
     >
-      <Text style={[styles.textAction, { color: colors.dangerRed }]}>{armed ? confirmLabel : label}</Text>
+      <Text style={[styles.textAction, !neutral && { color: colors.dangerRed }]}>{armed ? confirmLabel : label}</Text>
     </Pressable>
   );
 }

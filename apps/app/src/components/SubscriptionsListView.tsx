@@ -112,7 +112,7 @@ export function SubscriptionsListView({ subscriptions, today, onEdit, onAddNew }
                         ? sub.category
                         : `${formatRelativeDay(sub.nextRenewalDate, today)}${sub.status === "trial" ? ", trial ends" : ""}${
                             sub.cancellationDate && sub.cancellationDate >= today
-                              ? ` · Cancel ${formatRelativeDay(sub.cancellationDate, today)}`
+                              ? ` · cancel by ${formatRelativeDay(sub.cancellationDate, today)}`
                               : ""
                           }`}
                     </Text>

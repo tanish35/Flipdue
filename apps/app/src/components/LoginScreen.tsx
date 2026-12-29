@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import * as ExpoLinking from "expo-linking";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import {
   BarChart3,
@@ -40,6 +41,7 @@ import {
   type Subscription,
 } from "@cadence/shared";
 import { api, getApiBaseUrl } from "../lib/api";
+import { signInWithAccountSheet } from "../lib/googleSignIn";
 import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
 import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
@@ -258,6 +260,25 @@ export function LoginScreen({
       return;
     }
 
+    if (Platform.OS === "android") {
+      setDesktopAuthErr(null);
+      setDesktopSigningIn(true);
+      try {
+        if (await signInWithAccountSheet()) onNativeLoginSuccess();
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        // Google's code 10 means this build's signing key is not registered.
+        setDesktopAuthErr(
+          message.includes("DEVELOPER_ERROR")
+            ? "Google sign-in isn't set up for this build of the app yet."
+            : message,
+        );
+      } finally {
+        setDesktopSigningIn(false);
+      }
+      return;
+    }
+
     const redirectUri = ExpoLinking.createURL("auth");
     const authUrl = `${base}/api/auth/google?mode=native&redirect_uri=${encodeURIComponent(redirectUri)}`;
     const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectUri);
@@ -373,7 +394,7 @@ export function LoginScreen({
   // Native iOS / Android onboarding screen (thumb-friendly, zero web marketing bloat)
   if (isNativeMobile) {
     return (
-      <View style={styles.mobileAuthRoot}>
+      <SafeAreaView style={styles.mobileAuthRoot}>
         <View style={styles.mobileAuthTop}>
           <View style={styles.navLeft}>
             <FlipdueLogo size={28} />
@@ -418,8 +439,14 @@ export function LoginScreen({
               <Text style={styles.noticeText}>{ERROR_TEXT[authError] ?? "Sign-in failed. Please try again."}</Text>
             </View>
           ) : null}
+          {desktopAuthErr ? (
+            <View style={[styles.noticeBox, { marginBottom: 12, marginTop: 0 }]}>
+              <Text style={styles.noticeText}>{desktopAuthErr}</Text>
+            </View>
+          ) : null}
           <Pressable
             onPress={handleGoogleSignIn}
+            disabled={desktopSigningIn}
             style={({ pressed }) => [styles.googleBtn, { width: "100%", height: 54 }, pressed && { opacity: 0.88 }]}
             accessibilityLabel="Continue with Google"
           >
@@ -429,10 +456,12 @@ export function LoginScreen({
               <Path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1z" />
               <Path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9z" />
             </Svg>
-            <Text style={[styles.googleBtnText, { fontSize: 16 }]}>Continue with Google</Text>
+            <Text style={[styles.googleBtnText, { fontSize: 16 }]}>
+              {desktopSigningIn ? "Signing in…" : "Continue with Google"}
+            </Text>
           </Pressable>
         </View>
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -1267,8 +1296,8 @@ const createStyles = (COLORS: ThemeColors, SHADOWS: ReturnType<typeof import("..
     flex: 1,
     backgroundColor: COLORS.bg,
     paddingHorizontal: 22,
-    paddingTop: Platform.OS === "ios" ? 56 : 36,
-    paddingBottom: Platform.OS === "ios" ? 36 : 24,
+    paddingTop: 12,
+    paddingBottom: 20,
     justifyContent: "space-between",
   },
   mobileAuthTop: {

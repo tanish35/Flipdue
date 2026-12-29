@@ -17,13 +17,14 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#09090B"
-      }
+      },
+      "edgeToEdgeEnabled": true
     },
     "web": {
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/icon.png",
-      "name": "Flipdue — Every renewal, before it hits.",
+      "name": "Flipdue \u2014 Every renewal, before it hits.",
       "shortName": "Flipdue",
       "backgroundColor": "#09090B",
       "themeColor": "#09090B"

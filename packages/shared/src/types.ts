@@ -9,7 +9,7 @@ export type BillingCycle =
   | "yearly"
   | "custom";
 
-export type NotificationChannelType = "telegram" | "discord" | "webhook" | "email";
+export type NotificationChannelType = "telegram" | "discord" | "webhook" | "email" | "push";
 
 export type UpcomingSortMode = "date" | "price" | "name";
 

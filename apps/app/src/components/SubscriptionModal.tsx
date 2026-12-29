@@ -41,6 +41,8 @@ import {
 import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { BrandIcon } from "./BrandIcon";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CancelReminder } from "./CancelReminder";
 import { DatePicker } from "./DatePicker";
 import { SharingPanel } from "./SharingPanel";
 import { Choices, ConfirmText, Field, NO_OUTLINE, PrimaryButton, Row, Stepper, Toggle } from "./ui";
@@ -132,6 +134,7 @@ export function SubscriptionModal({
   const [appliedPlanNote, setAppliedPlanNote] = useState<string | null>(null);
   const { width } = useWindowDimensions();
   const docked = width < 600;
+  const insets = useSafeAreaInsets();
   // Shared subscriptions show who owes what: beside the window if it fits, else as a tab.
   const shared = Boolean(editing?.shares.some((s) => s.memberId !== null));
   const beside = shared && width >= 820;
@@ -426,8 +429,22 @@ export function SubscriptionModal({
       : CYCLES.find((c) => c.value === billingCycle)!.label;
 
   return (
-    <Modal visible={visible} transparent animationType={docked ? "slide" : "fade"} onRequestClose={onClose}>
-      <View style={[styles.backdrop, docked && styles.backdropDocked, beside && styles.backdropBeside]}>
+    <Modal
+      visible={visible}
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType={docked ? "slide" : "fade"}
+      onRequestClose={onClose}
+    >
+      <View
+        style={[
+          styles.backdrop,
+          docked && styles.backdropDocked,
+          docked && { paddingTop: insets.top + 24, paddingBottom: insets.bottom },
+          beside && styles.backdropBeside,
+        ]}
+      >
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
         <View style={[styles.sheet, docked && styles.sheetDocked]}>
           {shared && !beside ? (
@@ -723,55 +740,21 @@ export function SubscriptionModal({
             />
             <Row
               label="Cancel reminder"
-              value={
-                cancellationDate && isValidDateString(cancellationDate)
-                  ? formatRelativeDay(cancellationDate, today)
-                  : "Off"
-              }
+              value={cancellationDate ? formatRelativeDay(cancellationDate, today) : "Off"}
               open={open === "cancel"}
               onPress={() => toggle("cancel")}
             >
-              <DatePicker
-                value={
-                  cancellationDate && isValidDateString(cancellationDate)
-                    ? cancellationDate
-                    : isValidDateString(nextRenewalDate)
-                      ? nextRenewalDate
-                      : today
-                }
+              <CancelReminder
+                date={cancellationDate}
+                daysBefore={cancelRemind}
+                renewalDate={isValidDateString(nextRenewalDate) ? nextRenewalDate : today}
                 today={today}
-                onChange={(date) => setCancellationDate(date)}
+                trial={status === "trial"}
+                onChange={(date, days) => {
+                  setCancellationDate(date);
+                  setCancellationDaysBefore(String(days));
+                }}
               />
-              {cancellationDate ? (
-                <View style={styles.cancelMeta}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.renewText}>Alert before cancel date</Text>
-                    <Text style={styles.cancelHint}>
-                      {cancelRemind === 0
-                        ? "On the cancel date"
-                        : `${cancelRemind} day${cancelRemind === 1 ? "" : "s"} before`}
-                    </Text>
-                  </View>
-                  <Stepper
-                    label="Cancel reminder days before"
-                    onStep={(direction) =>
-                      setCancellationDaysBefore(String(Math.max(0, Math.min(30, cancelRemind + direction))))
-                    }
-                  />
-                </View>
-              ) : null}
-              {cancellationDate ? (
-                <Pressable
-                  onPress={() => {
-                    setCancellationDate(null);
-                    setCancellationDaysBefore("0");
-                    setOpen(null);
-                  }}
-                  style={({ pressed }) => [styles.clearCancelBtn, pressed && { opacity: 0.6 }]}
-                >
-                  <Text style={styles.clearCancelText}>Remove cancel reminder</Text>
-                </Pressable>
-              ) : null}
             </Row>
             <Row label="Category" value={category} open={open === "category"} onPress={() => toggle("category")}>
               <Choices
@@ -1021,18 +1004,6 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
     skipTierText: { fontSize: 12, fontWeight: "500", color: COLORS.textSecondary },
     renew: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
     renewText: { fontSize: 15, color: COLORS.text },
-    cancelMeta: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      marginTop: 12,
-      paddingTop: 12,
-      borderTopWidth: 1,
-      borderTopColor: COLORS.divider,
-    },
-    cancelHint: { fontSize: 12.5, color: COLORS.textSecondary, marginTop: 2 },
-    clearCancelBtn: { alignItems: "center", paddingTop: 10 },
-    clearCancelText: { fontSize: 13, fontWeight: "500", color: COLORS.dangerRed },
     remove: { paddingVertical: 14, alignItems: "center" },
     close: {
       position: "absolute",
@@ -1048,7 +1019,7 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
     footer: {
       paddingHorizontal: 24,
       paddingTop: 12,
-      paddingBottom: Platform.OS === "ios" ? 34 : 20,
+      paddingBottom: 20,
       borderTopWidth: 1,
       borderTopColor: COLORS.divider,
       backgroundColor: COLORS.surface,
