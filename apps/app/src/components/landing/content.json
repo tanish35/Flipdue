@@ -1,0 +1,57 @@
+{
+  "stories": [
+    {
+      "tag": "Android",
+      "title": "Screenshot it. It's tracked.",
+      "body": "Share a screenshot of your AutoPay list or a payment to Flipdue. It picks out the services and prices and adds them for you."
+    },
+    {
+      "tag": "Every app",
+      "title": "Free trials can't sneak up.",
+      "body": "Mark something as a trial and Flipdue reminds you to cancel before the first charge lands."
+    },
+    {
+      "tag": "Android",
+      "title": "Paying for an app you never open?",
+      "body": "With your permission, Flipdue notices subscriptions you haven't opened in a month and asks if you still want them."
+    },
+    {
+      "tag": "Every app",
+      "title": "Split it and get paid back.",
+      "body": "Share a subscription with friends. They get an email with their share and your UPI QR, and you see who has paid."
+    },
+    {
+      "tag": "Every app",
+      "title": "See the expensive month coming.",
+      "body": "A 12-month view of what will leave your account, with yearly renewals shown where they actually hit."
+    }
+  ],
+  "extras": [
+    "Google Calendar sync",
+    ".ics feed",
+    "Email, Telegram, Discord & webhooks",
+    "Your time, your timezone",
+    "Multiple currencies",
+    "50+ brand logos",
+    "JSON & CSV export",
+    "Open source"
+  ],
+  "faqs": [
+    {
+      "q": "Is Flipdue really free to use and host?",
+      "a": "Yes. It runs on Cloudflare's free tier (Workers, D1, Queues and a Cron Trigger)."
+    },
+    {
+      "q": "Why does my Mac warn me on first launch?",
+      "a": "Apple notarization costs $99/year, so free releases are ad-hoc signed. On first launch on macOS, right-click Flipdue → Open (or run xattr -cr /Applications/Flipdue.app)."
+    },
+    {
+      "q": "How do I sync renewals to Google Calendar?",
+      "a": "Open Settings → Calendar and press Connect for automatic sync. You can also copy your private .ics link into Google Calendar, Apple Calendar, or Outlook."
+    },
+    {
+      "q": "Which platforms are supported?",
+      "a": "Web, Android, Mac (Apple silicon) and Windows today, with iPhone coming soon. They all sync to the same account."
+    }
+  ]
+}

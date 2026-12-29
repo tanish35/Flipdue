@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   Linking,
   Platform,
@@ -13,24 +13,7 @@ import * as WebBrowser from "expo-web-browser";
 import * as ExpoLinking from "expo-linking";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import {
-  BarChart3,
-  Bell,
-  CalendarCheck2,
-  CalendarDays,
-  Check,
-  ChevronDown,
-  Coins,
-  Copy,
-  Download,
-  FileDown,
-  Laptop,
-  Layers,
-  Moon,
-  ShieldCheck,
-  Smartphone,
-  Sun,
-} from "lucide-react-native";
+import { Check, ChevronDown, Copy, Download, Moon, Sun } from "lucide-react-native";
 import {
   PRESET_BY_KEY,
   daysInMonth,
@@ -46,6 +29,10 @@ import { isTauriEnvironment, usesBearerAuth } from "../lib/storage";
 import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
 import { FlipdueLogo } from "./FlipdueLogo";
+import content from "./landing/content.json";
+import { DOWNLOADS, visitorPlatform } from "./landing/downloads";
+import { Platforms } from "./landing/Platforms";
+import { Stories } from "./landing/Stories";
 import { SpiralCalendar } from "./SpiralCalendar";
 
 interface LoginScreenProps {
@@ -54,9 +41,10 @@ interface LoginScreenProps {
   callbackUrl: string | null;
   today: string;
   onNativeLoginSuccess: () => void;
+  /** Set when someone who is already signed in is viewing the homepage. */
+  onOpenApp?: () => void;
 }
 
-const RELEASES_URL = "https://github.com/tanish35/Flipdue/releases/latest";
 const REPO_URL = "https://github.com/tanish35/Flipdue";
 const BREW_CMD = "brew install --cask tanish35/tap/flipdue";
 
@@ -69,83 +57,7 @@ const ERROR_TEXT: Record<string, string> = {
   user: "Could not load your account profile.",
 };
 
-const FEATURES = [
-  {
-    Icon: CalendarDays,
-    bg: "#F4F4F5",
-    color: "#18181B",
-    title: "Tactile flipbook calendar",
-    desc: "Spiral-bound pages that turn physically, stacked icon clusters for busy days, and a notched popover for instant totals.",
-  },
-  {
-    Icon: CalendarCheck2,
-    bg: "#EFF6FF",
-    color: "#2563EB",
-    title: "Google Calendar sync",
-    desc: "Creates a dedicated Flipdue Renewals calendar with recurring all-day events and reminders. It never touches your primary calendar.",
-  },
-  {
-    Icon: Bell,
-    bg: "#FFFBEB",
-    color: "#D97706",
-    title: "Timezone-aware alerts",
-    desc: "Reminders at any time you pick, in your timezone, via Telegram, Discord, Email, or custom Webhooks.",
-  },
-  {
-    Icon: BarChart3,
-    bg: "#EEF2FF",
-    color: "#4F46E5",
-    title: "12-month cashflow insights",
-    desc: "Category donut breakdown, circular budget pacing ring, paused savings, and annual spike projections at a glance.",
-  },
-  {
-    Icon: Coins,
-    bg: "#ECFDF5",
-    color: "#059669",
-    title: "Multi-currency live FX",
-    desc: "Track USD, INR, EUR, GBP, JPY, and more in one base currency with automatic daily exchange-rate caching in D1.",
-  },
-  {
-    Icon: Layers,
-    bg: "#FFF7ED",
-    color: "#EA580C",
-    title: "50+ crisp brand logos",
-    desc: "Searchable preset picker for Spotify, Netflix, Claude, Cursor, AWS, Cloudflare, Linear, and dozens more.",
-  },
-  {
-    Icon: FileDown,
-    bg: "#F5F3FF",
-    color: "#7C3AED",
-    title: ".ics feeds & portable backups",
-    desc: "Subscribe in Apple Calendar or Outlook via tokenized .ics links, and export or restore everything as JSON or CSV.",
-  },
-  {
-    Icon: ShieldCheck,
-    bg: "#F0FDF4",
-    color: "#16A34A",
-    title: "Private per-account storage",
-    desc: "Google OAuth 2.0 with PKCE, strict per-user D1 isolation, and AES-GCM encrypted tokens for Calendar and reminder secrets.",
-  },
-];
-
-const FAQS = [
-  {
-    q: "Is Flipdue really free to use and host?",
-    a: "Yes. It runs 100% on Cloudflare's free tier (Workers + Static Assets + D1 + a Cron Trigger) with zero R2, zero Queues, and no credit card required.",
-  },
-  {
-    q: "Does the Mac app require a paid Apple signature?",
-    a: "Apple notarization costs $99/year, so free releases are ad-hoc signed. On first launch on macOS, right-click Flipdue → Open (or run xattr -cr /Applications/Flipdue.app).",
-  },
-  {
-    q: "How do I sync renewals to Google Calendar?",
-    a: "Open Settings → Calendar and press Connect for automatic sync. You can also copy your private .ics link into Google Calendar, Apple Calendar, or Outlook.",
-  },
-  {
-    q: "Which platforms are supported?",
-    a: "Web (live now), macOS (.dmg / Homebrew), Windows (.exe via Tauri), Android (.apk), and iOS (Expo / Xcode source). Every platform syncs to the same account.",
-  },
-];
+const FAQS = content.faqs;
 
 /** Sample subscriptions so the hero calendar turns with real tactile data. */
 function sampleSubscriptions(today: string): Subscription[] {
@@ -197,6 +109,7 @@ export function LoginScreen({
   callbackUrl,
   today,
   onNativeLoginSuccess,
+  onOpenApp,
 }: LoginScreenProps) {
   const { width } = useWindowDimensions();
   const isDesktop = isTauriEnvironment();
@@ -291,6 +204,18 @@ export function LoginScreen({
       }
     }
   };
+
+  const scrollRef = useRef<ScrollView>(null);
+  const downloadsY = useRef(0);
+  const scrollToDownloads = () => scrollRef.current?.scrollTo({ y: downloadsY.current - 16, animated: true });
+
+  const visitor = visitorPlatform();
+  const myDownload =
+    visitor === "android" || visitor === "mac" || visitor === "windows"
+      ? { url: DOWNLOADS[visitor], label: `Download for ${visitor === "mac" ? "Mac" : visitor === "windows" ? "Windows" : "Android"}` }
+      : null;
+
+  const enterApp = onOpenApp ?? handleGoogleSignIn;
 
   const copyBrew = async () => {
     try {
@@ -466,14 +391,14 @@ export function LoginScreen({
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+    <ScrollView ref={scrollRef} style={styles.screen} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
       {/* Top Navbar (Veylit-style clean editorial header) */}
       <View style={styles.navWrap}>
         <View style={styles.navLeft}>
           <FlipdueLogo size={28} />
           <Text style={styles.brandName}>Flipdue</Text>
           <View style={styles.versionPill}>
-            <Text style={styles.versionText}>v1.0</Text>
+            <Text style={styles.versionText}>v2.0</Text>
           </View>
         </View>
 
@@ -484,7 +409,7 @@ export function LoginScreen({
             </Pressable>
           ) : null}
           {isMid ? (
-            <Pressable onPress={() => Linking.openURL(RELEASES_URL)} style={styles.navLink}>
+            <Pressable onPress={scrollToDownloads} style={styles.navLink}>
               <Text style={styles.navLinkText}>Downloads</Text>
             </Pressable>
           ) : null}
@@ -501,10 +426,10 @@ export function LoginScreen({
             )}
           </Pressable>
           <Pressable
-            onPress={handleGoogleSignIn}
+            onPress={enterApp}
             style={({ pressed }) => [styles.navCta, pressed && { opacity: 0.85 }]}
           >
-            <Text style={styles.navCtaText}>Sign in</Text>
+            <Text style={styles.navCtaText}>{onOpenApp ? "Open app" : "Sign in"}</Text>
           </Pressable>
         </View>
       </View>
@@ -517,12 +442,12 @@ export function LoginScreen({
             <Text style={styles.eyebrowText}>Free forever · Hosted on Cloudflare</Text>
           </View>
 
-          <Text style={[styles.heroTitle, isWide && styles.heroTitleWide, !isWide && { textAlign: "center" }]}>
+          <Text role="heading" {...({ "aria-level": 1 } as object)} style={[styles.heroTitle, isWide && styles.heroTitleWide, !isWide && { textAlign: "center" }]}>
             Every renewal,{"\n"}before it hits.
           </Text>
 
           <Text style={[styles.heroCopy, !isWide && { textAlign: "center" }]}>
-            A calm desk-calendar subscription tracker with Google Calendar sync, smart alerts, and cashflow insights — built for Web, Mac, Windows, iOS, and Android.
+            A desk calendar for your subscriptions. See what's due, get warned before you're charged, and split the bill with friends. Free, on Web, Android, Mac and Windows.
           </Text>
 
           {authError ? (
@@ -540,29 +465,31 @@ export function LoginScreen({
 
           <View style={[styles.ctaRow, !isWide && { justifyContent: "center" }]}>
             <Pressable
-              onPress={handleGoogleSignIn}
+              onPress={enterApp}
               style={({ pressed }) => [styles.googleBtn, pressed && { opacity: 0.88 }]}
-              accessibilityLabel="Continue with Google"
+              accessibilityLabel={onOpenApp ? "Open Flipdue" : "Continue with Google"}
             >
+              {onOpenApp ? null : (
               <Svg width={17} height={17} viewBox="0 0 24 24">
                 <Path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z" />
                 <Path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z" />
                 <Path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1z" />
                 <Path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9z" />
               </Svg>
-              <Text style={styles.googleBtnText}>Continue with Google</Text>
+              )}
+              <Text style={styles.googleBtnText}>{onOpenApp ? "Open Flipdue" : "Continue with Google"}</Text>
             </Pressable>
 
             <Pressable
-              onPress={() => Linking.openURL(RELEASES_URL)}
+              onPress={myDownload ? () => Linking.openURL(myDownload.url) : scrollToDownloads}
               style={({ pressed }) => [styles.dlBtn, pressed && { opacity: 0.78 }]}
             >
               <Download size={16} color={colors.text} strokeWidth={2.1} />
-              <Text style={styles.dlBtnText}>Download apps</Text>
+              <Text style={styles.dlBtnText}>{myDownload?.label ?? "Get the apps"}</Text>
             </Pressable>
           </View>
 
-          {/* Veylit-style copyable Homebrew install pill */}
+          {visitor === "mac" ? (
           <Pressable
             onPress={copyBrew}
             style={({ pressed }) => [styles.brewBar, pressed && { opacity: 0.85 }, !isWide && { alignSelf: "center" }]}
@@ -582,14 +509,9 @@ export function LoginScreen({
               </Text>
             </View>
           </Pressable>
+          ) : null}
 
-          <View style={[styles.metaStrip, !isWide && { justifyContent: "center" }]}>
-            <Text style={styles.metaItem}>Apple silicon & Intel</Text>
-            <Text style={styles.metaDot}>·</Text>
-            <Text style={styles.metaItem}>Android APK</Text>
-            <Text style={styles.metaDot}>·</Text>
-            <Text style={styles.metaItem}>Try flipping the calendar →</Text>
-          </View>
+          <Text style={[styles.metaItem, { marginTop: 14 }]}>Try flipping the calendar {isWide ? "→" : "↓"}</Text>
         </View>
 
         {/* Live playable spiral-bound calendar — kept 100% intact as the moat */}
@@ -610,28 +532,12 @@ export function LoginScreen({
         </View>
       </View>
 
-      {/* Veylit-style 3-pillar Stats Band */}
-      <View style={styles.pillarsRow}>
-        <View style={styles.pillar}>
-          <Text style={[styles.pillarValue, TABULAR_NUMS]}>$0</Text>
-          <Text style={styles.pillarLabel}>Free forever on Cloudflare Workers + D1</Text>
-        </View>
-        <View style={styles.pillarDivider} />
-        <View style={styles.pillar}>
-          <Text style={[styles.pillarValue, TABULAR_NUMS]}>1 ms</Text>
-          <Text style={styles.pillarLabel}>Edge API startup · Zero bloat</Text>
-        </View>
-        <View style={styles.pillarDivider} />
-        <View style={styles.pillar}>
-          <Text style={[styles.pillarValue, TABULAR_NUMS]}>50+</Text>
-          <Text style={styles.pillarLabel}>Crisp vector logos across 5 platforms</Text>
-        </View>
-      </View>
+      <Stories wide={isWide} />
 
       {/* Launch Film Section */}
       <View style={styles.section}>
         <Text style={styles.sectionEyebrow}>Launch film</Text>
-        <Text style={styles.sectionTitle}>See Flipdue in under a minute.</Text>
+        <Text style={styles.sectionTitle} role="heading" {...({ "aria-level": 2 } as object)}>See Flipdue in under a minute.</Text>
 
         {Platform.OS === "web" ? (
           <View style={styles.videoFrame}>
@@ -664,78 +570,21 @@ export function LoginScreen({
         )}
       </View>
 
-      {/* Feature Bento Grid — "Everything, at a glance" */}
-      <View style={styles.section}>
-        <Text style={styles.sectionEyebrow}>Everything, at a glance</Text>
-        <Text style={styles.sectionTitle}>Built for calm financial clarity.</Text>
-
-        <View style={[styles.featureGrid, isMid && styles.featureGridMid]}>
-          {FEATURES.map(({ Icon, bg, color, title, desc }) => (
-            <View key={title} style={[styles.featureCard, isMid && styles.featureCardMid]}>
-              <View style={[styles.featureIcon, { backgroundColor: isDark ? `${color}22` : bg }]}>
-                <Icon size={17} color={isDark ? (color === "#18181B" ? "#F5F5F7" : color) : color} strokeWidth={2.1} />
-              </View>
-              <Text style={styles.featureTitle}>{title}</Text>
-              <Text style={styles.featureDesc}>{desc}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      {/* Downloads Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionEyebrow}>Standalone apps</Text>
-        <Text style={styles.sectionTitle}>One account on every screen.</Text>
-
-        <View style={[styles.dlGrid, isMid && styles.dlGridMid]}>
-          <Pressable
-            onPress={() => Linking.openURL(RELEASES_URL)}
-            style={({ pressed }) => [styles.dlCard, pressed && { opacity: 0.85 }]}
-          >
-            <View style={[styles.featureIcon, { backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "#F4F4F5" }]}>
-              <Laptop size={17} color={colors.text} />
-            </View>
-            <Text style={styles.featureTitle}>macOS (.dmg)</Text>
-            <Text style={styles.featureDesc}>
-              Native Tauri v2 app for Apple silicon. Ad-hoc signed — right-click → Open on first launch.
-            </Text>
-            <Text style={styles.dlAction}>Get DMG →</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => Linking.openURL(RELEASES_URL)}
-            style={({ pressed }) => [styles.dlCard, pressed && { opacity: 0.85 }]}
-          >
-            <View style={[styles.featureIcon, { backgroundColor: isDark ? "rgba(16,185,129,0.16)" : "#ECFDF5" }]}>
-              <Smartphone size={17} color={isDark ? "#34D399" : "#059669"} />
-            </View>
-            <Text style={styles.featureTitle}>Android (.apk)</Text>
-            <Text style={styles.featureDesc}>
-              Direct sideloadable release APK built with Expo React Native — no Play Store required.
-            </Text>
-            <Text style={styles.dlAction}>Get APK →</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => Linking.openURL(REPO_URL)}
-            style={({ pressed }) => [styles.dlCard, pressed && { opacity: 0.85 }]}
-          >
-            <View style={[styles.featureIcon, { backgroundColor: isDark ? "rgba(59,130,246,0.16)" : "#EFF6FF" }]}>
-              <Laptop size={17} color={isDark ? "#60A5FA" : "#2563EB"} />
-            </View>
-            <Text style={styles.featureTitle}>Windows & iOS</Text>
-            <Text style={styles.featureDesc}>
-              Windows Tauri installer via GitHub Releases. iOS native project included in repo for Xcode / EAS builds.
-            </Text>
-            <Text style={styles.dlAction}>View repo →</Text>
-          </Pressable>
-        </View>
+      <View
+        style={styles.section}
+        onLayout={(e) => {
+          downloadsY.current = e.nativeEvent.layout.y;
+        }}
+      >
+        <Text style={styles.sectionEyebrow}>Get Flipdue</Text>
+        <Text style={styles.sectionTitle} role="heading" {...({ "aria-level": 2 } as object)}>Each app does a little more.</Text>
+        <Platforms wide={isMid} onSignIn={enterApp} />
       </View>
 
       {/* FAQ Accordion */}
       <View style={styles.section}>
         <Text style={styles.sectionEyebrow}>Questions</Text>
-        <Text style={styles.sectionTitle}>Frequently asked.</Text>
+        <Text style={styles.sectionTitle} role="heading" {...({ "aria-level": 2 } as object)}>Frequently asked.</Text>
 
         <View style={styles.faqCard}>
           {FAQS.map((item, idx) => {
@@ -762,7 +611,7 @@ export function LoginScreen({
 
       {/* Minimal Footer */}
       <View style={styles.footer}>
-        <Text style={styles.footerText}>Flipdue 1.0 · Free & self-hostable on Cloudflare Workers + D1 · flipdue.xyz</Text>
+        <Text style={styles.footerText}>Flipdue 2.0 · Free & self-hostable on Cloudflare Workers + D1 · flipdue.xyz</Text>
         <Text
           style={styles.footerLink}
           accessibilityRole="link"
@@ -773,7 +622,7 @@ export function LoginScreen({
           Privacy
         </Text>
         <Pressable onPress={() => Linking.openURL(REPO_URL)}>
-          <Text style={styles.footerLink}>GitHub Releases</Text>
+          <Text style={styles.footerLink}>GitHub</Text>
         </Pressable>
       </View>
     </ScrollView>
@@ -1052,45 +901,6 @@ const createStyles = (COLORS: ThemeColors, SHADOWS: ReturnType<typeof import("..
     fontSize: 12,
     color: COLORS.textMuted,
   },
-  pillarsRow: {
-    width: "100%",
-    maxWidth: 980,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-around",
-    backgroundColor: COLORS.bgSubtle,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 24,
-    paddingVertical: 22,
-    paddingHorizontal: 18,
-    gap: 16,
-    marginBottom: 60,
-  },
-  pillar: {
-    alignItems: "center",
-    minWidth: 160,
-    flex: 1,
-  },
-  pillarValue: {
-    fontSize: 30,
-    fontWeight: "800",
-    color: COLORS.text,
-    letterSpacing: -1,
-  },
-  pillarLabel: {
-    fontSize: 12.5,
-    color: COLORS.textSecondary,
-    textAlign: "center",
-    marginTop: 4,
-    maxWidth: 200,
-  },
-  pillarDivider: {
-    width: 1,
-    height: 36,
-    backgroundColor: COLORS.border,
-  },
   section: {
     width: "100%",
     maxWidth: 980,
@@ -1120,34 +930,6 @@ const createStyles = (COLORS: ThemeColors, SHADOWS: ReturnType<typeof import("..
     borderColor: COLORS.border,
     ...(SHADOWS.card as object),
   },
-  featureGrid: {
-    gap: 12,
-  },
-  featureGridMid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-  },
-  featureCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 22,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    ...(SHADOWS.card as object),
-  },
-  featureCardMid: {
-    flexGrow: 1,
-    flexBasis: "46%",
-    maxWidth: "49%",
-  },
-  featureIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
   featureTitle: {
     fontSize: 15.5,
     fontWeight: "700",
@@ -1159,12 +941,6 @@ const createStyles = (COLORS: ThemeColors, SHADOWS: ReturnType<typeof import("..
     lineHeight: 20,
     color: COLORS.textSecondary,
     marginTop: 5,
-  },
-  dlGrid: {
-    gap: 12,
-  },
-  dlGridMid: {
-    flexDirection: "row",
   },
   dlCard: {
     flex: 1,

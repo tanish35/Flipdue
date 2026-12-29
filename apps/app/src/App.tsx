@@ -27,6 +27,7 @@ import {
   Settings as SettingsIcon,
   Sun,
   Users,
+  House,
 } from "lucide-react-native";
 import {
   computeStats,
@@ -129,6 +130,24 @@ function FlipdueApp() {
 
   const scrollRef = useRef<ScrollView>(null);
   const [activeTab, setActiveTab] = useState<TabId>("calendar");
+  // Signed-in web visitors can return to the homepage at /#home.
+  const [showHome, setShowHome] = useState(
+    () => Platform.OS === "web" && typeof window !== "undefined" && window.location.hash === "#home",
+  );
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const sync = () => setShowHome(window.location.hash === "#home");
+    window.addEventListener("hashchange", sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      window.removeEventListener("hashchange", sync);
+      window.removeEventListener("popstate", sync);
+    };
+  }, []);
+  const openApp = () => {
+    window.history.pushState({}, "", `${window.location.pathname}${window.location.search}`);
+    setShowHome(false);
+  };
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<UpcomingSortMode>("date");
 
@@ -577,7 +596,7 @@ function FlipdueApp() {
 
   // Desktop & web keyboard shortcuts (Cmd/Ctrl+N, Cmd/Ctrl+1-4, Cmd/Ctrl+Shift+D, Esc)
   useEffect(() => {
-    if (Platform.OS !== "web" || typeof window === "undefined" || !user) return;
+    if (Platform.OS !== "web" || typeof window === "undefined" || !user || showHome) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
       if (e.key === "Escape") {
@@ -612,7 +631,7 @@ function FlipdueApp() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [user, modalVisible, selectedDate, openNewModal, switchTab, toggleMode]);
+  }, [user, showHome, modalVisible, selectedDate, openNewModal, switchTab, toggleMode]);
 
   // Listen to native Tauri macOS/Windows menu bar events
   useEffect(() => {
@@ -708,6 +727,22 @@ function FlipdueApp() {
         <StatusBar style={isDark ? "light" : "dark"} />
         <ActivityIndicator size="small" color={colors.text} />
       </View>
+    );
+  }
+
+  if (user && showHome && !isDesktop) {
+    return (
+      <>
+        <StatusBar style={isDark ? "light" : "dark"} />
+        <LoginScreen
+          authError={null}
+          oauthConfigured={oauthConfigured}
+          callbackUrl={callbackUrl}
+          today={today}
+          onNativeLoginSuccess={loadWorkspace}
+          onOpenApp={openApp}
+        />
+      </>
     );
   }
 
@@ -860,6 +895,18 @@ function FlipdueApp() {
                 >
                   <ChevronLeft size={30} color={colors.iconMuted} strokeWidth={1.4} />
                 </Pressable>
+                {Platform.OS === "web" ? (
+                  <Pressable
+                    onPress={() => {
+                      window.location.hash = "home";
+                    }}
+                    hitSlop={10}
+                    style={[styles.topIconBtn, styles.homeBtn]}
+                    accessibilityLabel="Flipdue homepage"
+                  >
+                    <House size={19} color={colors.iconMuted} strokeWidth={1.8} />
+                  </Pressable>
+                ) : null}
 
                 <Animated.Text style={[styles.topTitle, { opacity: titleOpacity }]}>
                   {TAB_TITLES[activeTab]}
@@ -1212,6 +1259,7 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
     marginBottom: 24,
     zIndex: 10,
   },
+  homeBtn: { position: "absolute", left: 30 },
   topIconBtn: {
     width: 36,
     height: 36,
