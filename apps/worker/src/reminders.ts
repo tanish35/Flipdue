@@ -64,11 +64,14 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
         );
         if (nextDate !== sub.nextRenewalDate) {
           await env.DB.prepare(
-            `UPDATE subscriptions SET last_paid_date = ?, next_renewal_date = ?, updated_at = ? WHERE id = ?`,
+            // A trial that reaches its end date has become a paid subscription.
+            `UPDATE subscriptions SET last_paid_date = ?, next_renewal_date = ?, updated_at = ?,
+               status = CASE status WHEN 'trial' THEN 'active' ELSE status END WHERE id = ?`,
           )
             .bind(sub.nextRenewalDate, nextDate, now.toISOString(), sub.id)
             .run();
           sub.nextRenewalDate = nextDate;
+          if (sub.status === "trial") sub.status = "active";
           advancedSubs += 1;
         }
       }

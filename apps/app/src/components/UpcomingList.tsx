@@ -138,7 +138,8 @@ export function UpcomingList({
             const subs = group.items.map((i) => i.subscription);
             const isMulti = subs.length > 1;
             const title = isMulti ? `${subs.length} subscriptions` : subs[0]!.name;
-            const subtitle = formatRelativeDay(group.date, today);
+            const trialEnds = !isMulti && subs[0]!.status === "trial" && subs[0]!.nextRenewalDate === group.date;
+            const subtitle = `${trialEnds ? "Free trial ends · " : ""}${formatRelativeDay(group.date, today)}`;
 
             return (
               <Pressable

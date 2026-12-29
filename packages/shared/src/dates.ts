@@ -182,7 +182,8 @@ export function occurrencesInRange(
     // Step backward up to startDate (so earlier renewals in the visible month appear as paid!)
     let cursor = sub.nextRenewalDate;
     let guard = 0;
-    while (cursor > startDate && guard < 200) {
+    // Nothing is charged before a free trial ends.
+    while (sub.status !== "trial" && cursor > startDate && guard < 200) {
       const prev = stepRenewalDate(cursor, sub.billingCycle, -1, sub.intervalDays, anchor);
       // Do not project before subscription creation date unless user explicitly set an older date
       if (prev < startDate) break;

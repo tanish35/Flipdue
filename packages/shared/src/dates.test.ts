@@ -101,3 +101,11 @@ describe("dates & billing math", () => {
     assert.equal(forecast[2]?.label, "Feb");
   });
 });
+
+describe("free trials", () => {
+  it("shows no charge before the trial ends", () => {
+    const trial = makeSub({ status: "trial", nextRenewalDate: "2027-03-15" });
+    const dates = occurrencesInRange([trial], "2027-01-01", "2027-03-31", "2027-01-01", "USD").map((o) => o.date);
+    assert.deepEqual(dates, ["2027-03-15"]);
+  });
+});

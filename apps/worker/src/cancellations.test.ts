@@ -117,3 +117,17 @@ describe("cancellation reminders", () => {
     assert.match(ics, /TRIGGER:-PT63H/); // 9 AM, three days before
   });
 });
+
+describe("free trials", () => {
+  it("warns before the charge, then becomes a paid subscription", async () => {
+    const { env, user, sent } = await setupWithChannel();
+    await addSub(env, user, { name: "Canva", status: "trial", nextRenewalDate: "2027-01-10", reminderDaysBefore: 1 });
+
+    await runScheduledReminders(env, new Date("2027-01-09T09:05:00Z"));
+    assert.match(sent[0]!.subject, /Free trial ending: Canva/);
+
+    await runScheduledReminders(env, new Date("2027-01-11T09:05:00Z"));
+    const row = await env.DB.prepare(`SELECT status, next_renewal_date FROM subscriptions`).first<any>();
+    assert.deepEqual([row.status, row.next_renewal_date], ["active", "2027-02-10"]);
+  });
+});

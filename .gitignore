@@ -21,3 +21,4 @@ promo-video/out/
 promo-video/node_modules/
 *.jks
 *.keystore
+apps/app/modules/*/android/build/

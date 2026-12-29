@@ -1,0 +1,56 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <!-- Switched on by the user in system settings; used only to spot unused subscriptions. -->
+  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+  <!-- Only these apps are looked for; keep in step with APP_PACKAGES in shared/src/scan.ts. -->
+  <queries>
+    <package android:name="com.netflix.mediaclient" />
+    <package android:name="com.spotify.music" />
+    <package android:name="com.google.android.apps.youtube.music" />
+    <package android:name="com.openai.chatgpt" />
+    <package android:name="com.anthropic.claude" />
+    <package android:name="com.amazon.avod.thirdpartyclient" />
+    <package android:name="com.google.android.apps.subscriptions.red" />
+    <package android:name="com.google.android.apps.bard" />
+    <package android:name="com.apple.android.music" />
+    <package android:name="com.disney.disneyplus" />
+    <package android:name="com.canva.editor" />
+    <package android:name="in.startv.hotstar" />
+    <package android:name="com.microsoft.office.officehubrow" />
+    <package android:name="notion.id" />
+    <package android:name="com.discord" />
+    <package android:name="com.adobe.lrmobile" />
+    <package android:name="ai.perplexity.app.android" />
+    <package android:name="com.wbd.stream" />
+    <package android:name="com.onepassword.android" />
+    <package android:name="com.scee.psxandroid" />
+    <package android:name="com.crunchyroll.crunchyroid" />
+    <package android:name="com.duolingo" />
+    <package android:name="com.audible.application" />
+    <package android:name="ch.protonvpn.android" />
+    <package android:name="ch.protonmail.android" />
+    <package android:name="com.dropbox.android" />
+    <package android:name="md.obsidian" />
+    <package android:name="com.nordvpn.android" />
+    <package android:name="in.swiggy.android" />
+    <package android:name="com.twitter.android" />
+    <package android:name="com.ubercab" />
+    <package android:name="com.ubercab.eats" />
+    <package android:name="com.application.zomato" />
+    <package android:name="com.x8bit.bitwarden" />
+    <package android:name="com.linkedin.android" />
+    <package android:name="com.sonyliv" />
+    <package android:name="com.nintendo.znca" />
+    <package android:name="org.telegram.messenger" />
+    <package android:name="com.strava" />
+    <package android:name="net.mullvad.mullvadvpn" />
+    <package android:name="com.expressvpn.vpn" />
+    <package android:name="com.amazon.kindle" />
+    <package android:name="com.peacocktv.peacockandroid" />
+    <package android:name="com.cbs.app" />
+    <package android:name="com.surfshark.vpnclient.android" />
+    <package android:name="com.getsomeheadspace.android" />
+    <package android:name="com.calm.android" />
+    <package android:name="com.medium.reader" />
+    <package android:name="com.hulu.plus" />
+  </queries>
+</manifest>

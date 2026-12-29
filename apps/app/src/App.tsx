@@ -38,6 +38,7 @@ import {
   parseDate,
   todayInTimezone,
   upcomingCancellations,
+  addDays,
   type ExchangeRatesPayload,
   type GroupedDayRenewals,
   type Member,
@@ -48,6 +49,13 @@ import {
 } from "@cadence/shared";
 import { api, ApiError, type DuesResponse } from "./lib/api";
 import { signOutOfGoogle } from "./lib/googleSignIn";
+import { canScan } from "./lib/scan";
+import { useScan } from "./lib/useScan";
+import { useIdle } from "./lib/useIdle";
+import { IdleSection } from "./components/IdleSection";
+import type { ImportRow } from "./components/ScanSheets";
+import { ImportSheet, SuggestionsSheet } from "./components/ScanSheets";
+import { PillButton } from "./components/ui";
 import { hapticLight, hapticSelection, hapticSuccess } from "./lib/haptics";
 import { clearScheduledDeviceNotifications, configureMobileNotifications, syncDeviceNotifications } from "./lib/notifications";
 import { isTauriEnvironment } from "./lib/storage";
@@ -126,6 +134,7 @@ function FlipdueApp() {
 
   const [modalVisible, setModalVisible] = useState(false);
   const [editingSub, setEditingSub] = useState<Subscription | null>(null);
+  const [editNote, setEditNote] = useState<string | null>(null);
 
   const deviceTz = useMemo(() => {
     try {
@@ -438,11 +447,17 @@ function FlipdueApp() {
     configureMobileNotifications().catch(() => undefined);
   }, []);
 
+  const unused = useIdle(subscriptions, today);
+  const idleById = useMemo(
+    () => Object.fromEntries(unused.idle.map((i) => [i.subscription.id, i.days])),
+    [unused.idle],
+  );
+
   // Keep native device notifications synced on Android/iOS, macOS/Windows, and web
   useEffect(() => {
     if (!user) return;
     const run = () => {
-      syncDeviceNotifications(subscriptions, user, today).catch(() => undefined);
+      syncDeviceNotifications(subscriptions, user, today, idleById).catch(() => undefined);
     };
     run();
     // Desktop & web check every minute while open so timed alerts fire without reopening
@@ -451,7 +466,7 @@ function FlipdueApp() {
       return () => clearInterval(id);
     }
     return undefined;
-  }, [user?.id, user?.reminderHour, user?.reminderMinute, user?.timezone, subscriptions, today]);
+  }, [user?.id, user?.reminderHour, user?.reminderMinute, user?.timezone, subscriptions, today, idleById]);
 
   const stats = useMemo(
     () =>
@@ -509,6 +524,18 @@ function FlipdueApp() {
     hapticLight();
   };
 
+  // A reminder for the day before it next charges, listed under "Cancel soon".
+  const handlePlanCancel = async (id: string) => {
+    const due = subscriptions.find((s) => s.id === id)?.nextRenewalDate;
+    if (!due) return;
+    const dayBefore = addDays(due, -1);
+    const res = await api.updateSubscription(id, {
+      cancellationDate: dayBefore < today ? today : dayBefore,
+      cancellationDaysBefore: 0,
+    });
+    setSubscriptions((prev) => prev.map((s) => (s.id === id ? res.subscription : s)));
+  };
+
   const handleMarkCancelled = async (id: string) => {
     const res = await api.updateSubscription(id, { status: "canceled", cancellationDate: null });
     setSubscriptions((prev) => prev.map((s) => (s.id === id ? res.subscription : s)));
@@ -523,6 +550,7 @@ function FlipdueApp() {
   const openNewModal = useCallback(() => {
     hapticLight();
     setEditingSub(null);
+    setEditNote(null);
     setModalVisible(true);
   }, []);
 
@@ -627,7 +655,31 @@ function FlipdueApp() {
     };
   }, [isDesktop, user, openNewModal, switchTab, toggleMode]);
 
+  const scan = useScan({
+    ready: Boolean(user) && !booting,
+    subscriptions,
+    setSubscriptions,
+    currency: user?.baseCurrency ?? "USD",
+    today,
+    onUpdate: (row) => openUpdate(row),
+  });
+
+  // The edit screen, filled with what a screenshot showed, for saving or not.
+  const openUpdate = ({ tracked, found }: ImportRow) => {
+    if (!tracked) return;
+    setEditNote("Maybe already added. Anything your screenshot shows differently is filled in; save to update.");
+    setEditingSub({
+      ...tracked,
+      ...(found.priceGuessed || !found.confident
+        ? null
+        : { price: found.amount!, currency: found.currency, billingCycle: found.cycle }),
+      ...(found.nextRenewalDate ? { nextRenewalDate: found.nextRenewalDate } : null),
+    });
+    setModalVisible(true);
+  };
+
   const openEditModal = (sub: Subscription) => {
+    setEditNote(null);
     // A filtered view carries one person's share as the price, so edit the original.
     setEditingSub(subscriptions.find((s) => s.id === sub.id) ?? sub);
     setModalVisible(true);
@@ -915,6 +967,15 @@ function FlipdueApp() {
                 onEditSubscription={openEditModal}
                 onAddNew={openNewModal}
               />
+              <IdleSection
+                idle={unused.idle}
+                askForAccess={unused.askForAccess}
+                today={today}
+                onKeep={unused.keep}
+                onCancel={(id) => handlePlanCancel(id).catch(() => undefined)}
+                onTurnOn={unused.turnOn}
+                onDecline={unused.decline}
+              />
             </Animated.View>
           </View>
         ) : null}
@@ -924,6 +985,11 @@ function FlipdueApp() {
             <View style={{ marginBottom: members.length ? 16 : 0 }}>
               <PersonPicker value={activeFilter} onChange={setPersonFilter} />
             </View>
+            {canScan ? (
+              <View style={{ alignItems: "flex-start", marginBottom: 12 }}>
+                <PillButton label="Scan my phone again" onPress={() => scan.scanAgain().catch(() => undefined)} />
+              </View>
+            ) : null}
             <SubscriptionsListView
               subscriptions={shown}
               today={today}
@@ -1069,9 +1135,34 @@ function FlipdueApp() {
         </View>
       ) : null}
 
+      {scan.suggestions ? (
+        <SuggestionsSheet
+          services={scan.suggestions}
+          today={today}
+          onAdd={scan.addAll}
+          onClose={scan.closeSuggestions}
+        />
+      ) : null}
+      {scan.imported && !modalVisible ? (
+        <ImportSheet
+          state={scan.imported}
+          today={today}
+          onAdd={(row) => scan.addRow(row).catch(() => undefined)}
+          onUndo={(row) => scan.undoRow(row).catch(() => undefined)}
+          onEdit={(id) => {
+            const sub = subscriptions.find((s) => s.id === id);
+            if (!sub) return;
+            openEditModal(sub);
+          }}
+          onUpdate={openUpdate}
+          onClose={scan.closeImport}
+        />
+      ) : null}
+
       <SubscriptionModal
         visible={modalVisible}
         editing={editingSub}
+        note={editNote}
         defaultCurrency={baseCurrency}
         rates={rates}
         today={today}

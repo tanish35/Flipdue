@@ -1,0 +1,108 @@
+package expo.modules.flipduescan
+
+import android.app.AppOpsManager
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Process
+import android.provider.Settings
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import expo.modules.kotlin.Promise
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+
+class FlipdueScanModule : Module() {
+  override fun definition() = ModuleDefinition {
+    Name("FlipdueScan")
+    Events("onShare")
+
+    // Which of the named apps are on this phone.
+    Function("installedPackages") { names: List<String> ->
+      val packages = appContext.reactContext?.packageManager
+      names.filter { name -> runCatching { packages!!.getPackageInfo(name, 0) }.isSuccess }
+    }
+
+    Function("hasUsageAccess") {
+      val context = appContext.reactContext!!
+      val ops = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+      @Suppress("DEPRECATION")
+      val mode = ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+      mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    Function("openUsageAccess") {
+      val context = appContext.reactContext!!
+      val own = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
+      own.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      // Some phones only offer the list of every app.
+      runCatching { context.startActivity(own) }.onFailure {
+        context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      }
+    }
+
+    // When each of the named apps was installed and last opened.
+    Function("usage") { names: List<String>, days: Int ->
+      val context = appContext.reactContext!!
+      val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+      val now = System.currentTimeMillis()
+      val stats = manager.queryAndAggregateUsageStats(now - days * 86_400_000L, now)
+      names.mapNotNull { name ->
+        val info = runCatching { context.packageManager.getPackageInfo(name, 0) }.getOrNull() ?: return@mapNotNull null
+        val used = stats[name]?.let { s ->
+          // Playing in the background counts as use.
+          val service = if (Build.VERSION.SDK_INT >= 29) s.lastTimeForegroundServiceUsed else 0L
+          maxOf(s.lastTimeUsed, service)
+        } ?: 0L
+        // Android reports a date near 1970 for "never".
+        mapOf(
+          "name" to name,
+          "installedAt" to info.firstInstallTime.toDouble(),
+          "lastUsed" to if (used < 86_400_000L) 0.0 else used.toDouble()
+        )
+      }
+    }
+
+    // The picture shared into the app, handed over once.
+    Function("takeSharedImage") {
+      appContext.currentActivity?.intent?.let { take(it) }
+    }
+
+    OnNewIntent { intent ->
+      take(intent)?.let { sendEvent("onShare", mapOf("uri" to it)) }
+    }
+
+    // Lines of text in reading order: top to bottom, then left to right.
+    AsyncFunction("readText") { uri: String, promise: Promise ->
+      val context = appContext.reactContext
+      if (context == null) {
+        promise.reject("no_context", "The app is not ready", null)
+        return@AsyncFunction
+      }
+      val image = runCatching { InputImage.fromFilePath(context, Uri.parse(uri)) }.getOrElse {
+        promise.reject("bad_image", "Could not open the picture", it)
+        return@AsyncFunction
+      }
+      TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        .process(image)
+        .addOnSuccessListener { text ->
+          val lines = text.textBlocks
+            .flatMap { it.lines }
+            .sortedWith(compareBy({ it.boundingBox?.top ?: 0 }, { it.boundingBox?.left ?: 0 }))
+          promise.resolve(lines.map { it.text })
+        }
+        .addOnFailureListener { promise.reject("read_failed", "Could not read the picture", it) }
+    }
+  }
+
+  private fun take(intent: Intent): String? {
+    if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("image/") != true) return null
+    @Suppress("DEPRECATION")
+    val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) ?: return null
+    intent.removeExtra(Intent.EXTRA_STREAM)
+    return uri.toString()
+  }
+}

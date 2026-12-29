@@ -79,7 +79,9 @@ async function deliver(env: Env, job: ReminderJob): Promise<"sent" | "skipped" |
       channel,
       await decryptSecretJson(channel.secret_enc, env.ENCRYPTION_KEY),
       `Cancel Reminder: ${sub.name} (${when})`,
-      `Cancel ${sub.name} ${when} (by ${formatLongDay(sub.cancellationDate!)}) to avoid the ${formatMoney(sub.price, sub.currency)} renewal on ${formatLongDay(sub.nextRenewalDate)}.${cancelLink}`,
+      sub.status === "trial"
+        ? `Cancel ${sub.name} ${when} (by ${formatLongDay(sub.cancellationDate!)}). The free trial ends on ${formatLongDay(sub.nextRenewalDate)} and you will be charged ${formatMoney(sub.price, sub.currency)}.${cancelLink}`
+        : `Cancel ${sub.name} ${when} (by ${formatLongDay(sub.cancellationDate!)}) to avoid the ${formatMoney(sub.price, sub.currency)} renewal on ${formatLongDay(sub.nextRenewalDate)}.${cancelLink}`,
       sub,
     );
     return "sent";
@@ -89,8 +91,10 @@ async function deliver(env: Env, job: ReminderJob): Promise<"sent" | "skipped" |
     user.email,
     channel,
     await decryptSecretJson(channel.secret_enc, env.ENCRYPTION_KEY),
-    `Renewal Reminder: ${sub.name} (${when})`,
-    `${sub.name} renews ${when} on ${sub.nextRenewalDate} for ${formatMoney(sub.price, sub.currency)} (${sub.paymentMethod}).`,
+    sub.status === "trial" ? `Free trial ending: ${sub.name} (${when})` : `Renewal Reminder: ${sub.name} (${when})`,
+    sub.status === "trial"
+      ? `Your ${sub.name} free trial ends ${when} on ${sub.nextRenewalDate}, then ${formatMoney(sub.price, sub.currency)} is charged (${sub.paymentMethod}).`
+      : `${sub.name} renews ${when} on ${sub.nextRenewalDate} for ${formatMoney(sub.price, sub.currency)} (${sub.paymentMethod}).`,
     sub,
   );
   return "sent";

@@ -262,6 +262,8 @@ export function buildPlannedAlerts(
   subscriptions: Subscription[],
   today: string,
   horizonDays = 45,
+  /** Days since each subscription's app was opened, for those gone quiet. */
+  idle: Record<string, number> = {},
 ): PlannedAlert[] {
   const alerts: PlannedAlert[] = [];
 
@@ -281,8 +283,10 @@ export function buildPlannedAlerts(
         date: alertDate,
         eventDate: sub.nextRenewalDate,
         daysBefore,
-        title: daysBefore === 0 ? `${sub.name} renews today` : `${sub.name} renews ${whenText(daysBefore)}`,
-        body: `${price} on ${formatLongDay(sub.nextRenewalDate)}${sub.paymentMethod ? ` · ${sub.paymentMethod}` : ""}`,
+        title: `${sub.name} ${sub.status === "trial" ? "free trial ends" : "renews"} ${whenText(daysBefore)}`,
+        body: `${price} on ${formatLongDay(sub.nextRenewalDate)}${sub.paymentMethod ? ` · ${sub.paymentMethod}` : ""}${
+          idle[sub.id] ? `. Not opened in ${idle[sub.id]} days, still want it?` : ""
+        }`,
         subscriptionId: sub.id,
       });
     }
@@ -429,6 +433,7 @@ async function runSync(
   subscriptions: Subscription[],
   user: Pick<UserProfile, "reminderHour" | "reminderMinute" | "timezone">,
   today: string,
+  idle: Record<string, number> = {},
 ): Promise<{ scheduled: number; delivered: number }> {
   const caps = getNotificationCapabilities();
   if (!caps.supported || caps.platform === "web") return { scheduled: 0, delivered: 0 };
@@ -439,7 +444,7 @@ async function runSync(
   const permission = await getPermissionState();
   if (permission !== "granted") return { scheduled: 0, delivered: 0 };
 
-  const alerts = buildPlannedAlerts(subscriptions, today);
+  const alerts = buildPlannedAlerts(subscriptions, today, undefined, idle);
 
   // Mobile (Android APK & iOS): reschedule native OS alarms for offline lock-screen alerts
   if (caps.platform === "android" || caps.platform === "ios") {

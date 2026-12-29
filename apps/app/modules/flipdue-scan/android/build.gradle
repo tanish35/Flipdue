@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.flipduescan'
+version = '1.0.0'
+
+android {
+  namespace 'expo.modules.flipduescan'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Bundled, so text is read on the phone with nothing to download.
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+}

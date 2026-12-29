@@ -18,6 +18,7 @@ import {
   isValidDateString,
   logoMatches,
   resolvePlanPrice,
+  stepRenewalDate,
   type BillingCycle,
   type CatalogPlan,
   type CatalogService,
@@ -72,6 +73,8 @@ const options = (values: readonly string[], current: string) =>
 interface SubscriptionModalProps {
   visible: boolean;
   editing: Subscription | null;
+  /** Why the form was opened, when that is not obvious. */
+  note?: string | null;
   defaultCurrency: string;
   rates?: ExchangeRatesPayload | null;
   today: string;
@@ -89,6 +92,7 @@ let cachedCatalogServices: CatalogService[] | null = null;
 export function SubscriptionModal({
   visible,
   editing,
+  note = null,
   defaultCurrency,
   rates = null,
   today,
@@ -324,6 +328,36 @@ export function SubscriptionModal({
     setOpen(null);
   };
 
+  const trial = status === "trial";
+  // The reminder a trial gets by default: the day before it ends, mentioned a day ahead.
+  const dayBefore = (date: string) => (addDays(date, -1) < today ? today : addDays(date, -1));
+
+  const setTrialEnd = (end: string) => {
+    if (cancellationDate === null || cancellationDate === dayBefore(nextRenewalDate)) {
+      setCancellationDate(dayBefore(end));
+      setCancellationDaysBefore("1");
+    }
+    setNextRenewalDate(end);
+  };
+
+  const toggleTrial = (on: boolean) => {
+    if (on) {
+      setStatus("trial");
+      const end = nextRenewalDate > addDays(today, 1) ? nextRenewalDate : addDays(today, 7);
+      setTrialEnd(end);
+    } else {
+      setStatus("active");
+      if (cancellationDate === dayBefore(nextRenewalDate)) setCancellationDate(null);
+    }
+  };
+
+  const trialLengths = [
+    { value: addDays(today, 7), label: "7 days" },
+    { value: addDays(today, 14), label: "14 days" },
+    { value: stepRenewalDate(today, "monthly", 1), label: "1 month" },
+    { value: stepRenewalDate(today, "monthly", 3), label: "3 months" },
+  ];
+
   const handleSubmit = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
@@ -466,6 +500,7 @@ export function SubscriptionModal({
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
           >
+            {note ? <Text style={styles.note}>{note}</Text> : null}
             <View style={styles.hero}>
               <Pressable
                 onPress={() => toggle("service")}
@@ -701,6 +736,20 @@ export function SubscriptionModal({
               </View>
             ) : null}
 
+            <Row
+              label="Free trial"
+              right={<Toggle label="Free trial" value={trial} onChange={toggleTrial} />}
+            />
+            {trial ? (
+              <View style={styles.trial}>
+                <Choices options={trialLengths} value={nextRenewalDate} onChange={setTrialEnd} />
+                <Text style={styles.trialNote}>
+                  {price ? `${currencySymbol(currency)}${price}` : "The price above"} is charged when the trial ends. You
+                  will be reminded to cancel first.
+                </Text>
+              </View>
+            ) : null}
+
             <Row label="Renews" value={cycleLabel} open={open === "cycle"} onPress={() => toggle("cycle")}>
               <Choices options={CYCLES} value={billingCycle} onChange={setBillingCycle} />
               {billingCycle === "custom" ? (
@@ -714,7 +763,7 @@ export function SubscriptionModal({
               ) : null}
             </Row>
             <Row
-              label="Next payment"
+              label={trial ? "Trial ends" : "Next payment"}
               value={isValidDateString(nextRenewalDate) ? formatRelativeDay(nextRenewalDate, today) : "Choose a date"}
               open={open === "date"}
               onPress={() => toggle("date")}
@@ -723,7 +772,8 @@ export function SubscriptionModal({
                 value={isValidDateString(nextRenewalDate) ? nextRenewalDate : today}
                 today={today}
                 onChange={(date) => {
-                  setNextRenewalDate(date);
+                  if (trial) setTrialEnd(date);
+                  else setNextRenewalDate(date);
                   setOpen(null);
                 }}
               />
@@ -749,7 +799,7 @@ export function SubscriptionModal({
                 daysBefore={cancelRemind}
                 renewalDate={isValidDateString(nextRenewalDate) ? nextRenewalDate : today}
                 today={today}
-                trial={status === "trial"}
+                trial={trial}
                 onChange={(date, days) => {
                   setCancellationDate(date);
                   setCancellationDaysBefore(String(days));
@@ -938,6 +988,9 @@ const createStyles = (COLORS: ThemeColors, isDark: boolean) =>
     symbol: { fontSize: 42, fontWeight: "600", letterSpacing: -1, color: COLORS.text },
     amount: { padding: 0, height: 54, fontSize: 42, fontWeight: "600", letterSpacing: -1, color: COLORS.text },
     servicePickerWrap: { marginBottom: 18, gap: 14 },
+    trial: { gap: 10, paddingVertical: 10 },
+    trialNote: { fontSize: 13, lineHeight: 18, color: COLORS.textSecondary },
+    note: { paddingHorizontal: 34, fontSize: 13, lineHeight: 18, textAlign: "center", color: COLORS.textSecondary },
     planNote: { marginTop: 4, fontSize: 12, color: COLORS.textSecondary, textAlign: "center" },
     services: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
     service: { width: "25%", alignItems: "center", gap: 4, paddingHorizontal: 3 },
