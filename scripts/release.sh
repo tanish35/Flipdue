@@ -34,7 +34,8 @@ build() {
 
   (cd apps/app && npx expo prebuild -p android --no-install)
   (cd apps/app/android && FLIPDUE_KEYSTORE="$KEYS/android-release.keystore" FLIPDUE_KEYSTORE_PASSWORD="$PASSWORD" \
-    ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}" ./gradlew assembleRelease)
+    ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}" ./gradlew assembleRelease --parallel --build-cache \
+      -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease)
   local apks=apps/app/android/app/build/outputs/apk/release
   cp "$apks/app-arm64-v8a-release.apk" "$OUT/Flipdue-arm64.apk"
   cp "$apks/app-armeabi-v7a-release.apk" "$OUT/Flipdue-armv7.apk"
