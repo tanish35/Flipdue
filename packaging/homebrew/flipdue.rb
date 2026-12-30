@@ -1,6 +1,6 @@
 cask "flipdue" do
-  version "2.1.2"
-  sha256 "9fcf1fc757cc1ab568bc79f993be6bdc528732157ec372780a14be11e5ea2891"
+  version "3.0.0"
+  sha256 "952e368ee00e488c61eeb863502ae23514532cb18ed114707ce7c2fe9993c800"
 
   url "https://github.com/tanish35/Flipdue/releases/download/v#{version}/Flipdue.dmg"
   name "Flipdue"
