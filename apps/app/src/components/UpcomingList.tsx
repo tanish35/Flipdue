@@ -9,7 +9,9 @@ import {
   type GroupedDayRenewals,
   type Subscription,
   type UpcomingSortMode,
+  type VaultItem,
 } from "@cadence/shared";
+import { VaultRows } from "./VaultView";
 import { WhoBadges } from "./household";
 import { useTheme } from "../lib/themeContext";
 import { TABULAR_NUMS, type ThemeColors } from "../theme";
@@ -21,6 +23,9 @@ interface UpcomingListProps {
   groups: GroupedDayRenewals[];
   cancellations?: Subscription[];
   onMarkCancelled?: (id: string) => void;
+  /** Documents expiring within a month. */
+  expiring?: VaultItem[];
+  onOpenDocument?: (item: VaultItem) => void;
   today: string;
   baseCurrency: string;
   sortMode: UpcomingSortMode;
@@ -41,6 +46,8 @@ const SORT_ORDER: UpcomingSortMode[] = ["date", "price", "name"];
 export function UpcomingList({
   groups,
   cancellations = [],
+  expiring = [],
+  onOpenDocument,
   onMarkCancelled,
   today,
   baseCurrency,
@@ -107,6 +114,15 @@ export function UpcomingList({
               );
             })}
           </View>
+        </View>
+      ) : null}
+
+      {expiring.length > 0 && onOpenDocument ? (
+        <View style={styles.cancelSection}>
+          <View style={styles.header}>
+            <Text style={styles.title}>Expiring soon</Text>
+          </View>
+          <VaultRows items={expiring} today={today} onPress={onOpenDocument} />
         </View>
       ) : null}
 

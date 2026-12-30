@@ -46,6 +46,7 @@ import {
   type Member,
   type Subscription,
   type SubscriptionInput,
+  type VaultItem,
   type UpcomingSortMode,
   type UserProfile,
 } from "@cadence/shared";
@@ -54,10 +55,13 @@ import { signOutOfGoogle } from "./lib/googleSignIn";
 import { canScan } from "./lib/scan";
 import { useScan } from "./lib/useScan";
 import { useIdle } from "./lib/useIdle";
+import { useVault } from "./lib/useVault";
+import { VaultView } from "./components/VaultView";
+import { VaultModal } from "./components/VaultModal";
 import { IdleSection } from "./components/IdleSection";
 import type { ImportRow } from "./components/ScanSheets";
 import { ImportSheet, SuggestionsSheet, subscriptionFor } from "./components/ScanSheets";
-import { PillButton } from "./components/ui";
+import { Choices, PillButton } from "./components/ui";
 import { hapticLight, hapticSelection, hapticSuccess } from "./lib/haptics";
 import { clearScheduledDeviceNotifications, configureMobileNotifications, syncDeviceNotifications } from "./lib/notifications";
 import { isTauriEnvironment } from "./lib/storage";
@@ -477,6 +481,24 @@ function FlipdueApp() {
     [shown, today],
   );
 
+  const vault = useVault(user?.id ?? null, members);
+  const [listSegment, setListSegment] = useState<"payments" | "documents">("payments");
+  // null = closed; { item: null } = adding a new one.
+  const [vaultModal, setVaultModal] = useState<{ item: VaultItem | null } | null>(null);
+  const openDocument = (item: VaultItem | null) => {
+    hapticLight();
+    setVaultModal({ item });
+  };
+  const expiringSoon = useMemo(
+    () =>
+      vault.items.filter(
+        (item) =>
+          diffDays(today, item.expiresOn) <= 30 &&
+          (activeFilter === "all" || (item.memberId ?? "you") === activeFilter),
+      ),
+    [vault.items, today, activeFilter],
+  );
+
   // Configure native mobile notifications once on mount
   useEffect(() => {
     configureMobileNotifications().catch(() => undefined);
@@ -630,6 +652,10 @@ function FlipdueApp() {
   useEffect(() => {
     if (Platform.OS !== "android") return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (vaultModal) {
+        setVaultModal(null);
+        return true;
+      }
       if (modalVisible) {
         setModalVisible(false);
         return true;
@@ -645,7 +671,7 @@ function FlipdueApp() {
       return false;
     });
     return () => sub.remove();
-  }, [modalVisible, selectedDate, activeTab, switchTab]);
+  }, [modalVisible, vaultModal, selectedDate, activeTab, switchTab]);
 
   // Desktop & web keyboard shortcuts (Cmd/Ctrl+N, Cmd/Ctrl+1-4, Cmd/Ctrl+Shift+D, Esc)
   useEffect(() => {
@@ -653,7 +679,8 @@ function FlipdueApp() {
     const onKeyDown = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
       if (e.key === "Escape") {
-        if (modalVisible) setModalVisible(false);
+        if (vaultModal) setVaultModal(null);
+        else if (modalVisible) setModalVisible(false);
         else if (selectedDate) setSelectedDate(null);
         return;
       }
@@ -684,7 +711,7 @@ function FlipdueApp() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [user, showHome, modalVisible, selectedDate, openNewModal, switchTab, toggleMode]);
+  }, [user, showHome, modalVisible, vaultModal, selectedDate, openNewModal, switchTab, toggleMode]);
 
   // Listen to native Tauri macOS/Windows menu bar events
   useEffect(() => {
@@ -738,7 +765,7 @@ function FlipdueApp() {
 
   tabSwipeRef.current = {
     activeTab,
-    blocked: modalVisible || Boolean(selectedDate) || Boolean(scan.suggestions) || Boolean(scan.imported),
+    blocked: modalVisible || Boolean(vaultModal) || Boolean(selectedDate) || Boolean(scan.suggestions) || Boolean(scan.imported),
     switchTab,
   };
 
@@ -1065,6 +1092,8 @@ function FlipdueApp() {
               <UpcomingList
                 groups={upcomingGroups}
                 cancellations={upcomingCancels}
+                expiring={expiringSoon}
+                onOpenDocument={openDocument}
                 onMarkCancelled={handleMarkCancelled}
                 today={today}
                 baseCurrency={baseCurrency}
@@ -1093,20 +1122,43 @@ function FlipdueApp() {
 
         {activeTab === "list" ? (
           <View style={styles.innerPage}>
+            <View style={{ marginBottom: 16 }}>
+              <Choices
+                options={[
+                  { value: "payments", label: "Payments" },
+                  { value: "documents", label: "Documents" },
+                ]}
+                value={listSegment}
+                onChange={(next) => setListSegment(next as "payments" | "documents")}
+              />
+            </View>
             <View style={{ marginBottom: members.length ? 16 : 0 }}>
               <PersonPicker value={activeFilter} onChange={setPersonFilter} />
             </View>
-            {canScan ? (
-              <View style={{ alignItems: "flex-start", marginBottom: 12 }}>
-                <PillButton label="Scan my phone again" onPress={() => scan.scanAgain().catch(() => undefined)} />
-              </View>
-            ) : null}
-            <SubscriptionsListView
-              subscriptions={shown}
-              today={today}
-              onEdit={openEditModal}
-              onAddNew={openNewModal}
-            />
+            {listSegment === "documents" ? (
+              <VaultView
+                items={vault.items.filter((i) => activeFilter === "all" || (i.memberId ?? "you") === activeFilter)}
+                failed={vault.failed}
+                today={today}
+                onEdit={openDocument}
+                onAdd={() => openDocument(null)}
+                onRetry={() => vault.reload()}
+              />
+            ) : (
+              <>
+                {canScan ? (
+                  <View style={{ alignItems: "flex-start", marginBottom: 12 }}>
+                    <PillButton label="Scan my phone again" onPress={() => scan.scanAgain().catch(() => undefined)} />
+                  </View>
+                ) : null}
+                <SubscriptionsListView
+                  subscriptions={shown}
+                  today={today}
+                  onEdit={openEditModal}
+                  onAddNew={openNewModal}
+                />
+              </>
+            )}
           </View>
         ) : null}
 
@@ -1283,6 +1335,17 @@ function FlipdueApp() {
           }}
           onUpdate={openUpdate}
           onClose={scan.closeImport}
+        />
+      ) : null}
+
+      {vaultModal ? (
+        <VaultModal
+          editing={vaultModal.item}
+          today={today}
+          onClose={() => setVaultModal(null)}
+          onSave={vault.save}
+          onRenew={vault.renew}
+          onDelete={vault.remove}
         />
       ) : null}
 

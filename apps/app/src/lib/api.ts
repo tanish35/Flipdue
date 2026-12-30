@@ -13,6 +13,8 @@ import type {
   Subscription,
   SubscriptionInput,
   UserProfile,
+  VaultInput,
+  VaultItem,
 } from "@cadence/shared";
 import { getStoredToken, isTauriEnvironment, setStoredToken, usesBearerAuth } from "./storage";
 
@@ -163,6 +165,14 @@ export const api = {
   resendConfirmation: (id: string) =>
     request<{ member: Member; emailError: string | null }>(`/api/members/${id}/resend-confirmation`, { method: "POST" }),
   deleteMember: (id: string) => request<{ ok: boolean }>(`/api/members/${id}`, { method: "DELETE" }),
+  listVault: () => request<{ items: VaultItem[] }>("/api/vault"),
+  createVault: (input: VaultInput) =>
+    request<{ item: VaultItem }>("/api/vault", { method: "POST", body: JSON.stringify(input) }),
+  updateVault: (id: string, input: Partial<VaultInput>) =>
+    request<{ item: VaultItem }>(`/api/vault/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+  deleteVault: (id: string) => request<{ ok: boolean }>(`/api/vault/${id}`, { method: "DELETE" }),
+  renewVault: (id: string, expiresOn?: string) =>
+    request<{ item: VaultItem }>(`/api/vault/${id}/renewed`, { method: "POST", body: JSON.stringify({ expiresOn }) }),
   listDues: () => request<DuesResponse>("/api/dues"),
   updateDue: (id: string, status: "paid" | "unpaid") =>
     request<{ ok: boolean }>(`/api/dues/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
