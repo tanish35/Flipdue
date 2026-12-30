@@ -109,7 +109,7 @@ function oneLetterApart(a: string, b: string): boolean {
   );
 }
 
-function namesService(line: string, service: ScanService): boolean {
+export function namesService(line: string, service: ScanService): boolean {
   const text = simplify(line);
   const terms = [simplify(service.name), ...(ALSO_CALLED[service.slug] ?? [])];
   return terms.some((term) => {
@@ -134,7 +134,7 @@ const BARE_AMOUNT = /^\s*[%?zRF<]?\s?([\d,]+(?:\.\d{2})?)(?:\s*(?:\/|per\s)\s*\w
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const MONTH = `(${MONTHS.join("|")})[a-z]*`;
 
-function readDate(line: string, today: string): string | null {
+export function readDate(line: string, today: string): string | null {
   const year = Number(today.slice(0, 4));
   const build = (d: number, m: number, y: number | null) => {
     const make = (yy: number) => `${yy}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
