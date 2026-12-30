@@ -1,6 +1,6 @@
 {
   "name": "@cadence/worker",
-  "version": "2.1.2",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --config ../../wrangler.jsonc",

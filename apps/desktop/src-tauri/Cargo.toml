@@ -1,6 +1,6 @@
 [package]
 name = "cadence-desktop"
-version = "2.1.2"
+version = "3.0.0"
 description = "Flipdue — native desktop subscription & renewal tracker for macOS & Windows"
 authors = ["Flipdue"]
 edition = "2021"

@@ -42,26 +42,32 @@ build() {
 
   gh release view "$TAG" >/dev/null 2>&1 ||
     gh release create "$TAG" --draft --title "Flipdue $VERSION" --target "$(git rev-parse HEAD)" \
-      --notes "Apps now update themselves, and the downloads are much smaller.
+      --notes "## What's new in Flipdue $VERSION
 
+- **Documents**: track your passport, licence, warranty and anything else that expires, and get reminded in time. It's in the List tab.
+- **Payment alerts (Android, early)**: optionally spot upcoming charges, price changes and new autopays from your notifications. Turn it on in Settings. Everything is read on your phone.
+- **Auto-settle (Android, early)**: money received that matches a household member's share can be marked paid with one tap.
+- New categories: Rent, Loan EMI, Insurance, Investment and Domains.
+
+### Downloads
 - **Android**: most phones want \`Flipdue-arm64.apk\`. Older 32-bit phones use \`Flipdue-armv7.apk\`. \`Flipdue-universal.apk\` runs on both.
-- **Mac** (Apple silicon): \`Flipdue.dmg\`
-- **Windows**: \`Flipdue-setup.exe\` or \`Flipdue.msi\`
-
-Coming from 2.0.0, install this one by hand. On Android, uninstall 2.0.0 first (the signing key changed); your data is in your account."
+- **Mac** (Apple silicon): \`Flipdue.dmg\` (ad-hoc signed; run \`xattr -cr /Applications/Flipdue.app\` if Gatekeeper prompts)
+- **Windows**: unchanged (remains on \`v2.0.1\`)."
   gh release upload "$TAG" "$OUT"/* --clobber
 }
 
 publish() {
   local win="$OUT/windows"
   rm -rf "$win" && mkdir -p "$win"
-  gh release download "$TAG" -D "$win" -p "Flipdue_${VERSION}_x64-setup.exe" -p "Flipdue_${VERSION}_x64_en-US.msi"
-  cp "$win/Flipdue_${VERSION}_x64-setup.exe" "$OUT/Flipdue-setup.exe"
-  cp "$win/Flipdue_${VERSION}_x64_en-US.msi" "$OUT/Flipdue.msi"
-  pnpm --filter @cadence/desktop exec tauri signer sign -f "$KEYS/updater.key" -p "$PASSWORD" "$OUT/Flipdue-setup.exe"
+  # Windows installers are only there if windows.yml was run; without them Windows isn't offered an update.
+  if gh release download "$TAG" -D "$win" -p "Flipdue_${VERSION}_x64-setup.exe" -p "Flipdue_${VERSION}_x64_en-US.msi" 2>/dev/null; then
+    cp "$win/Flipdue_${VERSION}_x64-setup.exe" "$OUT/Flipdue-setup.exe"
+    cp "$win/Flipdue_${VERSION}_x64_en-US.msi" "$OUT/Flipdue.msi"
+    pnpm --filter @cadence/desktop exec tauri signer sign -f "$KEYS/updater.key" -p "$PASSWORD" "$OUT/Flipdue-setup.exe"
+  fi
 
   node - "$VERSION" "$URL" "$OUT" <<'JS'
-const { readFileSync, writeFileSync } = require("node:fs");
+const { existsSync, readFileSync, writeFileSync } = require("node:fs");
 const { createHash } = require("node:crypto");
 const [version, url, out] = process.argv.slice(2);
 const read = (name) => readFileSync(`${out}/${name}`);
@@ -73,7 +79,9 @@ writeFileSync(`${out}/latest.json`, JSON.stringify({
   pub_date: new Date().toISOString(),
   platforms: {
     "darwin-aarch64": desktop("Flipdue.app.tar.gz", "Flipdue.app.tar.gz.sig"),
-    "windows-x86_64": desktop("Flipdue-setup.exe", "Flipdue-setup.exe.sig"),
+    ...(existsSync(`${out}/Flipdue-setup.exe`) && {
+      "windows-x86_64": desktop("Flipdue-setup.exe", "Flipdue-setup.exe.sig"),
+    }),
   },
 }, null, 2));
 writeFileSync(`${out}/android.json`, JSON.stringify({
@@ -86,10 +94,20 @@ writeFileSync(`${out}/android.json`, JSON.stringify({
 }, null, 2));
 JS
 
-  (cd "$OUT" && shasum -a 256 *.apk *.dmg *.exe *.msi > SHA256SUMS.txt)
-  gh release upload "$TAG" "$OUT"/Flipdue-setup.exe "$OUT"/Flipdue.msi "$OUT"/latest.json "$OUT"/android.json "$OUT"/SHA256SUMS.txt --clobber
-  gh release delete-asset "$TAG" "Flipdue_${VERSION}_x64-setup.exe" -y
-  gh release delete-asset "$TAG" "Flipdue_${VERSION}_x64_en-US.msi" -y
+  (
+    cd "$OUT"
+    shopt -s nullglob
+    shasum -a 256 *.apk *.dmg *.exe *.msi > SHA256SUMS.txt
+  )
+  local extra=("$OUT"/latest.json "$OUT"/android.json "$OUT"/SHA256SUMS.txt)
+  if [ -f "$OUT/Flipdue-setup.exe" ]; then
+    extra+=("$OUT"/Flipdue-setup.exe "$OUT"/Flipdue.msi)
+  fi
+  gh release upload "$TAG" "${extra[@]}" --clobber
+  if [ -f "$OUT/Flipdue-setup.exe" ]; then
+    gh release delete-asset "$TAG" "Flipdue_${VERSION}_x64-setup.exe" -y
+    gh release delete-asset "$TAG" "Flipdue_${VERSION}_x64_en-US.msi" -y
+  fi
   gh release edit "$TAG" --draft=false --latest
   echo "Published $TAG. Homebrew cask sha256: $(sha "$OUT/Flipdue.dmg")"
 }
