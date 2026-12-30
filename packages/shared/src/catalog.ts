@@ -105,6 +105,11 @@ export const DEFAULT_CATEGORIES = [
   "News & Reading",
   "Utilities",
   "Finance",
+  "Rent",
+  "Loan EMI",
+  "Insurance",
+  "Investment",
+  "Domains",
   "Other",
 ];
 
