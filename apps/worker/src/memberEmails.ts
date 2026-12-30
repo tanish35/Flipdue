@@ -5,7 +5,7 @@ import { resolveEmail } from "./email.ts";
 import { renderEmail } from "./emailTemplate.ts";
 import { emailHash } from "./members.ts";
 import { page } from "./page.ts";
-import type { Env, MemberRow, UserRow } from "./types.ts";
+import type { Env, MemberRow, UserRow, VaultRow } from "./types.ts";
 
 const CONFIRM_TTL_SECONDS = 7 * 86_400;
 const DAILY_CONFIRMS_PER_USER = 5;
@@ -123,6 +123,26 @@ export async function sendMemberReminder(
       ...(payUrl ? { cta: { label: upi ? "Pay with UPI" : "Mark as paid", url: payUrl } } : {}),
       ...(upi ? { qr: { url: `${payUrl}/qr.png`, caption: `Scan to pay ${user.upi_id}` } } : {}),
     },
+    unsubscribeLink(env, member),
+  );
+  return "sent";
+}
+
+/** Tells one confirmed member that something of theirs is about to expire. */
+export async function sendMemberExpiry(
+  env: Env,
+  user: UserRow,
+  member: MemberRow,
+  item: VaultRow,
+  when: string,
+): Promise<"sent" | "skipped"> {
+  if (!member.email) return "skipped";
+  await sendMemberEmail(
+    env,
+    member.email,
+    `Expiry Reminder: ${item.title} (${when})`,
+    `${item.title} expires ${when} on ${item.expires_on}. You're getting this because ${user.name} added you on Flipdue.`,
+    { heading: `${item.title} is about to expire` },
     unsubscribeLink(env, member),
   );
   return "sent";

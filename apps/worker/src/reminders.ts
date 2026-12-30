@@ -6,11 +6,12 @@ import {
   percentFor,
   type Subscription,
 } from "@cadence/shared";
-import type { ReminderJob } from "./delivery.ts";
+import { logTableFor, type ReminderJob } from "./delivery.ts";
 import { recordDues } from "./dues.ts";
 import { loadShares } from "./members.ts";
 import { mapSubscription } from "./subscriptions.ts";
-import type { Env, MemberRow, NotificationChannelRow, SubscriptionRow, UserRow } from "./types.ts";
+import type { Env, MemberRow, NotificationChannelRow, SubscriptionRow, UserRow, VaultRow } from "./types.ts";
+import { listVaultRows } from "./vault.ts";
 
 /**
  * The cron's job is only to find what's due. Each reminder is claimed with a `queued`
@@ -114,12 +115,18 @@ export async function runScheduledReminders(env: Env, now: Date = new Date()): P
       .map((sub) => ({ sub, daysUntil: diffDays(local.date, sub.cancellationDate!) }))
       .filter((c) => c.daysUntil === 0 || c.daysUntil === c.sub.cancellationDaysBefore);
 
-    if (coming.length === 0 && cancelling.length === 0) continue;
+    // Documents and other things that expire: on the chosen day, a week before and on the day.
+    const expiring = (await listVaultRows(env, user.id))
+      .map((item) => ({ item, daysUntil: diffDays(local.date, item.expires_on) }))
+      .filter((e) => [e.item.remind_days_before, 7, 0].includes(e.daysUntil));
+
+    if (coming.length === 0 && cancelling.length === 0 && expiring.length === 0) continue;
 
     const jobs = [
       ...(coming.length > 0 ? await claimMemberJobs(env, user, coming, now) : []),
       ...(coming.length > 0 ? await claimChannelJobs(env, user, coming, now) : []),
       ...(cancelling.length > 0 ? await claimCancellationJobs(env, user, cancelling, now) : []),
+      ...(expiring.length > 0 ? await claimVaultJobs(env, user, expiring, now) : []),
     ];
     queuedNotifications += await enqueue(env, jobs);
   }
@@ -160,20 +167,22 @@ async function claimMemberJobs(env: Env, user: UserRow, coming: Coming, now: Dat
   return jobs;
 }
 
+async function ownChannels(env: Env, userId: string): Promise<NotificationChannelRow[]> {
+  const res = await env.DB.prepare(`SELECT * FROM notification_channels WHERE user_id = ? AND enabled = 1`)
+    .bind(userId)
+    .all<NotificationChannelRow>();
+  // Every built-in email channel mails the same account address, so send through only one.
+  const isBuiltInEmail = (ch: NotificationChannelRow) =>
+    ch.type === "email" && !ch.config_json.includes('"mode":"custom"');
+  return (res.results ?? []).filter((ch, i, all) => !isBuiltInEmail(ch) || all.findIndex(isBuiltInEmail) === i);
+}
+
 /** Your own channels hear on the chosen day before and on the day itself. */
 async function claimChannelJobs(env: Env, user: UserRow, coming: Coming, now: Date): Promise<ReminderJob[]> {
   const due = coming.filter((c) => c.daysUntil === 0 || c.daysUntil === c.sub.reminderDaysBefore);
   if (due.length === 0) return [];
 
-  const channelsRes = await env.DB.prepare(`SELECT * FROM notification_channels WHERE user_id = ? AND enabled = 1`)
-    .bind(user.id)
-    .all<NotificationChannelRow>();
-  // Every built-in email channel mails the same account address, so send through only one.
-  const isBuiltInEmail = (ch: NotificationChannelRow) =>
-    ch.type === "email" && !ch.config_json.includes('"mode":"custom"');
-  const channels = (channelsRes.results ?? []).filter(
-    (ch, i, all) => !isBuiltInEmail(ch) || all.findIndex(isBuiltInEmail) === i,
-  );
+  const channels = await ownChannels(env, user.id);
 
   const jobs: ReminderJob[] = [];
   for (const { sub, daysUntil } of due) {
@@ -192,14 +201,7 @@ async function claimChannelJobs(env: Env, user: UserRow, coming: Coming, now: Da
 }
 
 async function claimCancellationJobs(env: Env, user: UserRow, cancelling: Coming, now: Date): Promise<ReminderJob[]> {
-  const channelsRes = await env.DB.prepare(`SELECT * FROM notification_channels WHERE user_id = ? AND enabled = 1`)
-    .bind(user.id)
-    .all<NotificationChannelRow>();
-  const isBuiltInEmail = (ch: NotificationChannelRow) =>
-    ch.type === "email" && !ch.config_json.includes('"mode":"custom"');
-  const channels = (channelsRes.results ?? []).filter(
-    (ch, i, all) => !isBuiltInEmail(ch) || all.findIndex(isBuiltInEmail) === i,
-  );
+  const channels = await ownChannels(env, user.id);
 
   const jobs: ReminderJob[] = [];
   for (const { sub, daysUntil } of cancelling) {
@@ -218,6 +220,39 @@ async function claimCancellationJobs(env: Env, user: UserRow, cancelling: Coming
   return jobs;
 }
 
+async function claimVaultJobs(
+  env: Env,
+  user: UserRow,
+  expiring: Array<{ item: VaultRow; daysUntil: number }>,
+  now: Date,
+): Promise<ReminderJob[]> {
+  const channels = await ownChannels(env, user.id);
+  const jobs: ReminderJob[] = [];
+  for (const { item, daysUntil } of expiring) {
+    for (const ch of channels) {
+      const id = crypto.randomUUID();
+      const claimed = await env.DB.prepare(
+        `INSERT OR IGNORE INTO vault_notification_logs (id, user_id, item_id, channel_id, expires_on, days_before, status, sent_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'queued', ?)`,
+      )
+        .bind(id, user.id, item.id, ch.id, item.expires_on, daysUntil, now.toISOString())
+        .run();
+      if (claimed.meta.changes) jobs.push({ kind: "vault", logId: id });
+    }
+    // The member it belongs to hears too, if they've confirmed their address.
+    if (!item.member_id || !env.RESEND_API_KEY?.trim()) continue;
+    const id = crypto.randomUUID();
+    const claimed = await env.DB.prepare(
+      `INSERT OR IGNORE INTO vault_member_logs (id, item_id, member_id, expires_on, days_before, status, sent_at)
+       SELECT ?, ?, m.id, ?, ?, 'queued', ? FROM members m WHERE m.id = ? AND m.email_status = 'confirmed'`,
+    )
+      .bind(id, item.id, item.expires_on, daysUntil, now.toISOString(), item.member_id)
+      .run();
+    if (claimed.meta.changes) jobs.push({ kind: "vaultMember", logId: id });
+  }
+  return jobs;
+}
+
 async function enqueue(env: Env, jobs: ReminderJob[]): Promise<number> {
   for (let i = 0; i < jobs.length; i += 100) {
     const batch = jobs.slice(i, i + 100);
@@ -226,12 +261,7 @@ async function enqueue(env: Env, jobs: ReminderJob[]): Promise<number> {
     } catch (err) {
       // Give up the claims not yet queued, so the next run picks them up.
       for (const job of jobs.slice(i)) {
-        const table =
-          job.kind === "member"
-            ? "member_notification_logs"
-            : job.kind === "cancel"
-              ? "cancellation_notification_logs"
-              : "notification_logs";
+        const table = logTableFor(job.kind);
         await env.DB.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(job.logId).run();
       }
       throw err;

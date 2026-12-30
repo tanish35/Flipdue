@@ -116,6 +116,22 @@ export interface Due {
   canPayByUpi: boolean;
 }
 
+export type VaultKind = "passport" | "license" | "vehicle" | "insurance" | "warranty" | "domain" | "other";
+
+/** Something that expires but isn't paid on a cycle. */
+export interface VaultItem {
+  id: string;
+  memberId: string | null; // null = you
+  kind: VaultKind;
+  title: string;
+  expiresOn: string; // YYYY-MM-DD
+  repeatMonths: number | null;
+  remindDaysBefore: number;
+  notes: string;
+}
+
+export type VaultInput = Omit<VaultItem, "id">;
+
 export interface Invite {
   memberId: string;
   ownerName: string;

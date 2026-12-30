@@ -89,3 +89,17 @@ export interface NotificationChannelRow {
   created_at: string;
   updated_at: string;
 }
+
+export interface VaultRow {
+  id: string;
+  user_id: string;
+  member_id: string | null;
+  kind: string;
+  title: string;
+  expires_on: string;
+  repeat_months: number | null;
+  remind_days_before: number;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}

@@ -57,6 +57,13 @@ import {
   handleUpdateSubscription,
 } from "./subscriptions.ts";
 import type { Env } from "./types.ts";
+import {
+  handleCreateVault,
+  handleDeleteVault,
+  handleListVault,
+  handleRenewVault,
+  handleUpdateVault,
+} from "./vault.ts";
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -185,6 +192,21 @@ export default {
           const res = await handleMarkPaid(request, env, user, paidMatch[1]!);
           if (res.ok) scheduleAutoSyncIfConnected(env, user, ctx);
           return res;
+        }
+
+        if (pathname === "/api/vault" && method === "GET") {
+          return handleListVault(request, env, user);
+        }
+        if (pathname === "/api/vault" && method === "POST") {
+          return handleCreateVault(request, env, user);
+        }
+        const vaultMatch = /^\/api\/vault\/([A-Za-z0-9-]+)(\/renewed)?$/.exec(pathname);
+        if (vaultMatch && vaultMatch[2] && method === "POST") {
+          return handleRenewVault(request, env, user, vaultMatch[1]!);
+        }
+        if (vaultMatch && !vaultMatch[2]) {
+          if (method === "PATCH") return handleUpdateVault(request, env, user, vaultMatch[1]!);
+          if (method === "DELETE") return handleDeleteVault(request, env, user, vaultMatch[1]!);
         }
 
         if (pathname === "/api/members" && method === "GET") {
