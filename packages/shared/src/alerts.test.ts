@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dedupeAlerts, matchDebit, parseAlert, type PaymentAlert } from "./alerts.ts";
+import { collectAlerts, dedupeAlerts, matchDebit, parseAlert, radarCards, type PaymentAlert, type StoredAlert } from "./alerts.ts";
 import { readDate } from "./scan.ts";
 
 // Every message below is synthetic: written to the usual shape of Indian bank and UPI
@@ -93,4 +93,65 @@ test("suggests a known service that isn't tracked, and nothing otherwise", () =>
   assert.equal(match({ party: "Sharma Stores" }), null);
   assert.equal(match({ party: null }), null);
   assert.equal(match({ party: "Netflix", kind: "credit" }), null);
+});
+
+test("keeps parsed fields only, and forgets after 90 days", () => {
+  const inbox = [
+    { text: "Rs 649 will be debited towards Netflix on 5 Jan", at: new Date(2026, 11, 30).getTime() },
+    { text: "123456 is your OTP for Rs 649", at },
+  ];
+  const stored = collectAlerts([], inbox, at);
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0]!.date, "2027-01-05");
+  assert.ok(!("text" in stored[0]!));
+  assert.equal(collectAlerts(stored, [], at + 91 * 86_400_000).length, 0);
+});
+
+test("a dismissed alert stays dismissed when it is announced again", () => {
+  const inbox = [{ text: "You paid ₹139 to Spotify", at }];
+  const stored = collectAlerts([], inbox, at).map((a) => ({ ...a, dismissed: true }));
+  const again = collectAlerts(stored, [{ text: "Rs 139 paid to Spotify", at: at + 1000 }], at);
+  assert.deepEqual(again.map((a) => a.dismissed), [true]);
+});
+
+const tracked = (extra: object = {}) => [
+  { id: "1", name: "Netflix", iconKey: "netflix", price: 649, currency: "INR", status: "active", canceledAt: null as string | null, ...extra },
+];
+const stored = (extra: Partial<StoredAlert> = {}): StoredAlert => ({
+  id: "a",
+  kind: "debit",
+  amount: 649,
+  currency: "INR",
+  party: "Netflix",
+  date: null,
+  seenAt: at,
+  ...extra,
+});
+const kinds = (alerts: StoredAlert[], subs = tracked()) => radarCards(alerts, subs, services, "2027-01-04").map((c) => c.kind);
+
+test("says nothing about an expected charge", () => {
+  assert.deepEqual(kinds([stored()]), []);
+  assert.deepEqual(kinds([stored({ kind: "upcoming_debit", date: "2027-01-05" })]), ["upcoming"]);
+  assert.deepEqual(kinds([stored({ kind: "upcoming_debit", date: "2027-01-02" })]), []);
+});
+
+test("flags a new price, a charge after cancelling, and a new service", () => {
+  assert.deepEqual(kinds([stored({ amount: 699 })]), ["price"]);
+  const canceled = tracked({ status: "canceled", canceledAt: "2027-01-01" });
+  assert.deepEqual(kinds([stored()], canceled), ["after_cancel"]);
+  assert.deepEqual(kinds([stored({ date: "2026-12-05" })], canceled), []);
+  assert.deepEqual(kinds([stored({ party: "Spotify" })]), ["new"]);
+  assert.deepEqual(kinds([stored({ party: "Cult Fit", kind: "mandate_created" })]), ["new"]);
+  assert.deepEqual(kinds([stored({ party: "Sharma Stores" })]), []);
+});
+
+test("one card stands for all alerts about the same thing", () => {
+  const cards = radarCards(
+    [stored({ amount: 699 }), stored({ id: "b", amount: 699, seenAt: at + 86_400_000 })],
+    tracked(),
+    services,
+    "2027-01-04",
+  );
+  assert.equal(cards.length, 1);
+  assert.deepEqual(cards[0]!.ids, ["b", "a"]);
 });

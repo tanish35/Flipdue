@@ -1,4 +1,5 @@
-import { findTracked, namesService } from "./scan.ts";
+import { addDays, diffDays, stepRenewalDate } from "./dates.ts";
+import { findTracked, namesService, readDate } from "./scan.ts";
 
 export type AlertKind = "upcoming_debit" | "debit" | "credit" | "mandate_created" | "mandate_cancelled";
 
@@ -96,4 +97,79 @@ export function matchDebit<
     return { subscription, priceChanged };
   }
   return service ? { suggestedService: service } : null;
+}
+
+export interface StoredAlert extends PaymentAlert {
+  id: string;
+  /** Milliseconds since 1970, when the notification arrived. */
+  seenAt: number;
+  dismissed?: boolean;
+}
+
+const KEEP_MS = 90 * 86_400_000;
+
+/**
+ * Parses what the phone queued and folds it into what is already stored. Only parsed
+ * fields come out: the message text is not kept.
+ */
+export function collectAlerts(
+  stored: StoredAlert[],
+  inbox: Array<{ text: string; at: number }>,
+  now: number,
+): StoredAlert[] {
+  const fresh = inbox.flatMap(({ text, at }) => {
+    const sent = localDay(at);
+    const alert = parseAlert(text, (line) => {
+      const date = readDate(line, sent);
+      // "5 Jan" read in December means next month, not eleven months ago.
+      if (date && diffDays(date, sent) > 180) return stepRenewalDate(date, "yearly", 1);
+      return date;
+    });
+    return alert ? [{ ...alert, id: `${at}-${alert.kind}-${alert.amount}`, seenAt: at }] : [];
+  });
+  return dedupeAlerts<StoredAlert>([...stored, ...fresh]).filter((a) => now - a.seenAt < KEEP_MS);
+}
+
+export interface RadarCardData<S, C> {
+  kind: "after_cancel" | "price" | "upcoming" | "new";
+  /** The latest alert behind the card. */
+  alert: StoredAlert;
+  /** Every alert the card stands for, so dismissing it doesn't bring back an older one. */
+  ids: string[];
+  subscription: S | null;
+  service: C | null;
+}
+
+/** What is worth telling the user about, newest first, one card per subscription or payee. */
+export function radarCards<
+  S extends { id: string; name: string; iconKey: string; price: number; currency: string; status: string; canceledAt: string | null },
+  C extends { slug: string; name: string; iconKey: string },
+>(alerts: StoredAlert[], subscriptions: S[], services: C[], today: string): Array<RadarCardData<S, C>> {
+  const cards = new Map<string, RadarCardData<S, C>>();
+  for (const alert of [...alerts].sort((a, b) => b.seenAt - a.seenAt)) {
+    if (alert.dismissed || alert.kind === "credit" || alert.kind === "mandate_cancelled") continue;
+    const match = matchDebit(alert, subscriptions, services);
+    const subscription = match && "subscription" in match ? match.subscription : null;
+    const service = match && "suggestedService" in match ? match.suggestedService : null;
+    const day = alert.date ?? localDay(alert.seenAt);
+
+    let kind: RadarCardData<S, C>["kind"] | null = null;
+    if (subscription?.status === "canceled") {
+      const after = subscription.canceledAt !== null && day >= subscription.canceledAt;
+      if (after && (alert.kind === "debit" || alert.kind === "upcoming_debit")) kind = "after_cancel";
+    } else if (subscription) {
+      if ("priceChanged" in match! && match.priceChanged) kind = "price";
+      // With no date in the text, "will be debited" is only news for a day or two.
+      else if (alert.kind === "upcoming_debit" && diffDays(today, alert.date ?? addDays(day, 1)) >= 0) kind = "upcoming";
+    } else if (service || (alert.kind === "mandate_created" && alert.party)) {
+      kind = "new";
+    }
+    if (!kind) continue;
+
+    const key = subscription?.id ?? service?.slug ?? alert.party!.toLowerCase();
+    const card = cards.get(key);
+    if (card) card.ids.push(alert.id);
+    else cards.set(key, { kind, alert, ids: [alert.id], subscription, service });
+  }
+  return [...cards.values()];
 }
