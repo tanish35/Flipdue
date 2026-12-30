@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://flipdue.xyz/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://flipdue.xyz/features</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://flipdue.xyz/download</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://flipdue.xyz/faq</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://flipdue.xyz/compare</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://flipdue.xyz/video</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://flipdue.xyz/privacy</loc></url>
 </urlset>

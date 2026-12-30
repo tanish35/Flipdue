@@ -68,7 +68,7 @@ ${content.stories.map((s) => `<h2>${escape(s.title)}</h2>\n<p>${escape(s.body)}<
 <p><a style="color:inherit" href="${release}/Flipdue-arm64.apk">Android APK</a> · <a style="color:inherit" href="${release}/Flipdue.dmg">Mac (Apple silicon)</a> · <a style="color:inherit" href="${release}/Flipdue-setup.exe">Windows</a> · iPhone coming soon</p>
 <h2>Frequently asked</h2>
 ${content.faqs.map((f) => `<h3>${escape(f.q)}</h3>\n<p>${escape(f.a)}</p>`).join("\n")}
-<p><a style="color:inherit" href="/video">Watch the video</a> · <a style="color:inherit" href="/privacy">Privacy</a> · <a style="color:inherit" href="https://github.com/tanish35/Flipdue">Source code</a></p>
+<p><a style="color:inherit" href="/features">Features</a> · <a style="color:inherit" href="/download">Download</a> · <a style="color:inherit" href="/faq">FAQ</a> · <a style="color:inherit" href="/compare">Compare</a> · <a style="color:inherit" href="/video">Watch the video</a> · <a style="color:inherit" href="/privacy">Privacy</a> · <a style="color:inherit" href="https://github.com/tanish35/Flipdue">Source code</a></p>
 </div>
 </main>`;
 

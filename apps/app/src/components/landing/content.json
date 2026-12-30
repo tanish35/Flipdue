@@ -36,6 +36,12 @@
     "JSON & CSV export",
     "Open source"
   ],
+  "platforms": [
+    {"key": "android", "name": "Android", "benefits": ["Add subscriptions by sharing a screenshot", "Finds subscription apps already on your phone", "Flags the ones you haven't opened in a month", "Reminders on the phone, even when offline", "Sign in with your phone's Google account"], "note": "Your phone will ask you to allow installs from the browser."},
+    {"key": "mac", "name": "Mac", "benefits": ["Its own window in your Dock", "Menu bar and shortcuts: ⌘N to add, ⌘1–5 to switch", "Native macOS notifications while it's open"], "note": "Apple silicon. Unsigned by Apple: right-click, then Open, the first time."},
+    {"key": "windows", "name": "Windows", "benefits": ["Its own window in your taskbar", "Keyboard shortcuts: Ctrl+N to add, Ctrl+1–5 to switch", "Windows notifications while it's open"], "note": "64-bit Windows."},
+    {"key": "ios", "name": "iPhone", "benefits": ["A native iPhone app is on the way", "Until then, the web app works in Safari"]}
+  ],
   "faqs": [
     {
       "q": "Is Flipdue really free to use and host?",

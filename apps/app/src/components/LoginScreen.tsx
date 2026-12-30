@@ -77,6 +77,14 @@ const HERO: Record<VisitorPlatform, { eyebrow: string; copy: string }> = {
   other: { eyebrow: FREE, copy: `${INTRO} Free on Web, Android, Mac and Windows.` },
 };
 
+const SITE_PAGES = [
+  ["/features", "Features"],
+  ["/download", "Download"],
+  ["/faq", "FAQ"],
+  ["/compare", "Compare"],
+  ["/privacy", "Privacy"],
+] as const;
+
 /** Sample subscriptions so the hero calendar turns with real tactile data. */
 function sampleSubscriptions(today: string): Subscription[] {
   const { year, month } = parseDate(today);
@@ -653,15 +661,18 @@ export function LoginScreen({
       {/* Minimal Footer */}
       <View style={styles.footer}>
         <Text style={styles.footerText}>Flipdue 2.0 · Free & self-hostable on Cloudflare Workers + D1 · flipdue.xyz</Text>
-        <Text
-          style={styles.footerLink}
-          accessibilityRole="link"
-          // @ts-ignore renders a real anchor on web
-          href={Platform.OS === "web" ? "/privacy" : undefined}
-          onPress={Platform.OS === "web" ? undefined : () => Linking.openURL(`${getApiBaseUrl()}/privacy`)}
-        >
-          Privacy
-        </Text>
+        {SITE_PAGES.map(([path, label]) => (
+          <Text
+            key={path}
+            style={styles.footerLink}
+            accessibilityRole="link"
+            // @ts-ignore renders a real anchor on web
+            href={Platform.OS === "web" ? path : undefined}
+            onPress={Platform.OS === "web" ? undefined : () => Linking.openURL(`${getApiBaseUrl()}${path}`)}
+          >
+            {label}
+          </Text>
+        ))}
         <Pressable onPress={() => Linking.openURL(REPO_URL)}>
           <Text style={styles.footerLink}>GitHub</Text>
         </Pressable>

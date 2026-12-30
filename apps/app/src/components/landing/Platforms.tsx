@@ -5,6 +5,7 @@ import { useTheme } from "../../lib/themeContext";
 import type { ThemeColors } from "../../theme";
 import { DOWNLOADS, visitorPlatform, type VisitorPlatform } from "./downloads";
 import { Reveal } from "./motion";
+import content from "./content.json";
 
 interface Platform {
   key: VisitorPlatform;
@@ -17,60 +18,27 @@ interface Platform {
   alts?: { label: string; url: string }[];
 }
 
-const PLATFORMS: Platform[] = [
-  {
-    key: "android",
-    name: "Android",
+const LINKS: Record<string, Pick<Platform, "Icon" | "url" | "action" | "alts">> = {
+  android: {
     Icon: Smartphone,
-    benefits: [
-      "Add subscriptions by sharing a screenshot",
-      "Finds subscription apps already on your phone",
-      "Flags the ones you haven't opened in a month",
-      "Reminders on the phone, even when offline",
-      "Sign in with your phone's Google account",
-    ],
     url: DOWNLOADS.android,
     action: "Download APK",
     alts: [
       { label: "older phone? universal APK", url: DOWNLOADS.androidUniversal },
       { label: "add to Obtainium", url: DOWNLOADS.obtainium },
     ],
-    note: "Your phone will ask you to allow installs from the browser.",
   },
-  {
-    key: "mac",
-    name: "Mac",
-    Icon: Apple,
-    benefits: [
-      "Its own window in your Dock",
-      "Menu bar and shortcuts: ⌘N to add, ⌘1–5 to switch",
-      "Native macOS notifications while it's open",
-    ],
-    url: DOWNLOADS.mac,
-    action: "Download DMG",
-    note: "Apple silicon. Unsigned by Apple: right-click, then Open, the first time.",
-  },
-  {
-    key: "windows",
-    name: "Windows",
+  mac: { Icon: Apple, url: DOWNLOADS.mac, action: "Download DMG" },
+  windows: {
     Icon: Monitor,
-    benefits: [
-      "Its own window in your taskbar",
-      "Keyboard shortcuts: Ctrl+N to add, Ctrl+1–5 to switch",
-      "Windows notifications while it's open",
-    ],
     url: DOWNLOADS.windows,
     action: "Download .exe",
-    note: "64-bit Windows.",
     alts: [{ label: "or the .msi", url: DOWNLOADS.windowsMsi }],
   },
-  {
-    key: "ios",
-    name: "iPhone",
-    Icon: Apple,
-    benefits: ["A native iPhone app is on the way", "Until then, the web app works in Safari"],
-  },
-];
+  ios: { Icon: Apple },
+};
+
+const PLATFORMS = content.platforms.map((p) => ({ ...p, ...LINKS[p.key] })) as Platform[];
 
 export function Platforms({ wide, onSignIn }: { wide: boolean; onSignIn: () => void }) {
   const { colors, shadows, isDark } = useTheme();
