@@ -45,9 +45,9 @@ const SELECT_DUES = `SELECT d.*, m.name AS member_name, m.email AS member_email,
   JOIN users u ON u.id = m.user_id`;
 
 /** upi:// deep link that payment apps and QR scanners understand. UPI only takes rupees. */
-export function upiLink(due: { owner_upi: string | null; owner_name: string; amount: number; currency: string; subscription_name: string }): string | null {
+export function upiLink(due: { id: string; owner_upi: string | null; owner_name: string; amount: number; currency: string; subscription_name: string }): string | null {
   if (!due.owner_upi || due.currency !== "INR") return null;
-  return `upi://pay?pa=${due.owner_upi}&pn=${encodeURIComponent(due.owner_name)}&am=${due.amount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(due.subscription_name)}`;
+  return `upi://pay?pa=${due.owner_upi}&pn=${encodeURIComponent(due.owner_name)}&am=${due.amount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(`${due.subscription_name} FD${due.id.slice(0, 6)}`)}`;
 }
 
 function mapDue(row: DueRow): Due {

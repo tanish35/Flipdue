@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { handleClaimDue, handleListDues, handleMarkSharePaid, handlePayPage, handlePayQr, handleRespondInvite, handleUpdateDue } from "./dues.ts";
+import { handleClaimDue, handleListDues, handleMarkSharePaid, handlePayPage, handlePayQr, handleRespondInvite, handleUpdateDue, upiLink } from "./dues.ts";
 import { runScheduledReminders } from "./reminders.ts";
 import { handleUpdateSettings } from "./settings.ts";
 import { addMember, addSub, realFetch, reminderTime, req, setup } from "./testSupport.ts";
@@ -118,5 +118,12 @@ describe("member dues", () => {
   it("rejects a malformed UPI ID", async () => {
     const { env, user } = await setup();
     assert.equal((await handleUpdateSettings(req({ upiId: "x@y&am=1" }), env, user)).status, 400);
+  });
+});
+
+describe("UPI link", () => {
+  it("carries the subscription name and a short reference in the note", () => {
+    const link = upiLink({ id: "abcdef12-3456", owner_upi: "me@upi", owner_name: "Me", amount: 199, currency: "INR", subscription_name: "Netflix" });
+    assert.match(link!, /&tn=Netflix%20FDabcdef$/);
   });
 });
