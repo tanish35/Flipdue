@@ -1,7 +1,7 @@
 {
   "name": "cadence-renewals",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.0.1",
   "packageManager": "pnpm@10.15.0",
   "scripts": {
     "dev:worker": "pnpm --filter @cadence/worker dev",

@@ -44,10 +44,7 @@ build() {
     gh release create "$TAG" --draft --title "Flipdue $VERSION" --target "$(git rev-parse HEAD)" \
       --notes "## What's new in Flipdue $VERSION
 
-- **Documents**: track your passport, licence, warranty and anything else that expires, and get reminded in time. It's in the List tab.
-- **Payment alerts (Android, early)**: optionally spot upcoming charges, price changes and new autopays from your notifications. Turn it on in Settings. Everything is read on your phone.
-- **Auto-settle (Android, early)**: money received that matches a household member's share can be marked paid with one tap.
-- New categories: Rent, Loan EMI, Insurance, Investment and Domains.
+- **Mac notifications fixed**: Flipdue now asks macOS for permission properly, and tells you why when an alert can't be shown.
 
 ### Downloads
 - **Android**: most phones want \`Flipdue-arm64.apk\`. Older 32-bit phones use \`Flipdue-armv7.apk\`. \`Flipdue-universal.apk\` runs on both.
