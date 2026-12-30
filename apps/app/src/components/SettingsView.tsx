@@ -36,8 +36,11 @@ import { TestResultPopup, type TestResult } from "./TestResultPopup";
 import { useTheme } from "../lib/themeContext";
 import { type ThemeColors } from "../theme";
 import { Choices, ConfirmText, Field, PillButton, PrimaryButton, Row, SectionTitle, TextAction, Toggle } from "./ui";
+import { RadarSetup } from "./RadarSetup";
+import type { Radar } from "../lib/useRadar";
 
 interface SettingsViewProps {
+  radar: Radar;
   user: UserProfile;
   subscriptions: Subscription[];
   today: string;
@@ -70,6 +73,7 @@ function clock(minutes: number): string {
 }
 
 export function SettingsView({
+  radar,
   user,
   subscriptions,
   today,
@@ -623,6 +627,12 @@ export function SettingsView({
         {chStatus ? <Text style={styles.status}>{chStatus}</Text> : null}
         {prefsMsg ? <Text style={[styles.status, { color: colors.dangerRed }]}>{prefsMsg}</Text> : null}
       </View>
+
+      {radar.supported ? (
+        <View style={styles.section}>
+          <RadarSetup radar={radar} />
+        </View>
+      ) : null}
 
       <View style={styles.section}>
         <SectionTitle>Calendar</SectionTitle>

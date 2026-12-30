@@ -17,12 +17,25 @@ interface ScanModule {
   hasUsageAccess(): boolean;
   openUsageAccess(): void;
   usage(names: string[], days: number): AppUsage[];
+  hasNotificationAccess(): boolean;
+  openNotificationAccess(): void;
+  openAppSettings(): void;
+  setAlertsEnabled(enabled: boolean): void;
+  takeAlerts(): string;
   addListener(event: "onShare", listener: (payload: { uri: string }) => void): { remove: () => void };
 }
 
 const native = Platform.OS === "android" ? requireOptionalNativeModule<ScanModule>("FlipdueScan") : null;
 
 export const canScan = native !== null;
+
+/** Payment alerts need the notification listener, which only the Android app has. */
+export const canRadar = typeof native?.takeAlerts === "function";
+export const hasNotificationAccess = () => native?.hasNotificationAccess() ?? false;
+export const openNotificationAccess = () => native?.openNotificationAccess();
+export const openAppSettings = () => native?.openAppSettings();
+export const setAlertsEnabled = (enabled: boolean) => native?.setAlertsEnabled(enabled);
+export const takeAlerts = (): Array<{ text: string; at: number }> => JSON.parse(native?.takeAlerts() ?? "[]");
 
 /** Calls back for each screenshot shared into the app, including the one that opened it. */
 export function onSharedImage(listener: (uri: string) => void): () => void {

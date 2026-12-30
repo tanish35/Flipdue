@@ -41,9 +41,12 @@ import {
   todayInTimezone,
   upcomingCancellations,
   addDays,
+  stepRenewalDate,
+  type CatalogService,
   type ExchangeRatesPayload,
   type GroupedDayRenewals,
   type Member,
+  type Due,
   type Subscription,
   type SubscriptionInput,
   type VaultItem,
@@ -58,6 +61,9 @@ import { useIdle } from "./lib/useIdle";
 import { useVault } from "./lib/useVault";
 import { VaultView } from "./components/VaultView";
 import { VaultModal } from "./components/VaultModal";
+import { useRadar } from "./lib/useRadar";
+import { RadarCards } from "./components/RadarCard";
+import { SettleCards } from "./components/SettleCard";
 import { IdleSection } from "./components/IdleSection";
 import type { ImportRow } from "./components/ScanSheets";
 import { ImportSheet, SuggestionsSheet, subscriptionFor } from "./components/ScanSheets";
@@ -499,6 +505,11 @@ function FlipdueApp() {
     [vault.items, today, activeFilter],
   );
 
+  const radar = useRadar(Boolean(user), subscriptions, dues.owed, today);
+  useEffect(() => {
+    if (radar.hasCredits) loadDues().catch(() => undefined);
+  }, [radar.hasCredits, loadDues]);
+
   // Configure native mobile notifications once on mount
   useEffect(() => {
     configureMobileNotifications().catch(() => undefined);
@@ -606,6 +617,19 @@ function FlipdueApp() {
   const handleMarkPaid = async (id: string) => {
     const res = await api.markPaid(id);
     setSubscriptions((prev) => prev.map((s) => (s.id === id ? res.subscription : s)));
+    hapticSuccess();
+  };
+
+  const handleUpdatePrice = async (sub: Subscription, price: number) => {
+    const res = await api.updateSubscription(sub.id, { price });
+    setSubscriptions((prev) => prev.map((s) => (s.id === sub.id ? res.subscription : s)));
+  };
+
+  const handleSettle = async (due: Due, payer: string | null, alertId: string) => {
+    await api.updateDue(due.id, "paid");
+    if (payer) await radar.learnPayer(due.memberId, payer);
+    await radar.dismiss([alertId]);
+    await loadDues();
     hapticSuccess();
   };
 
@@ -793,6 +817,8 @@ function FlipdueApp() {
   };
 
   const handleLogout = async () => {
+    // What the phone collected belongs to this account.
+    await radar.turnOff().catch(() => undefined);
     await clearScheduledDeviceNotifications();
     await api.logout();
     await signOutOfGoogle();
@@ -1107,6 +1133,38 @@ function FlipdueApp() {
                 onEditSubscription={openEditModal}
                 onAddNew={openNewModal}
               />
+              <SettleCards
+                settlements={radar.settlements}
+                today={today}
+                onConfirm={handleSettle}
+                onDismiss={radar.dismiss}
+              />
+              <RadarCards
+                cards={radar.cards}
+                today={today}
+                onAdd={({ alert, service, ids }) => {
+                  // A charge already made repeats next month; an upcoming one is still to come.
+                  const date = !alert.date
+                    ? addDays(today, 30)
+                    : alert.kind === "upcoming_debit"
+                      ? alert.date
+                      : stepRenewalDate(alert.date, "monthly", 1);
+                  const input = service?.category
+                    ? subscriptionFor(service as CatalogService, alert.amount, alert.currency, "monthly", date)
+                    : {
+                        name: service?.name ?? alert.party!,
+                        price: alert.amount,
+                        currency: alert.currency,
+                        billingCycle: "monthly" as const,
+                        nextRenewalDate: date,
+                      };
+                  openDraftModal(input, "From a payment alert. Check the details, then save.");
+                  radar.dismiss(ids);
+                }}
+                onUpdatePrice={handleUpdatePrice}
+                onPlanCancel={(sub) => handlePlanCancel(sub.id)}
+                onDismiss={radar.dismiss}
+              />
               <IdleSection
                 idle={unused.idle}
                 askForAccess={unused.askForAccess}
@@ -1179,6 +1237,12 @@ function FlipdueApp() {
 
         {activeTab === "household" ? (
           <View style={styles.innerPage}>
+            <SettleCards
+              settlements={radar.settlements}
+              today={today}
+              onConfirm={handleSettle}
+              onDismiss={radar.dismiss}
+            />
             <HouseholdView
               subscriptions={subscriptions}
               currency={baseCurrency}
@@ -1197,6 +1261,7 @@ function FlipdueApp() {
         {activeTab === "settings" ? (
           <View style={styles.innerPage}>
             <SettingsView
+              radar={radar}
               user={user}
               subscriptions={subscriptions}
               today={today}

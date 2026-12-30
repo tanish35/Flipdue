@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -70,6 +71,28 @@ class FlipdueScanModule : Module() {
         )
       }
     }
+
+    // Payment alerts: whether Android lets us read notifications, and what has been queued.
+    Function("hasNotificationAccess") {
+      val context = appContext.reactContext!!
+      NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+    }
+
+    Function("openNotificationAccess") {
+      val context = appContext.reactContext!!
+      context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    // Sideloaded apps must be allowed "restricted settings" here first (Android 13+).
+    Function("openAppSettings") {
+      val context = appContext.reactContext!!
+      val own = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+      context.startActivity(own.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    Function("setAlertsEnabled") { enabled: Boolean -> Inbox.setEnabled(appContext.reactContext!!, enabled) }
+
+    Function("takeAlerts") { Inbox.take(appContext.reactContext!!) }
 
     // The processor type this phone prefers, to pick the matching (smaller) APK.
     Function("abi") { Build.SUPPORTED_ABIS.firstOrNull() ?: "" }

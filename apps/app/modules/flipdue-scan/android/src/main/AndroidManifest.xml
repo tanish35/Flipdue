@@ -4,6 +4,15 @@
   <!-- Lets the app install its own newer APK; Android still asks before installing. -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <application>
+    <!-- Off until the user grants notification access and turns payment alerts on. -->
+    <service
+      android:name="expo.modules.flipduescan.PaymentListener"
+      android:exported="false"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+    </service>
     <provider
       android:name="expo.modules.flipduescan.UpdateFileProvider"
       android:authorities="${applicationId}.updates"
