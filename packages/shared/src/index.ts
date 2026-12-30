@@ -6,4 +6,5 @@ export * from "./logos.ts";
 export * from "./shares.ts";
 export * from "./scan.ts";
 export * from "./alerts.ts";
+export * from "./settle.ts";
 export * from "./version.ts";
