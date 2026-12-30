@@ -233,10 +233,11 @@ export function SettingsView({
     try {
       await sendTestDeviceNotification();
       setDeviceNotifMsg("Test sent. If nothing appears, check your system notification settings.");
-      setDeviceNotif(await getDeviceNotificationState());
     } catch (err) {
       setDeviceNotifMsg(err instanceof Error ? err.message : "Could not send test notification.");
     } finally {
+      // Permission may have changed since the screen was drawn.
+      setDeviceNotif(await getDeviceNotificationState());
       setDeviceNotifBusy(false);
     }
   };

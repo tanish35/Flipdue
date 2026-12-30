@@ -3,7 +3,6 @@ use std::net::TcpListener;
 use std::time::{Duration, Instant};
 use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
 use tauri::{Emitter, Manager};
-use tauri_plugin_notification::{NotificationExt, PermissionState};
 use tauri_plugin_shell::ShellExt;
 use tauri_plugin_updater::UpdaterExt;
 
@@ -107,40 +106,105 @@ async fn start_desktop_oauth(app: tauri::AppHandle, base_url: String) -> Result<
     Ok(code)
 }
 
-fn permission_state_str(state: PermissionState) -> &'static str {
-    match state {
-        PermissionState::Granted => "granted",
-        PermissionState::Denied => "denied",
-        PermissionState::Prompt | PermissionState::PromptWithRationale => "prompt",
+/// macOS: the notification plugin still posts through an API the system has
+/// retired, reports permission as granted without asking and drops every error,
+/// so talk to Notification Center directly.
+#[cfg(target_os = "macos")]
+mod notify {
+    use mac_usernotifications::{
+        check_bundle, get_notification_settings, request_auth, send, AuthorizationStatus,
+        Notification, NotificationSettingStatus,
+    };
+
+    fn state_str(status: AuthorizationStatus) -> &'static str {
+        match status {
+            AuthorizationStatus::NotDetermined => "prompt",
+            AuthorizationStatus::Denied => "denied",
+            _ => "granted",
+        }
+    }
+
+    #[tauri::command]
+    pub async fn notification_permission_state() -> Result<String, String> {
+        let settings = get_notification_settings()
+            .await
+            .map_err(|e| format!("Could not check notification permission: {e}"))?;
+        Ok(state_str(settings.authorization_status).to_string())
+    }
+
+    #[tauri::command]
+    pub async fn request_notification_permission() -> Result<String, String> {
+        check_bundle().map_err(|e| format!("Could not request notification permission: {e}"))?;
+        // Shows the system prompt the first time only.
+        request_auth()
+            .await
+            .map_err(|e| format!("Could not request notification permission: {e}"))?;
+        notification_permission_state().await
+    }
+
+    #[tauri::command]
+    pub async fn send_desktop_notification(title: String, body: String) -> Result<(), String> {
+        let settings = get_notification_settings()
+            .await
+            .map_err(|e| format!("Could not check notification permission: {e}"))?;
+        match settings.authorization_status {
+            AuthorizationStatus::Denied => {
+                return Err("Notifications are blocked. Allow them for Flipdue in System Settings > Notifications.".into());
+            }
+            AuthorizationStatus::NotDetermined => {
+                return Err("macOS has not allowed notifications for Flipdue yet.".into());
+            }
+            _ => {}
+        }
+        if settings.alert_enabled == NotificationSettingStatus::Disabled {
+            return Err("Banners are off for Flipdue. Turn them on in System Settings > Notifications.".into());
+        }
+        send(Notification::new().title(title).message(body))
+            .await
+            .map(|_| ())
+            .map_err(|e| format!("Could not show notification: {e}"))
     }
 }
 
-#[tauri::command]
-fn notification_permission_state(app: tauri::AppHandle) -> Result<String, String> {
-    let state = app
-        .notification()
-        .permission_state()
-        .map_err(|e| format!("Could not check notification permission: {e}"))?;
-    Ok(permission_state_str(state).to_string())
-}
+#[cfg(not(target_os = "macos"))]
+mod notify {
+    use tauri_plugin_notification::{NotificationExt, PermissionState};
 
-#[tauri::command]
-fn request_notification_permission(app: tauri::AppHandle) -> Result<String, String> {
-    let state = app
-        .notification()
-        .request_permission()
-        .map_err(|e| format!("Could not request notification permission: {e}"))?;
-    Ok(permission_state_str(state).to_string())
-}
+    fn permission_state_str(state: PermissionState) -> &'static str {
+        match state {
+            PermissionState::Granted => "granted",
+            PermissionState::Denied => "denied",
+            PermissionState::Prompt | PermissionState::PromptWithRationale => "prompt",
+        }
+    }
 
-#[tauri::command]
-fn send_desktop_notification(app: tauri::AppHandle, title: String, body: String) -> Result<(), String> {
-    app.notification()
-        .builder()
-        .title(title)
-        .body(body)
-        .show()
-        .map_err(|e| format!("Could not show notification: {e}"))
+    #[tauri::command]
+    pub fn notification_permission_state(app: tauri::AppHandle) -> Result<String, String> {
+        let state = app
+            .notification()
+            .permission_state()
+            .map_err(|e| format!("Could not check notification permission: {e}"))?;
+        Ok(permission_state_str(state).to_string())
+    }
+
+    #[tauri::command]
+    pub fn request_notification_permission(app: tauri::AppHandle) -> Result<String, String> {
+        let state = app
+            .notification()
+            .request_permission()
+            .map_err(|e| format!("Could not request notification permission: {e}"))?;
+        Ok(permission_state_str(state).to_string())
+    }
+
+    #[tauri::command]
+    pub fn send_desktop_notification(app: tauri::AppHandle, title: String, body: String) -> Result<(), String> {
+        app.notification()
+            .builder()
+            .title(title)
+            .body(body)
+            .show()
+            .map_err(|e| format!("Could not show notification: {e}"))
+    }
 }
 
 /// The newer version on offer, if any.
@@ -180,9 +244,9 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             start_desktop_oauth,
-            notification_permission_state,
-            request_notification_permission,
-            send_desktop_notification,
+            notify::notification_permission_state,
+            notify::request_notification_permission,
+            notify::send_desktop_notification,
             check_update,
             install_update
         ])

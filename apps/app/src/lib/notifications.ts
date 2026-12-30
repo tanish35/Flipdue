@@ -67,7 +67,10 @@ function tauriInvoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T>
   if (typeof invoke !== "function") {
     return Promise.reject(new Error("Desktop notification bridge is unavailable."));
   }
-  return invoke(cmd, args) as Promise<T>;
+  // Tauri rejects with the command's error string; callers expect an Error.
+  return (invoke(cmd, args) as Promise<T>).catch((err) => {
+    throw err instanceof Error ? err : new Error(String(err));
+  });
 }
 
 export function getNotificationCapabilities(): NotificationCapabilities {
@@ -234,13 +237,9 @@ export async function requestPermission(): Promise<NotificationPermissionState> 
   }
 
   if (caps.platform === "desktop") {
-    try {
-      const state = await tauriInvoke<string>("request_notification_permission");
-      if (state === "granted" || state === "denied") return state;
-      return "prompt";
-    } catch {
-      return "unsupported";
-    }
+    const state = await tauriInvoke<string>("request_notification_permission");
+    if (state === "granted" || state === "denied") return state;
+    return "prompt";
   }
 
   const WebNotification = (window as any).Notification;
